@@ -4,9 +4,9 @@ import * as T from 'three'
 import {model,release} from './src/models.js'
 import {valley} from './src/valley.js'
 import {fresh} from './src/game.js'
-test('Os cinco prédios respeitam as dimensões do lote mesmo com detalhes e rotores',()=>{
- for(let t=0;t<5;t++){
- const group=model(t)
+test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
+ for(const t of [0,1,2,3,4,6,7,8,9])for(const lv of [1,2,3]){
+ const group=model(t,false,false,lv)
  for(let time of [0,.25,.5,1]){
  group.userData.spin?.(time)
  for(const mesh of group.children){

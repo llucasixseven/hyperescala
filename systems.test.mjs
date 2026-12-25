@@ -1,0 +1,278 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {START,END,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
+import {DAY,approval,weather,studyPlan,campaigns,neurons,campaignCost,protestReport,quota,effects} from './src/systems.js'
+import {district} from './src/district.js'
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' ≠ '+b)
+function sandbox(){
+ const s=fresh()
+ s.era=2
+ assert.equal(build(s,1,-1,2),'')
+ s.cash=100000
+ s.next=10000
+ return s
+}
+test('Cada tipo evolui por lote até o nível 3 com custo, saldo e demolição',()=>{
+ for(const t of [0,1,2,3,4,6,7]){
+  const s=sandbox()
+  assert.equal(build(s,2,1,t),'')
+  const base=rates(s),money=s.cash
+  assert.ok(upgrade(s,'2,1'))
+  assert.ok(upgrade(s,'2,1'))
+  assert.equal(s.tiles['2,1'].level,3)
+  assert.equal(s.tiles['0,0'].level,1)
+  assert.ok(s.cash<money)
+  const after=rates(s)
+  if(t===0)assert.equal(after.compute,base.compute+1)
+  if(t===1||t===2)assert.ok(after.power>base.power)
+  if(t===3)assert.equal(after.need,base.need+2)
+  if(t===4)assert.ok(after.anger<base.anger)
+  if(t===6)assert.equal(after.capacity,280)
+  assert.ok(!upgrade(s,'2,1'))
+  build(s,2,1,5);build(s,2,1,t)
+  assert.equal(s.tiles['2,1'].level,1)
+  s.cash=0
+  assert.ok(!upgrade(s,'2,1'))
+ }
+})
+test('Controle de carga raciona, enche, guarda, descarrega e respeita a capacidade',()=>{
+ const s=sandbox()
+ build(s,2,1,6)
+ build(s,-1,-1,5)
+ assert.ok(!setGrid(s,'store',101))
+ assert.ok(!setGrid(s,'use',-1))
+ setGrid(s,'store',80)
+ assert.equal(rates(s).power,1)
+ near(rates(s).compute,1/3)
+ tick(s,31)
+ near(s.charge,120)
+ near(rates(s).compute,1)
+ build(s,1,-1,5)
+ tick(s,4)
+ near(s.charge,120)
+ setGrid(s,'use',0)
+ assert.equal(rates(s).output,3)
+ tick(s,41)
+ near(s.charge,0);near(rates(s).compute,0)
+ build(s,1,-1,2)
+ setGrid(s,'store',100)
+ tick(s,10)
+ near(s.charge,50)
+ build(s,2,1,5)
+ assert.equal(s.charge,0)
+ assert.equal(rates(s).power,5)
+})
+test('Reserva sustenta overclock até o último MJ e respeita a potência máxima',()=>{
+ const s=sandbox()
+ build(s,2,1,6);build(s,-1,-1,5)
+ setGrid(s,'peak',20)
+ tick(s,4)
+ near(s.charge,4)
+ assert.equal(setBoost(s,true),'')
+ assert.equal(rates(s).output,1)
+ tick(s,4)
+ near(s.charge,0)
+ assert.equal(s.boost,false)
+ near(rates(s).compute,1)
+ tick(s,6)
+ build(s,0,1,0)
+ assert.equal(s.charge,6)
+ assert.match(setBoost(s,true),/1 MW/)
+})
+test('Agenda usa as baterias no pico e o relógio não perde a virada do tempo',()=>{
+ const run=n=>{
+  const s=sandbox()
+  build(s,2,1,6);build(s,-1,-1,5)
+  s.autoPeak=true;setGrid(s,'peak',40)
+  for(let i=0;i<START*n;i++)tick(s,1/n)
+  assert.ok(s.boost);near(s.charge,80)
+  for(let i=0;i<(END-START)*n;i++)tick(s,1/n)
+  assert.ok(!s.boost);near(s.charge,64)
+  return s
+ }
+ const a=run(1),b=run(60)
+ for(const k of ['cash','river','charge','heat','anger','lastBonus'])near(a[k],b[k])
+})
+test('Estudos exigem caixa e laboratórios qualificados e param sem infraestrutura',()=>{
+ const s=sandbox()
+ assert.ok(!startStudy(s))
+ build(s,1,1,7)
+ s.cash=119
+ assert.ok(!startStudy(s))
+ s.cash=120
+ assert.ok(startStudy(s))
+ assert.equal(s.cash,0)
+ assert.ok(!startStudy(s))
+ tick(s,6)
+ assert.ok(!addNeuron(s,'voz'))
+ build(s,1,1,5);tick(s,8)
+ near(s.study.progress,6)
+ s.cash=5000
+ assert.equal(build(s,1,1,7),'')
+ build(s,-1,-1,5);build(s,1,-1,5);tick(s,5)
+ near(s.study.progress,6)
+ build(s,1,-1,2);tick(s,6)
+ assert.ok(s.study.ready)
+ assert.ok(!addNeuron(s,'video'))
+ assert.ok(addNeuron(s,'arte'))
+ assert.ok(!addNeuron(s,'voz'))
+ assert.ok(!startStudy(s))
+ assert.equal(studyPlan(s).labs,2)
+ build(s,2,1,7)
+ assert.ok(startStudy(s));tick(s,40)
+ assert.ok(!addNeuron(s,'arte'))
+ assert.ok(addNeuron(s,'video'))
+ assert.equal(studyPlan(s).level,2)
+ assert.ok(!startStudy(s))
+ upgrade(s,'1,1');upgrade(s,'2,1')
+ assert.ok(startStudy(s))
+})
+test('Os 15 neurônios são alcançáveis e alteram aprovação, renda, demanda e pressão',()=>{
+ for(const n of neurons){
+  const s=sandbox()
+  build(s,3,2,1)
+  let p=n.parent
+  while(p!=='core'){s.nodes.unshift(p);p=neurons.find(a=>a.id===p).parent}
+  for(let x=1;x<4;x++){build(s,x,1,7);upgrade(s,x+',1');upgrade(s,x+',1')}
+  assert.ok(startStudy(s))
+  tick(s,s.study.duration)
+  const before=rates(s),pop=approval(s)
+  assert.ok(addNeuron(s,n.id))
+  const after=rates(s)
+  assert.equal(approval(s)-pop,n.approval)
+  assert.equal(after.need-before.need,n.mw)
+  near(after.water-before.water,n.water/1000)
+  assert.ok(after.income>before.income)
+  assert.ok(after.strain>before.strain)
+ }
+})
+test('O financiamento não substitui os atributos exigidos para avançar',()=>{
+ const s=sandbox()
+ s.era=0
+ build(s,1,1,0)
+ assert.match(train(s),/atributo/)
+ build(s,1,2,7);startStudy(s);tick(s,12)
+ assert.match(train(s),/atributo/)
+ addNeuron(s,'voz')
+ train(s)
+ assert.equal(s.era,1)
+ assert.ok(s.crisis)
+})
+test('As quatro promoções consomem caixa e recursos, sobem a aprovação e expiram',()=>{
+ for(const [id,c] of campaigns.entries()){
+  const s=sandbox()
+  assert.ok(!promote(s,id))
+  build(s,2,1,4)
+  s.cash=c.cost-1
+  assert.ok(!promote(s,id))
+  s.cash=1000
+  upgrade(s,'2,1')
+  assert.ok(campaignCost(s,id)<c.cost)
+  const before=rates(s),cash=s.cash,pop=approval(s),mood=district(s).mood
+  assert.ok(promote(s,id))
+  assert.ok(!promote(s,id))
+  assert.equal(s.cash,cash-campaignCost(s,id))
+  assert.equal(approval(s),pop+c.approval)
+  assert.ok(district(s).mood>mood)
+  assert.ok(rates(s).income<before.income)
+  assert.ok(rates(s).water>before.water)
+  assert.ok(rates(s).anger>before.anger)
+  tick(s,c.duration)
+  assert.equal(s.promo,null)
+  assert.equal(rates(s).need,before.need)
+  near(rates(s).water,before.water)
+ }
+})
+test('A previsão muda à meia-noite e afeta calor, consumo, seca e recuperação',()=>{
+ const s=sandbox(),base=rates(s)
+ s.era=0
+ assert.equal(weather(0).name,'Sol')
+ assert.deepEqual(weather(0,1),weather(100))
+ tick(s,100)
+ assert.equal(rates(s).climate.name,'Onda de calor')
+ near(rates(s).heating,1.5*base.heating)
+ near(rates(s).water,1.35*base.water)
+ tick(s,DAY)
+ assert.equal(weather(s.time).name,'Seca')
+ build(s,0,0,5)
+ const river=s.river;tick(s,DAY)
+ near(s.river,river-DAY*.09)
+ assert.equal(weather(s.time).name,'Chuva')
+ tick(s,20);near(s.river,river-DAY*.09+20*.18)
+})
+test('O noticiário acompanha a revolta, o risco da marcha e as campanhas',()=>{
+ const s=fresh()
+ s.era=2
+ const report=()=>protestReport(s,rates(s))
+ assert.equal(report().risk,'Baixo')
+ setBoost(s,true)
+ assert.ok(rates(s).strain>rates(fresh()).strain)
+ s.anger=40
+ assert.equal(report().risk,'Médio')
+ s.anger=90
+ assert.equal(report().risk,'Alto')
+ build(s,1,1,4);assert.equal(report().trend,'Melhorando')
+ tick(s,46);assert.ok(report().marching)
+})
+test('Tokens por conta, redefinição do uso e bônus temporário respeitam o dia do vale',()=>{
+ const s=sandbox()
+ build(s,1,1,4)
+ tick(s,10);near(s.tokens,120)
+ promote(s,0);near(s.tokens,0)
+ tick(s,18)
+ assert.ok(s.lastPromo.waived>0)
+ tick(s,50)
+ const used=s.tokens
+ promote(s,1)
+ assert.equal(quota(s),2400)
+ tick(s,10);near(s.tokens,used+240)
+ tick(s,12);near(s.tokens,0)
+ tick(s,8);near(s.tokens,192)
+ assert.equal(quota(s),1200)
+ tick(s,90);near(s.tokens,1200)
+ const pop=approval(s)
+ promote(s,0)
+ assert.equal(approval(s),pop+5+campaigns[0].approval)
+})
+test('Ferramentas grátis suspendem a receita por créditos e contabilizam o custo absorvido',()=>{
+ const s=sandbox()
+ build(s,1,1,4)
+ s.nodes=['arte','logica']
+ assert.equal(effects(s).monthly,25)
+ const before=s.cash
+ const control=structuredClone(s)
+ promote(s,2)
+ near(rates(s).income,7*1.11*.75)
+ tick(s,25);tick(control,25)
+ assert.ok(s.cash>before)
+ near(control.cash-s.cash,s.lastPromo.cost+s.lastPromo.waived)
+ near(rates(s).income,rates(control).income)
+})
+test('Vários dias com clima, bateria, promoção e estudo independem do tamanho do quadro',()=>{
+ function run(step){
+  const s=sandbox()
+  s.river=1
+  build(s,1,1,4);build(s,1,2,7);build(s,2,2,6)
+  build(s,-1,-1,5);setGrid(s,'peak',35)
+  startStudy(s);promote(s,1);s.autoPeak=true
+  for(let i=0;i<Math.round(740/step);i++)tick(s,step)
+  return s
+ }
+ const a=run(740),b=run(1/30)
+ for(const key of ['time','cash','river','charge','anger','heat','tokens','lastBonus'])near(a[key],b[key])
+ near(a.lastPromo.waived,b.lastPromo.waived)
+ assert.deepEqual(a.study,b.study)
+})
+test('Tempo, ações, estudos e orçamento congelam em crises e finais',()=>{
+ for(const stop of [{crisis:true},{end:'agi'}]){
+  const s=sandbox()
+  build(s,1,1,4);build(s,1,2,7);build(s,2,2,6)
+  startStudy(s);promote(s,2);tick(s,3)
+  Object.assign(s,stop)
+  const before=structuredClone(s)
+  assert.ok(!upgrade(s,'1,1'))
+  assert.ok(!setGrid(s,'store',90))
+  tick(s,400)
+  assert.deepEqual(s,before)
+ }
+})

@@ -1,4 +1,4 @@
-import {rates,clock,boostReason,setBoost} from './game.js'
+import {rates,clock,boostReason,setBoost,DAY,START,END} from './game.js'
 const $=id=>document.getElementById(id)
 const digits=value=>String(value).padStart(2,'0')
 const money=value=>'$'+value.toLocaleString('pt-BR',{maximumFractionDigits:1})
@@ -17,7 +17,7 @@ export function readout(s){
  const readout={
  active:heat+'% calor · '+Math.ceil((100-s.heat)/r.heating)+' s',
  cooling:'Resfriando · '+Math.ceil(s.heat/r.cooling)+' s',
- blocked:r.on?'Faltam '+r.shortfall+' MW':'Sem servidores',
+ blocked:r.on?'Faltam '+(+r.shortfall.toFixed(2)).toLocaleString('pt-BR')+' MW':'Sem servidores',
  ready:heat>0?heat+'% calor · Ligar':'Ligar · +60% PF'
  }[state]
  $('ocReadout').textContent=readout
@@ -39,8 +39,9 @@ export function tariffs(s,modal,close,say){
  ]
  const card='<div class="peakTable">'+rows.map(([k,v],i)=>'<div class="step '+(i===3?'peakText':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'
  modal('market',timeText(c.hour)+' • '+(c.peak?'Pico ativo':'Próximo pico às 18h'),'Horário de pico',
- '<p class="fine">Das <b class="peakText">18h às 22h</b>, cada PF rende 50% a mais. Lotes do bairro têm mais 25% pela fibra local. O pico dura 20 segundos de simulação. Um dia dura 2 minutos.</p>'+card+
- '<p class="fine">O overclock dá +60% de processamento e dobra a energia e a água usadas pelos servidores. Ao atingir 100% de calor, volta à potência normal por 12 s. Uma torre de ar frio para cada 3 datacenters prolonga o impulso de 16 para 32 s.</p>'+
+ '<p class="fine">Das <b class="peakText">18h às 22h</b>, cada PF rende 50% a mais. Lotes do bairro têm mais 25% pela fibra local. O pico dura '+(END-START)+' segundos de simulação. Um dia dura '+DAY/60+' minutos.</p>'+card+
+ '<p class="fine">O overclock dá +60% de processamento e dobra a energia e a água dos servidores. Ao atingir 100% de calor, volta à potência normal por 12 s. Ar frio prolonga o impulso. Em ondas de calor, as máquinas aquecem 50% mais rápido.</p>'+
+ '<p class="fine">Reserva de '+Math.floor(s.charge)+' MJ. Toque em Energia para reservar carga para o pico e o overclock.</p>'+
  '<p class="fine">No automático, o jogo tenta ligar o overclock às 18h de cada dia. Às 22h ele desliga, mesmo no modo manual.</p>',
  [[s.autoPeak?'Cancelar agendamento':'Agendar overclock às 18h',()=>{
  s.autoPeak=!s.autoPeak;close()

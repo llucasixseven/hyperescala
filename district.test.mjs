@@ -53,13 +53,13 @@ test('Uma casa comprada precisa de licença e só admite datacenters. A fibra co
  assert.ok(build(s,-2,-4,0));purchase(s,0,220)
  assert.ok(build(s,-2,-4,0));tick(s,18);assert.ok(build(s,-2,-4,2))
  assert.equal(build(s,-2,-4,0),'');assert.equal(rates(s).income,15.75)
- tick(s,2);assert.equal(rates(s).income,23.625)
+ build(s,1,-1,1);tick(s,22);assert.equal(rates(s).income,23.625)
  setBoost(s,true);assert.ok(Math.abs(rates(s).income-37.8)<1e-8)
  assert.equal(build(s,-2,-4,5),'');assert.equal(district(s).ready,1)
  assert.equal(build(s,-2,-4,0),'')
 })
 test('As nove casas passam a lote vazio e datacenter sem ocupar a rua',()=>{
- const s=fresh(),animate=valley(new T.Scene());s.cash=5000
+ const s=fresh(),animate=valley(new T.Scene());s.cash=5000;s.era=4
  assert.equal(animate.parcels.length,9)
  for(const h of homes)assert.equal(purchase(s,h.id,h.value+h.extra,true),'sold')
  animate.sync(s)

@@ -1,11 +1,20 @@
-import thumbs from './thumbs.json'
+import {construction} from './construction.js'
 import {community} from './neighbors.js'
-import {homeAt,noisy,district} from './district.js'
+import {homeAt,district} from './district.js'
+import {operations} from './operations.js'
+import {modelPanel} from './network.js'
+import {DAY,weather,approval,guardCount,patrols,barrierBonus} from './systems.js'
 import {readout,toggleBoost,tariffs,changes} from './overclock.js'
-import {clock,buildings,eras,endings,inside,key,fresh,build,tick,train,mars,rates,negotiate,decide} from './game.js'
+import {contracts,contractHud,contractResult} from './contracts.js'
+import {clock,eras,endings,key,fresh,build,tick,mars,rates,negotiate,decide} from './game.js'
 import {view} from './view.js'
 const $=id=>document.getElementById(id), click=(id,fn)=>$(id).onclick=fn
 const paths={
+ shop:'M3 11v10h18V11M2 10l2-7h16l2 7M2 10a3.3 3 0 0 0 6.6 0 3.4 3 0 0 0 6.8 0 3.3 3 0 0 0 6.6 0M9 21v-6h6v6',
+ move:'M12 2v20M2 12h20M8 6l4-4 4 4m-8 12 4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4',
+ upgrade:'M5 12l7-7 7 7M5 19l7-7 7 7',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7h.01M11 11h1v6h1',
+ lock:'M5 11h14v10H5zM8 11V7a4 4 0 1 1 8 0v4M12 15v2',check:'M4 12l5 5L20 6',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
  money:'M2 5h20v14H2z M2 10q5 0 5-5 M17 19q0-5 5-5 M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
  bolt:'M14 2 4 14h7l-1 8 10-13h-7z',
  chip:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',
@@ -20,37 +29,36 @@ const paths={
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='pause'?4:2)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 for(const id of ['pause','menu','rotate','plus','minus','home'])$(id).innerHTML=icon(id)
 const names=['Caixa','Energia','Cálculo','Planeta','Rio','Revolta']
-const info=['Seu saldo paga as obras, treinamentos e negociações. Cada PF rende $7/s. Das 18h às 22h, o valor sobe para $10,50/s. Abra Bairro para comprar casas, ver o impacto nas famílias e instalar isoladores. Toque no relógio para agendar o overclock.','A tela mostra os MW disponíveis, descontado o consumo. Um saldo negativo reduz o desempenho dos datacenters. Construa térmicas ou painéis solares.','Cada datacenter ativo produz até 1 PF ou 1,6 PF com overclock. A renda acompanha a computação disponível.','Térmicas e datacenters poluem o vale. Se o planeta chegar a zero, a partida acaba.','Os servidores consomem água. Cada instalação de ar frio economiza 80% do consumo de até 3 datacenters. Sem água, a revolta sobe.','Toque na faixa vermelha para negociar por $30 antes que os manifestantes parem um datacenter por 10 segundos. Marketing reduz a revolta. A 100%, o povo assume o controle.']
+const info=['Seu saldo paga as obras, treinamentos e negociações. Cada PF rende $7/s. Das 18h às 22h, o valor sobe para $10,50/s. Abra Bairro para comprar casas, ver o impacto nas famílias e instalar isoladores. Toque no relógio para agendar o overclock.','A tela mostra os MW disponíveis, descontado o consumo. Um saldo negativo reduz o desempenho dos datacenters. Construa térmicas ou painéis solares.','Cada datacenter de nível 1 produz 1 PF ou 1,6 PF com overclock. Toque no prédio para aumentar a capacidade. A renda depende da energia, dos atributos e das campanhas.','Térmicas e datacenters poluem o vale. Se o planeta chegar a zero, a partida acaba.','Os servidores consomem água. Ar frio atende de 3 a 7 datacenters e reduz em 80% o uso dos servidores cobertos. Ondas de calor e secas aumentam o consumo. Sem água, a revolta sobe.','Toque na faixa vermelha para negociar por $30 antes que os manifestantes parem um datacenter por 10 segundos. Marketing reduz a revolta. A 100%, o povo assume o controle.']
 $('stats').innerHTML=names.map((n,i)=>'<button id="r'+i+'" aria-label="'+n+'" style="--accent:'+['#befb54','#ffcd43','#bb9bff','#74eaa1','#55cfff','#ff806a'][i]+'">'+icon(['money','bolt','chip','planet','water','people'][i])+'<small>'+n+'</small><strong id="v'+i+'"></strong>'+(i>2?'<i><span id="g'+i+'"></span></i>':'')+'</button>').join('')
-$('dock').innerHTML=buildings.map(([n,p],i)=>'<button id="b'+i+'" class="card"><img draggable="false" alt="" id="thumb'+i+'">'+n+'<span>'+(p?'$'+p:'Grátis')+'</span></button>').join('')
-let s=fresh(),tool=-1,selected=null,speed=1,paused=false,t=0,dialog='',timer=0,last=performance.now(),frameStep=0
+for(const [resource,id] of [['r1','reserve'],['r5','promoBar']])$(resource).insertAdjacentHTML('beforeend','<span id="'+id+'" hidden><span></span></span>')
+let s=fresh(),speed=1,paused=false,t=0,dialog='',timer=0,last=performance.now(),frameStep=0
 function say(text,ms=2400){
  clearTimeout(timer);$('notice').textContent=text;$('notice').className=text?'visible':''
  timer=setTimeout(()=>$('notice').className='',ms)
 }
 function hint(label,txt){
  $('hint').hidden=!label
+ if(!label)return
  $('hint').innerHTML='<b>'+label+'</b>'+txt+'<button id="cancel" aria-label="Cancelar">'+icon('close')+'</button>'
  click('cancel',()=>choose(-1))
 }
-function choose(i){
- tool=tool===i?-1:i;selected=null
- document.querySelectorAll('.card').forEach((b,j)=>b.classList.toggle('active',tool===j))
- $('map').style.cursor=tool<0?'grab':'crosshair'
- if(tool<0)hint('','')
- else hint(buildings[tool][0],buildings[tool][2])
-}
+let world
+const site=construction({get:()=>s,world:()=>world,icon,say,hint,modal,close,inspect:k=>ops.inspect(k),hud,events})
+const choose=site.choose
 function pick(x,z){
  if(dialog)return
+ if(site.open())return site.clear()
+ if(site.moving())return site.place(x,z)
+ const tool=site.tool()
  const parcel=homeAt[key(x,z)]
  if(parcel&&!s.tiles[parcel.key]&&(tool<0||s.lots[parcel.id].progress<1)){
  choose(-1);town.house(parcel.id);return
  }
  if(tool<0){
  const a=s.tiles[key(x,z)]
- if(a&&noisy(a.t)){selected={x,z};town.acoustic(key(x,z));return}
- if(a){selected={x,z};hint(buildings[a.t][0],buildings[a.t][2])}
- else {choose(-1);if(inside(x,z))say('Escolha uma construção na barra de baixo.')}
+ if(a)site.select(a)
+ else site.clear()
  return
  }
  const boosting=s.boost
@@ -59,31 +67,44 @@ function pick(x,z){
  if(boosting&&!s.boost)say('Overclock interrompido. Confira a energia e os servidores.')
  world.sync(s);choose(-1);hud();events()
 }
-thumbs.forEach((src,i)=>$('thumb'+i).src=src)
-let world
 try{
- world=view($('map'),{tool:()=>tool,selected:()=>selected,pick})
+ world=view($('map'),{...site,pick})
  world.sync(s)
 }catch(error){
  window.bootError()
  throw error
 }
-const town=community({get:()=>s,modal,close,world,events,choose,say})
+const town=community({get:()=>s,panel,close,world,events,choose,say})
+const ops=operations({get:()=>s,panel,close,world,choose,say,town,neural})
+function neural(){modelPanel({get:()=>s,panel,close,choose,say,events,inspect:ops.inspect})}
 const fmt=v=>Math.floor(v).toLocaleString('pt-BR')
 const num=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1})
 function put(id,v){if($(id).innerHTML!==v)$(id).innerHTML=v}
 function hud(){
  readout(s);town.hud()
  const r=rates(s),a=eras[s.era+1]||eras[5]
- const vals=['$'+fmt(s.cash)+'<em>+'+num(r.income)+'/s</em>',(r.power-r.need)+' MW',num(r.compute)+' PF',Math.ceil(s.planet)+'%',Math.ceil(s.river)+'%',Math.floor(s.anger)+'%']
+ contractHud(s,r.compute)
+ const vals=['$'+fmt(s.cash)+'<em>+'+num(r.income)+'/s</em>',num(r.power-r.need)+' MW',num(r.compute)+' PF',Math.ceil(s.planet)+'%',Math.ceil(s.river)+'%',Math.floor(s.anger)+'%']
  vals.forEach((v,i)=>{put('v'+i,v);if(i>2)$('g'+i).style.width=v})
  $('v1').style.color=r.need>r.power?'#ff9379':'white'
- put('era','<small>Era 0'+(s.era+1)+' / 06</small><strong>'+eras[s.era][0]+icon('next')+'</strong><span class="meter"><span style="width:'+Math.min(100,r.dc/a[2]*100)+'%"></span></span>')
- put('train','<strong>'+icon('chip')+'Treinar IA</strong><span>$'+fmt(a[1])+' &nbsp;·&nbsp; '+r.dc+'/'+a[2]+' datacenters</span>')
+ put('era','<small>Nível '+(s.era+1)+'</small><strong>'+eras[s.era][0]+icon('next')+'</strong>')
+ const w=r.climate
+ const forecast=w.next-s.time<=10
+ $('phone').classList.toggle('unread',w.day>s.readDay)
+ $('phone').classList.toggle('forecast',forecast)
+ put('weatherHead',(forecast?'Amanhã · '+weather(s.time,1).name:'Dia '+w.day+' · '+w.name)+' ›')
+ $('reserve').hidden=!r.capacity
+ if(r.capacity)$('reserve').firstElementChild.style.width=s.charge*100/r.capacity+'%'
+ $('promoBar').hidden=!s.promo
+ if(s.promo)$('promoBar').firstElementChild.style.width=(s.promo.until-s.time)*100/s.promo.duration+'%'
+ const status=s.study?.ready?'Escolher atributo':s.study?(r.studyRate?'Estudando · '+Math.floor(s.study.progress/s.study.duration*100)+'%':'Estudo pausado'):s.nodes.length>s.era?'Avançar · $'+fmt(a[1]):'Ipê '+(s.nodes.length+1)+'.0 · Pesquisar'
+ put('train','<strong>'+icon('chip')+'Modelo de IA</strong><span>'+status+'</span>')
+ $('train').classList.toggle('ready',!!s.study?.ready)
  if(!r.on&&s.cash<100&&!r.dc&&!dialog&&!$('notice').className)say('Sem servidores e sem caixa. Reinicie pelo menu.',7000)
 }
 function close(){dialog='';$('overlay').hidden=true;last=performance.now();hud()}
 function modal(id,k,h,body,buttons){
+ site.clear()
  delete $('modal').dataset.area
  dialog=id;$('overlay').hidden=false
  $('modal').innerHTML='<div class="kicker">'+k+'</div><h2>'+h+'</h2>'+body
@@ -91,6 +112,13 @@ function modal(id,k,h,body,buttons){
  const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=cls||'';b.disabled=!!disabled;$('modal').appendChild(b)
  }
  $('modal').scrollTop=0
+}
+function panel(id,k,h,body,buttons=[]){
+ modal(id,k,h,body,buttons)
+ $('modal').dataset.area=id
+ const dismiss=document.createElement('button')
+ dismiss.className='dismiss';dismiss.setAttribute('aria-label','Fechar');dismiss.textContent='×'
+ dismiss.onclick=close;$('modal').prepend(dismiss)
 }
 function restart(){
  s=fresh();paused=false;speed=1;t=0;world.reset();world.sync(s);choose(-1);say('');close();syncPlay()
@@ -106,11 +134,11 @@ function events(){
  }
 }
 function progress(){
- const items=eras.map(([n,p,d],i)=>'<div class="step '+(s.era===i?'current':'')+'"><span>'+n+'</span><span>'+(s.era===i?'Era atual':s.era>i?'Concluída':'$'+fmt(p)+' · '+d+' DC')+'</span></div>').join('')
- modal('progress','Progresso','Corrida pela AGI',items+'<p>Construa os datacenters exigidos e junte dinheiro para treinar a IA. A partir de Império, você também pode fugir para Marte.</p>',[['Voltar ao vale',close,'primary'],['Fugir para Marte · $8.000',()=>{mars(s);events()},'',s.era<3||s.cash<8000]])
+ const items=eras.map(([n,p,d],i)=>'<div class="step '+(s.era===i?'current':'')+'"><span>'+(i+1)+' · '+n+'</span><span>'+(s.era===i?'Era atual':s.era>i?'Concluída':'$'+fmt(p)+' · '+d+' DC · '+i+' atributo'+(i===1?'':'s'))+'</span></div>').join('')
+ modal('progress','Progresso','Corrida pela AGI',items+'<p>Cada nível aumenta os limites da loja. O nível 2 libera solar, bateria e barreira acústica. O nível 3 libera marketing e guarita. Pesquise atributos na teia de IA para avançar. A partir de Império, você também pode fugir para Marte.</p>',[['Modelo de IA',neural,'primary'],['Voltar ao vale',close],['Fugir para Marte · $8.000',()=>{mars(s);events()},'',s.era<3||s.cash<8000]])
 }
 function menu(){
- modal('menu','Hyperescala • Pausa','Controle do vale','<p>Escolha um prédio e toque na grade. Arraste o mapa para explorar. Use dois dedos ou a roda do mouse para ajustar o zoom. Abra Bairro para comprar casas, ver o impacto nas famílias e instalar isoladores. Toque no relógio para agendar o overclock e nos recursos para consultar as regras.</p><div class="kicker">Qualidade gráfica</div><div class="row" id="quality"></div>',[['Continuar',()=>{paused=false;syncPlay();close()},'primary'],['Ver eras e viagem a Marte',progress],['Reiniciar partida',()=>modal('reset','Reiniciar','Começar de novo?','<p>Seu progresso nesta partida será perdido.</p>',[['Cancelar',menu,'primary'],['Reiniciar',restart,'danger']]),'danger']])
+ modal('menu','Hyperescala • Pausa','Controle do vale','<p>Abra a loja no canto inferior esquerdo. Cada nível libera mais construções. Toque em um prédio para melhorá-lo ou movê-lo. Em Mover, arraste ou toque no destino, gire e confirme. Pesquise atributos em Modelo de IA. O celular traz o jornal e as campanhas. Toque em Energia para ajustar a rede.</p><div class="kicker">Qualidade gráfica</div><div class="row" id="quality"></div>',[['Continuar',()=>{paused=false;syncPlay();close()},'primary'],['Ver eras e viagem a Marte',progress],['Reiniciar partida',()=>modal('reset','Reiniciar','Começar de novo?','<p>Seu progresso nesta partida será perdido.</p>',[['Cancelar',menu,'primary'],['Reiniciar',restart,'danger']]),'danger']])
  ;['Baixa','Média','Alta'].forEach((n,i)=>{
  const b=document.createElement('button');b.textContent=n;b.className=i===world.quality()?'primary':'';b.onclick=()=>{world.preset(i);menu()};$('quality').append(b)
  })
@@ -123,17 +151,30 @@ click('pause',()=>{paused=!paused;syncPlay();say(paused?'Em pausa • Toque em �
 click('speed',()=>{speed=speed===1?2:1;paused=false;syncPlay();say('Velocidade '+speed+'×',1100)})
 click('boost',()=>{if(!dialog){toggleBoost(s,say);hud()}})
 click('market',()=>{if(!dialog)tariffs(s,modal,close,say)})
+click('contracts',()=>{if(!dialog)contracts(s,panel,close,say)})
 click('menu',menu);click('era',progress)
-click('train',()=>{
- const err=train(s)
- if(err)return say(err)
- choose(-1);hud();events()
-})
+click('train',()=>{if(!dialog)neural()})
+click('phone',()=>{if(!dialog)ops.phone()})
 click('plus',()=>world.magnify(1.25));click('minus',()=>world.magnify(.8));click('rotate',()=>world.rotate());click('home',()=>world.reset())
 for(let i=0;i<6;i++){
- click('b'+i,()=>choose(i))
  click('r'+i,()=>modal('resource','Recursos do vale',names[i],'<p>'+info[i]+'</p>',[['Entendi',close,'primary']]))
 }
+click('r1',ops.grid)
+click('r4',()=>{
+ const r=rates(s),w=r.climate
+ const water=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:3})
+ const trend=r.water+w.loss
+ const detail=w.loss>0?'A seca baixa o rio mesmo com as máquinas paradas.':w.loss<0?'A chuva repõe água no rio.':''
+ panel('river','Hoje · '+w.name,'Água do vale','<p>'+info[4]+'</p><div class="step">Consumo <b>'+water(r.water)+' ponto/s</b></div><div class="step">Efeito do tempo <b>'+water(-w.loss)+' ponto/s</b></div><div class="step">Saldo do rio <b>'+water(-trend)+' ponto/s</b></div><p class="fine">'+detail+' Amanhã, '+weather(s.time,1).name.toLowerCase()+'.</p>',[['Ver previsão no celular',ops.phone,'primary'],['Voltar ao vale',close]])
+})
+click('r5',()=>{
+ const r=rates(s)
+ const teams=patrols(s)
+ const list=teams.map(({p,guards,dispersing,remaining})=>`<div class="step"><span>${p.large?'Grande':'Pequena'} · ${guards} guarda${guards===1?'':'s'}</span><b>${dispersing?'Dispersão':'Chegada'} em ${Math.ceil(remaining)} s</b></div>`).join('')
+ const team=`<div class="step"><span>Aprovação das barreiras</span><b>+${barrierBonus(s)} pts</b></div><div class="step"><span>Guardas no vale</span><b>${guardCount(s)}</b></div>${list}
+ <p>As guaritas chegam no nível 3. Abaixo de 20% de revolta, um guarda dispersa a marcha. A partir de 20%, são dois. Com 40% ou mais, a marcha é grande. Cada guarda dá mais 4 s para negociar, até seis por marcha.</p>`
+ panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><p>Energia e água acrescentam '+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+' ponto/s à revolta. Quanto maior a pressão, mais cedo a próxima marcha se organiza.</p>',[['Campanhas de marketing',ops.marketing,'primary'],['Ver o noticiário',ops.phone]])
+})
 document.onkeydown=e=>{
  if(!dialog&&e.code==='KeyO'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)$('boost').click()
  if(e.key==='Escape'){
@@ -143,6 +184,7 @@ document.onkeydown=e=>{
 }
 const markers=new Map()
 function flags(){
+ const teams=patrols(s)
  for(const [a,el] of markers)if(!s.march.includes(a)&&!(s.tiles[key(a.x,a.z)]===a&&a.off>s.time)){el.remove();markers.delete(a)}
  for(const a of [...s.march,...Object.values(s.tiles).filter(v=>v.off>s.time)]){
  if(!markers.has(a)){
@@ -151,23 +193,41 @@ function flags(){
  $('markers').append(el);markers.set(a,el)
  }
  const el=markers.get(a),pos=a.k?a.screen:world.project(a.x,.94,a.z)
- el.textContent=a.k?'! Negociar $30':'Parado · '+Math.ceil(a.off-s.time)+'s'
- el.style.left=pos[0]+'px';el.style.top=pos[1]+'px'
+ const team=a.k&&teams.find(t=>t.p===a)
+ const label=team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30'):'Parado · '+Math.ceil(a.off-s.time)+'s'
+ if(el.textContent!==label)el.textContent=label
+ el.disabled=!!team?.dispersing
+ el.style.left=Math.max(90,Math.min(innerWidth-90,pos[0]))+'px';el.style.top=Math.max(86,pos[1])+'px'
  }
 }
 document.onvisibilitychange=()=>last=performance.now()
 function frame(now){
  const dt=Math.min(1,Math.max(0,(now-last)/1000));last=now
  if(!document.hidden){
- if(!paused&&!dialog){
- const count=s.march.length,before={...clock(s.time),boost:s.boost,locked:s.locked}
+ if(!paused&&!dialog&&!site.open()&&!site.moving()){
+ const before={...clock(s.time),boost:s.boost,locked:s.locked,contract:s.contract,time:s.time,ready:s.study?.ready,promo:s.promo,dispersed:s.dispersed}
  tick(s,dt*speed);t+=dt
  if(s.end)events()
  changes(s,before,say);town.check()
- if(s.march.length>count)say('Protesto a caminho! Toque na faixa para negociar.')
+ const today=weather(s.time)
+ if(!s.end&&before.time<today.next-10&&s.time>=today.next-10)say('Previsão de amanhã · '+weather(s.time,1).name+'. Confira o celular.',4200)
+ if(!s.end&&before.time<today.next-DAY)say('Correio do Ipê · '+today.name+' hoje. Amanhã, '+weather(s.time,1).name.toLowerCase()+'. Veja o celular.',5200)
+ if(!s.end&&before.promo&&!s.promo)say('Fim da campanha · '+before.promo.name)
+ if(!s.end&&!before.ready&&s.study?.ready)say('Estudo concluído! Escolha um atributo em Modelo de IA.',5000)
+ if(!s.end&&before.contract&&!s.contract)say(s.lastContract.name+' · '+contractResult(s.lastContract),4000)
+ if(Object.values(s.tiles).some(a=>a.t===8&&before.time<a.until&&s.time>=a.until)){
+  if(site.selected()?.t===8)site.select(site.selected())
+  say('Barreira inativa. Abra Bairro para fazer a manutenção.',4500)
+ }
+ if(before.dispersed<s.dispersed)say('Os guardas dispersaram a marcha pequena.')
+ const march=s.march.at(-1)
+ if(march&&march.start>before.time){
+  const team=patrols(s).at(-1)
+  say(team.dispersing?'Marcha pequena. A equipe já está cuidando disso.':(march.large?'Marcha grande! ':'Marcha pequena! ')+(team.guards?'Os guardas ganharam tempo. ':'')+'Toque na faixa para negociar.')
+ }
  }
  if(now-frameStep>160){hud();frameStep=now}
- world.frame(s,t,dt);flags()
+ world.frame(s,t,dt);flags();site.position()
  if($('boot')){$('boot').remove();window.removeEventListener('error',window.bootError);last=performance.now()}
  }
  requestAnimationFrame(frame)

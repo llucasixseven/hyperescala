@@ -2,7 +2,8 @@ import {homes,homeAt} from './district.js'
 import * as T from 'three'
 import {batch,model,release} from './models.js'
 import {valley} from './valley.js'
-import {clock,inside,invalid,key} from './game.js'
+import {catalog,clock,inside,invalid,key} from './game.js'
+import {specs,level} from './systems.js'
 export function view(canvas,api){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,110)
  const lite=new URLSearchParams(location.search).get('leve')==='1'
@@ -46,21 +47,27 @@ export function view(canvas,api){
  }
  if(quality!==2)preset(quality)
  window.addEventListener('resize',resize);resize()
- const tiles=new Map(),clouds=new Map(),ghosts=[0,1,2,3,4].map(t=>model(t,true))
- for(const g of ghosts){g.visible=false;scene.add(g)}
+ const tiles=new Map(),clouds=new Map(),ghosts={}
+ for(const t of catalog){
+  const g=ghosts[t]=model(t,true)
+  g.visible=false;scene.add(g)
+ }
  const cursor=new T.Group(),ink=new T.MeshBasicMaterial({depthTest:false,toneMapped:false,transparent:true,opacity:.94}),line=new T.BoxGeometry()
  for(const j of [-1,1])for(const n of [-1,1]){const o=new T.Mesh(line,ink);o.position.set(j*.48,.048,0);o.scale.set(.041,.025,.995);o.renderOrder=8;if(n<0)o.rotation.y=Math.PI/2,o.position.set(0,.048,j*.48);cursor.add(o)}
  cursor.visible=false;scene.add(cursor)
+ const range=new T.Mesh(new T.RingGeometry(.985,1,96),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false,toneMapped:false}))
+ range.rotation.x=-Math.PI/2
+ range.visible=false;scene.add(range)
  const puffGeo=new T.IcosahedronGeometry(.57,1),puffMat=new T.MeshLambertMaterial({color:0xe8eeef,transparent:true,opacity:.36,depthWrite:false})
  function sync(s){
  update.sync(s)
  renderer.shadowMap.needsUpdate=true
- for(const [k,v] of tiles)if(v.t!==s.tiles[k]?.t||v.quiet!==s.tiles[k]?.quiet){
+ for(const [k,v] of tiles)if(v.t!==s.tiles[k]?.t||v.quiet!==s.tiles[k]?.quiet||v.level!==s.tiles[k]?.level){
  release(v.obj);tiles.delete(k)
  if(clouds.has(k)){for(const puff of clouds.get(k))scene.remove(puff);clouds.delete(k)}
  }
  for(const [k,tile] of Object.entries(s.tiles))if(!tiles.has(k)){
- const obj=model(tile.t,false,tile.quiet);obj.position.set(tile.x,0,tile.z);scene.add(obj)
+ const obj=model(tile.t,false,tile.quiet,tile.level);obj.position.set(tile.x,0,tile.z);obj.rotation.y=(tile.rotation||0)*Math.PI/2;scene.add(obj)
  tiles.set(k,{...tile,obj})
  if([1,3].includes(tile.t)){
  const arr=[]
@@ -92,19 +99,33 @@ export function view(canvas,api){
  return [(1+p.x)*width/2,(1-p.y)*height/2]
  }
  const fingers=new Map()
- let moved=false,prev=null,hover=null
+ // The map picks on pointerup. Suppress the follow-up tap on controls opened under that finger.
+ canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+ let moved=false,prev=null,hover=null,drag=null
  const dist=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
  canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
- if(fingers.size===1)moved=false
- else{moved=true;prev=dist()}
+ drag=null
+ if(fingers.size===1){
+  moved=false
+  const move=api.moving()
+  if(move){
+   const a=point(e.clientX,e.clientY)
+   if(ray.intersectObject(tiles.get(move.from).obj).length)drag={x:move.x-a.x,z:move.z-a.z}
+  }
+ }else{moved=true;prev=dist()}
  }
  canvas.onpointermove=e=>{
  const x=e.clientX,y=e.clientY,a=fingers.get(e.pointerId)
- if(!a){hover=cell(x,y,api.tool()===5);return}
+ if(!a){hover=cell(x,y,false);return}
  if(!moved&&Math.hypot(x-a.x,y-a.y)<6)return
  moved=true;hover=null;fingers.set(e.pointerId,{x,y})
+ if(drag&&api.moving()){
+  const at=point(x,y)
+  api.place(Math.round(at.x+drag.x),Math.round(at.z+drag.z),true)
+  return
+ }
  if(fingers.size>1){
  const d=dist()
  if(prev>5)goal=clamp(goal*d/prev,.77,3.5)
@@ -115,10 +136,10 @@ export function view(canvas,api){
  }
  canvas.onpointerup=e=>{
  if(!moved&&fingers.has(e.pointerId)){
- const c=cell(e.clientX,e.clientY,api.tool()===5||api.tool()<0)
+ const c=cell(e.clientX,e.clientY,!api.moving()&&api.tool()<0)
  api.pick(c.x,c.z)
  }
- fingers.delete(e.pointerId);hover=null
+ fingers.delete(e.pointerId);hover=null;drag=null
  }
  canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
  canvas.onpointerleave=()=>hover=null
@@ -152,7 +173,13 @@ export function view(canvas,api){
  spin+=Math.max(0,t-lastTime)*(s.boost?2.5:1)
  lastTime=t
  let count=0
- for(const [id,{obj,t:type,x,z}] of tiles){
+ const moving=api.moving()
+ for(const [id,{obj,t:type}] of tiles){
+ const pose=moving?.from===id?moving:s.tiles[id],turn=(pose.rotation||0)*Math.PI/2
+ if(obj.position.x!==pose.x||obj.position.z!==pose.z||obj.rotation.y!==turn){
+  obj.position.set(pose.x,0,pose.z);obj.rotation.y=turn
+  renderer.shadowMap.needsUpdate=true
+ }
  if(type!==0){obj.userData.spin?.(t);continue}
  const online=s.tiles[id].off<=s.time
  if(online)obj.userData.spin?.(spin)
@@ -165,7 +192,7 @@ export function view(canvas,api){
  }
  }
  if(online&&s.boost)for(const i of [-1,1])for(const j of [-1,1]){
- hub.position.set(x-.119+i*.141,.788,z-.04+j*.155)
+ hub.position.set(-.119+i*.141,.788,-.04+j*.155).applyQuaternion(obj.quaternion).add(obj.position)
  hub.updateMatrix();fx.setMatrixAt(count++,hub.matrix)
  }
  }
@@ -176,24 +203,34 @@ export function view(canvas,api){
  if(Math.abs(goal-zoom)>.0001){zoom+=(goal-zoom)*(1-Math.exp(-14*dt));camera()}
  scene.background.setRGB(.48,.726,.82)
  peakLighting(s,t)
- update(t,s,api.tool()>=0,cam,renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
- const tool=api.tool(),c=tool>=0?hover:api.selected()
- for(const g of ghosts)g.visible=false
+ const moving=api.moving()
+ update(t,s,api.tool()>=0||!!moving,cam,renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
+ const tool=api.tool(),c=moving||(tool>=0?hover:api.selected())
+ for(const g of Object.values(ghosts))g.visible=false
  cursor.visible=!!c&&(inside(c.x,c.z)||!!homeAt[key(c.x,c.z)])
+ const barrier=api.selected()?.t===8?api.selected():null
+ range.visible=cursor.visible&&(tool===8||!!barrier)
+ if(range.visible){
+  range.position.set(c.x,.06,c.z)
+  range.scale.setScalar(specs(8,barrier?level(barrier):1).radius)
+  range.material.color.set(barrier&&barrier.until<=s.time?'#ffa267':'#a3ffd4')
+ }
  if(cursor.visible){
  cursor.position.set(c.x,0,c.z)
  const bad=tool>=0&&invalid(s,c.x,c.z,tool)
- ink.color.set(bad?'#ff563c':tool===5?'#ffb339':'#e1ff4f')
- if(!bad&&tool>=0&&tool<5){
+ ink.color.set(bad?'#ff563c':moving?'#72edff':'#e1ff4f')
+ if(!bad&&ghosts[tool]){
  const g=ghosts[tool];g.visible=true;g.position.copy(cursor.position)
  }
  }
  for(const [k,cloud] of clouds){
- const {x,z,t:type}=tiles.get(k)
+ const {obj,t:type}=tiles.get(k)
  cloud.forEach((m,i)=>{
  const u=(t*.43+i*.29)%1
  m.visible=quality!==0||i<5
- m.position.set(x+(type===1?(i%2?.15:-.22):(i%2?.209:-.209))+u*u*.51,(type===1?1.19:.71)+u*.78,z+(type===1?-.21:-.084)+.056*Math.sin(i+t))
+ m.position.set(type===1?(i%2?.15:-.22):(i%2?.209:-.209),(type===1?1.19:.71)+u*.78,type===1?-.21:-.084)
+ m.position.applyQuaternion(obj.quaternion).add(obj.position)
+ m.position.x+=u*u*.51;m.position.z+=.056*Math.sin(i+t)
  m.scale.setScalar((.084+Math.sin(Math.PI*u)*.139)*(1-u**5));m.rotation.set(u*.46,i,u)
  })
  }
@@ -201,7 +238,7 @@ export function view(canvas,api){
  for(const p of s.march){
  if(!crowd.has(p)){
  const g=batch()
- for(let i=-1;i<=1;i++){
+ for(let i=p.large?-3:-1;i<=(p.large?3:1);i++){
  g.cyl(i*.152,.106,0,.109,.179,i?'#f04924':'#ffdc19')
  g.round(i*.152,.24,0,.113,.101,.12,'#bc724b')
  g.cyl(i*.152,.294,0,.125,.043,darkCap)
@@ -209,15 +246,41 @@ export function view(canvas,api){
  g.b(0,.349,0,.03,.473,.023,'#8a552d');g.b(0,.548,0,.45,.208,.035,'#fff5c9')
  const m=g.done();m.traverse(n=>n.castShadow=false);crowd.set(p,m);scene.add(m)
  }
- const v=s.tiles[p.k],u=(s.time-p.start)/16,m=crowd.get(p)
+ const v=moving?.from===p.k?moving:s.tiles[p.k],u=p.progress,m=crowd.get(p)
  m.position.set(3.945+(v.x-3.945)*u,.043+.031*Math.abs(Math.sin(t*8)),-2.945+(v.z+2.945)*u)
  p.screen=project(m.position.x,.842,m.position.z)
  }
  renderer.render(scene,cam)
  }
+ function preview(tile,level){
+  const scene=new T.Scene(),target=new T.WebGLRenderTarget(320,256,{samples:4,colorSpace:T.SRGBColorSpace})
+  const camera=new T.OrthographicCamera(-1.06,1.06,.848,-.848,.1,40)
+  camera.position.set(4,4.5,6)
+  camera.lookAt(0,tile.t===2?.29:.475,0)
+  const light=new T.DirectionalLight(0xfff2df,2.9)
+  light.position.set(-3,6,4)
+  const item=model(tile.t,false,tile.quiet,level)
+  scene.add(item,light,new T.HemisphereLight(0xecf5ff,0xb8cadd,1.9))
+  const data=new Uint8Array(320*256*4)
+  const previous=renderer.getRenderTarget()
+  try{
+   renderer.setRenderTarget(target)
+   renderer.render(scene,camera)
+   renderer.readRenderTargetPixels(target,0,0,320,256,data)
+  }finally{
+   renderer.setRenderTarget(previous)
+   release(item);target.dispose()
+  }
+  const image=document.createElement('canvas')
+  image.width=320;image.height=256
+  const ctx=image.getContext('2d'),pixels=ctx.createImageData(320,256)
+  for(let y=0;y<256;y++)pixels.data.set(data.subarray(y*1280,(y+1)*1280),(255-y)*1280)
+  ctx.putImageData(pixels,0,0)
+  return image.toDataURL()
+ }
  function focus(x,z){
  center.set(x,0,z);goal=1.6;camera()
  }
- return {sync,frame,reset,magnify,preset,project,focus,quality:()=>quality,rotate(){angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
+ return {sync,frame,reset,magnify,preset,project,preview,focus,quality:()=>quality,rotate(){angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }
 const darkCap='#323546'

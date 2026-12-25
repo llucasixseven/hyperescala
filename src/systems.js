@@ -1,0 +1,151 @@
+// All durations use simulation seconds. The first day begins at 14:00.
+export const HOUR=10,DAY=24*HOUR
+const seasons=[
+ ['Sol',26,'O guarda-chuva ganhou folga','Até o ipê abriu a janela. Hoje dá para trabalhar sem derreter.',1,1,0],
+ ['Onda de calor',41,'O asfalto fritou o ovo antes do fogão','O sorveteiro pediu gelo emprestado. As máquinas vão esquentar num piscar de olhos.',1.5,1.35,0],
+ ['Seca',36,'O rio já dá pé até pra formiga','Os peixes pediram vale-transporte. A água vai baixar mesmo com as máquinas desligadas.',1,1.2,.09],
+ ['Chuva',21,'Sapo faz festa, varal pede demissão','Choveu até dentro do ônibus. O rio volta a encher se as máquinas derem uma folga.',1,1,-.18],
+ ['Sol',28,'A praça lotou de cadeira de praia','Até o vendedor de picolé tirou a tarde de folga. Hoje o vale respira.',1,1,0],
+ ['Seca',38,'Pescador fisga uma bicicleta','A prefeitura procura o dono e um pouquinho de água. O rio está baixando sozinho.',1,1.2,.09],
+ ['Onda de calor',43,'O ventilador pediu outro ventilador','O pão já sai torrado da padaria. De olho nas máquinas, que hoje esquentam depressa.',1.5,1.35,0],
+ ['Chuva',19,'A rua virou clube de natação','Os patos tomaram a faixa de pedestres. O rio agradece o banho.',1,1,-.18]
+]
+export function weather(time,ahead=0){
+ const day=Math.floor((time+14*HOUR)/DAY)+1+ahead
+ const [name,temp,title,story,heat,water,loss]=seasons[(day-1)%seasons.length]
+ return {day,name,temp,title,story,heat,water,loss,next:day*DAY-14*HOUR}
+}
+export const level=t=>t.level||1
+export const upgradeCost=(tile,base)=>Math.ceil(base*level(tile)*.8)
+const levels=[0,1,2].map(plus=>{
+ return [
+  {pf:1+plus*.5,mw:3+plus},
+  {mw:9+4*plus,approval:-3-2*plus},
+  {mw:5+3*plus,approval:4+2*plus},
+  {cover:3+plus*2,mw:2+plus},
+  {relief:15+plus*5,discount:10*plus},
+  null,
+  {capacity:120+80*plus,flow:6+3*plus},
+  {level:plus+1},
+  {radius:2+plus,cut:40+15*plus,approval:3+plus,service:35+10*plus},
+  {guards:plus+1}
+ ]
+})
+export const specs=(t,lv)=>levels[lv-1][t]
+// Each entry describes a permanent choice in the model. Water uses thousandths of a river point/s.
+export const neurons=[
+ // id, parent, label, explanation, approval, MW, water, % revenue, position in graph
+ ['voz','core','Voz','Leia as respostas em voz alta sem cobrar dos usuários.',7,1,4,3,1,1],
+ ['arte','core','Imagem','Gere ilustrações por 1 crédito por imagem.',-4,2,8,12,1,3,0,1],
+ ['logica','core','Lógica','Resolva problemas com mais etapas. A mensalidade sobe $5.',-3,2,5,11,1,5,5],
+ ['traducao','voz','Idiomas','Traduza conversas ao vivo no plano básico.',6,1,5,4,2,.5],
+ ['narrador','voz','Narração','Narre livros inteiros por mais $4 na mensalidade.',-3,2,6,10,2,1.5,4],
+ ['editor','arte','Edição','Inclua retoques grátis em fotos.',6,2,6,5,2,2.5],
+ ['video','arte','Vídeo','Cobre 3 créditos por clipe de vídeo.',-6,4,14,19,2,3.5,0,3],
+ ['codigo','logica','Código','Encontre erros de programação sem cobrar a mais.',5,2,7,6,2,4.5],
+ ['busca','logica','Busca','Pesquise documentos longos por mais $6 na mensalidade.',-4,2,7,13,2,5.5,6],
+ ['libras','traducao','Libras','Traduza vídeo em Libras no plano gratuito.',9,3,10,5,3,.5],
+ ['radio','narrador','Rádio','Crie programas de rádio com vozes sob licença por 2 créditos por minuto.',-3,3,9,14,3,1.5,0,2],
+ ['restauro','editor','Restauro','Restaure os álbuns de família do vale de graça.',8,2,7,5,3,2.5],
+ ['cinema','video','Cinema','Gere filmes em alta definição por 8 créditos cada.',-8,5,18,25,3,3.5,0,8],
+ ['agente','codigo','Agentes','Automatize tarefas das empresas por mais $8 na mensalidade.',-5,4,12,18,3,4.5,8],
+ ['tutor','busca','Tutoria','Libere aulas personalizadas para as escolas públicas.',9,3,10,6,3,5.5]
+].map(([id,parent,label,text,approval,mw,water,revenue,col,row,fee=0,credits=0])=>({id,parent,label,text,approval,mw,water,revenue,col,row,fee,credits}))
+export const campaigns=[
+ ['Redefinir limites','Zere o uso acumulado de todo mundo. As cotas voltam cheias.',55,18,8,1,4,10],
+ ['Dobro de tokens','Dobre a cota de tokens de todos os planos.',100,30,15,3,12,20],
+ ['Ferramentas grátis','Libere os recursos pagos sem descontar créditos.',85,25,12,2,9,25],
+ ['Primeiro uso','Ofereça a primeira sessão por conta da casa.',45,20,6,1,3,8]
+].map(([name,text,cost,duration,approval,mw,water,discount])=>({name,text,cost,duration,approval,mw,water,discount}))
+export const quota=s=>s.promo?.id===1?2400:1200
+export function effects(s){
+ const c=s.promo
+ const out={approval:c?.approval||0,mw:c?.mw||0,water:c?.water||0,revenue:0,monthly:20,backlash:0,credits:0}
+ for(const n of neurons)if(s.nodes.includes(n.id)){
+  out.approval+=n.approval
+  out.monthly+=n.fee
+  out.backlash+=Math.max(0,-n.approval)
+  if(n.credits)out.credits+=n.revenue
+  out.mw+=n.mw
+  out.water+=n.water
+  out.revenue+=n.revenue
+ }
+ return out
+}
+export function energyOpinion(s){
+ let score=0
+ for(const t of Object.values(s.tiles))if(t.t===1||t.t===2)score+=specs(t.t,level(t)).approval
+ return score
+}
+export const SERVICE_TIME=180
+export function activeBarriers(s){
+ return Object.values(s.tiles).filter(t=>t.t===8&&t.until>s.time)
+}
+export function barrierBonus(s){
+ return activeBarriers(s).reduce((sum,t)=>sum+specs(8,level(t)).approval,0)
+}
+export function serviceBarrier(s,k){
+ const tile=s.tiles[k]
+ if(s.end||s.crisis||tile?.t!==8||tile.until>s.time)return false
+ const cost=specs(8,level(tile)).service
+ if(s.cash<cost)return false
+ s.cash-=cost
+ tile.until=s.time+SERVICE_TIME
+ return true
+}
+export const approval=s=>Math.max(0,Math.min(100,Math.round(65+effects(s).approval+energyOpinion(s)+barrierBonus(s)-s.anger*.25-(s.tokens>=quota(s)?5:0))))
+export function guardCount(s){
+ return Object.values(s.tiles).reduce((sum,t)=>sum+(t.t===9?specs(9,level(t)).guards:0),0)
+}
+// The oldest march gets the first available team. A guard cannot cover two marches.
+export function patrols(s){
+ if(!s.march.length)return []
+ let free=guardCount(s)
+ return s.march.map(p=>{
+  const guards=Math.min(free,p.required)
+  free-=guards
+  const dispersing=!p.large&&guards>=p.required
+  const duration=16+guards*4
+  const remaining=dispersing?3-p.response:(1-p.progress)*duration
+  return {p,guards,dispersing,duration,remaining}
+ })
+}
+export function studyPlan(s){
+ const n=s.nodes.length
+ return {labs:n===0?1:n<5?2:3,level:n<2?1:n<7?2:3,cost:120+n*90,duration:12+3*n}
+}
+export function qualified(s,plan){
+ return Object.values(s.tiles).filter(t=>t.t===7&&level(t)>=plan.level).length
+}
+export function studyError(s){
+ const plan=studyPlan(s)
+ if(s.study)return 'Já existe um estudo em andamento.'
+ if(s.nodes.length>=neurons.length)return 'Árvore completa.'
+ if(qualified(s,plan)<plan.labs)return 'Faltam laboratórios no nível exigido.'
+ if(s.cash<plan.cost)return 'Faltam $'+Math.ceil(plan.cost-s.cash)+' para o estudo.'
+ return ''
+}
+export function connected(s,n){
+ return !s.nodes.includes(n.id)&&(n.parent==='core'||s.nodes.includes(n.parent))
+}
+export function campaignCost(s,id){
+ const best=Math.max(0,...Object.values(s.tiles).filter(t=>t.t===4).map(level))
+ if(!best||!Number.isInteger(id)||!campaigns[id])return null
+ return Math.ceil(campaigns[id].cost*(100-specs(4,best).discount)/100)
+}
+export function protestReport(s,r){
+ const marching=s.march.length>0
+ const risk=marching||s.anger>=65||s.next<=10?2:s.anger>=30||s.next<=24?1:0
+ const trend=r.anger>.05?'Piorando':r.anger<-.02?'Melhorando':'Estável'
+ const headline=marching?'O panelaço já virou bloco de rua!':[
+  'As panelas ainda estão no fogão',
+  'O pessoal já está ensaiando o coro',
+  'Acabou o papelão na papelaria!'
+ ][risk]
+ const story=marching?(patrols(s).every(t=>t.dispersing)?'A vizinhança já saiu de casa, mas a equipe está convencendo a turma a voltar pro bingo.':'A vizinhança já saiu de casa. Corra para negociar antes que puxem a tomada.'):[
+  'O megafone está emprestado pro bingo. Por enquanto, o bairro só quer sossego.',
+  'Dona Ivone já separou a colher de pau. Tem gente de olho na conta de luz e no rio.',
+  'Tem cartaz secando em todo varal. Um empurrãozinho e a turma invade a avenida.'
+ ][risk]
+ return {risk:['Baixo','Médio','Alto'][risk],trend,headline,story,marching}
+}

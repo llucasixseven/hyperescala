@@ -1,0 +1,203 @@
+import {buildings,rates,upgrade,setGrid,promote,clock,availability} from './game.js'
+import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota} from './systems.js'
+import {noisy,district} from './district.js'
+import {contracts} from './contracts.js'
+import {energyOpinion,studyPlan,neurons,qualified,effects,serviceBarrier,SERVICE_TIME,patrols,guardCount} from './systems.js'
+const $=id=>document.getElementById(id)
+const on=(id,fn)=>{if($(id))$(id).onclick=fn}
+const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
+const cash=n=>'$'+Math.floor(n).toLocaleString('pt-BR')
+const row=(label,value)=>`<div class="step"><span>${label}</span><b>${value}</b></div>`
+const meter=p=>`<div class="meter"><span style="width:${p}%"></span></div>`
+function attributes(t,lv){
+ const a=specs(t,lv)
+ if(t===0)return [['Computação',num(a.pf)+' PF'],['Receita base','$'+num(a.pf*7)+'/s'],['Energia',a.mw+' MW'],['Água por segundo',num(a.pf*48)+' milésimos']]
+ if(t===1)return [['Geração',a.mw+' MW'],['Aprovação',a.approval+' pts'],['Poluição por segundo',(a.mw*.055/9).toLocaleString('pt-BR',{maximumFractionDigits:3})]]
+ if(t===2)return [['Energia limpa',a.mw+' MW'],['Aprovação','+'+a.approval+' pts']]
+ if(t===3)return [['Servidores cobertos',a.cover],['Energia',a.mw+' MW']]
+ if(t===4)return [['Redução de revolta',num(a.relief/100)+'/s'],['Desconto em campanhas',a.discount+'%']]
+ if(t===6)return [['Capacidade',a.capacity+' MJ'],['Carga e descarga',a.flow+' MW']]
+ if(t===8)return [['Redução de ruído',a.cut+'%'],['Raio',a.radius+' lotes'],['Aprovação','+'+a.approval+' pts'],['Manutenção',cash(a.service)]]
+ if(t===9)return [['Guardas na guarita',a.guards+' / 3'],['Atraso em marchas grandes','+'+4*a.guards+' s']]
+ return [['Estudos permitidos','Até nível '+lv]]
+}
+export function operations({get,panel,close,world,choose,say,town,neural}){
+ function place(t){close();choose(t)}
+ function inspect(k){
+  const s=get(),a=s.tiles[k]
+  if(!a)return
+  const t=a.t,lv=level(a),[name,base]=buildings[t],cost=upgradeCost(a,base),max=lv===3
+  const special={4:['Campanhas',marketing],6:['Rede elétrica',grid],7:['Modelo de IA',neural],2:['Rede elétrica',grid],1:['Rede elétrica',grid]}[t]
+  const figure=l=>`<figure><img alt="${name} no nível ${l}" src="${world.preview(a,l)}"><figcaption>Nível ${l}</figcaption></figure>`
+  const after=max?null:attributes(t,lv+1)
+  const expired=t===8&&a.until<=s.time
+  const stats=attributes(t,lv).map(([label,v],i)=>`<div class="statDiff"><span>${label}</span><b>${v}</b>${max?'':`<i>→</i><strong>${after[i][1]}</strong>`}</div>`).join('')
+  const body=`<div class="comparison">${figure(lv)}${max?'':'<span>→</span>'+figure(lv+1)}</div>
+   <div class="upgradeStats">${stats}
+   ${t===8?(expired?'<p class="warn">Barreira inativa. Faça a manutenção para recuperar os benefícios.</p>':`<p class="minor">Manutenção em ${Math.ceil(a.until-s.time)} s. Em áreas sobrepostas, vale a barreira mais forte.</p>`):''}
+   ${t===9?`<p class="minor">Guardas no vale · ${guardCount(s)}. Um ou dois dispersam marchas pequenas. Contra as grandes, ganham tempo para negociar. Construa mais guaritas para ampliar a equipe.</p>`:''}
+   ${a.off>s.time?`<p class="warn">Parado por mais ${Math.ceil(a.off-s.time)} s.</p>`:''}
+   ${noisy(t)&&!max?'<p class="minor">O ruído aumenta em 12% da emissão original.</p>':''}
+   ${!max&&s.cash<cost?`<p class="warn">Faltam ${cash(Math.ceil(cost-s.cash))} para melhorar.</p>`:''}</div>`
+  const buttons=[]
+  if(expired)buttons.push(['Fazer manutenção · '+cash(specs(t,lv).service),()=>{
+   if(serviceBarrier(s,k)){close();say('Barreira ativa por mais '+SERVICE_TIME+' s.')}
+  },'primary',s.cash<specs(t,lv).service])
+  if(!max)buttons.push(['Melhorar · '+cash(cost),()=>{
+   if(!upgrade(s,k))return
+   world.sync(s);close()
+   say(name+' · Nível '+a.level,1800)
+  },expired?'':'primary',s.cash<cost])
+  if(special)buttons.push([special[0],()=>special[1]()])
+  if(noisy(t))buttons.push(['Isolamento acústico',()=>town.acoustic(k)])
+  buttons.push(['Ver no mapa',()=>{close();world.focus(a.x,a.z)}])
+  panel('building',(max?'Nível máximo':'Melhoria')+' · Caixa '+cash(s.cash),name,body,buttons)
+  const links=document.createElement('div')
+  links.className='buildingLinks'
+  links.append(...$('modal').querySelectorAll('button:not(.primary,.dismiss)'))
+  $('modal').append(links)
+ }
+ function grid(){
+  const s=get(),r=rates(s),opinion=energyOpinion(s)
+  let mode=s.mode,allocation=s.allocation
+  const options=[['peak','Pico e OC'],['use','Usar agora'],['store','Guardar']]
+  const body=`<div class="cellPack"><div class="jobTitle"><b>Reserva de energia</b><strong>${num(s.charge)} / ${r.capacity} MJ</strong></div>
+   ${meter(r.capacity?s.charge/r.capacity*100:0)}
+   <small>Limite de carga e descarga · ${r.flow} MW</small></div>
+   ${row('Geração',r.generation+' MW')}${row('Demanda atual',r.need+' MW')}
+   ${row('Aprovação das fontes',(opinion>0?'+':'')+opinion+' pts')}
+   ${r.capacity?`<h3>Prioridade da rede</h3>
+   <div class="districtTabs">${options.map(([m,name])=>`<button id="mode-${m}">${name}</button>`).join('')}</div>
+   <p class="fine" id="modeDesc"></p>
+   <label class="bidbar" for="allocation">Parte da geração para guardar <b id="allocationText"></b></label>
+   <input id="allocation" type="range" min="0" max="100" step="5" value="${allocation}">
+   <div id="balance"></div>`:`<p>Construa uma bateria para reservar energia para o pico das 18h e para o overclock. Sem bateria, toda a geração vai direto para o vale.</p>`}
+   <p class="fine">A falta de energia reduz a produção e atrasa a pesquisa. Cada 1 MW guardado por um segundo acumula 1 MJ.</p>`
+  const buttons=[]
+  if(r.capacity)buttons.push(['Aplicar distribuição',()=>{
+   setGrid(s,mode,allocation);close()
+   say('Rede ajustada · '+options.find(a=>a[0]===mode)[1])
+  },'primary'])
+  const lock=availability(s,6).reason
+  buttons.push([lock?'Bateria · '+lock:'Construir bateria · $150',()=>place(6),r.capacity?'':'primary',!!lock],['Voltar ao vale',close])
+  panel('grid','Central de energia · '+cash(s.cash),'Rede elétrica',body,buttons)
+  if(!r.capacity)return
+  function preview(){
+   const temp={...s,mode,allocation},f=rates(temp)
+   for(const [m] of options){
+    $('mode-'+m).className=mode===m?'currentTab':''
+    $('mode-'+m).setAttribute('aria-pressed',String(mode===m))
+   }
+   $('modeDesc').textContent={
+    peak:'Guarda a fração escolhida fora do pico. Das 18h às 22h ou em overclock, a bateria cobre o que faltar.',
+    use:'Interrompe a carga. A bateria passa a cobrir o que faltar em qualquer horário.',
+    store:'Reserva a fração escolhida mesmo no pico. Pode faltar energia para os servidores até a bateria encher.'
+   }[mode]
+   $('allocation').disabled=mode==='use'
+   $('allocationText').textContent=(mode==='use'?0:allocation)+'%'
+   const action=f.input?`Carregando a ${num(f.input)} MW · cheia em ${Math.ceil((r.capacity-s.charge)/f.input)} s`:
+    f.output?`Fornecendo ${num(f.output)} MW · esgota em ${Math.ceil(s.charge/f.output)} s`:s.charge>=r.capacity?'Reserva cheia':'Bateria em espera'
+   $('balance').innerHTML=row('Uso imediato',num(f.power)+' MW')+row('Produção estimada',num(f.compute)+' PF')+
+    `<div class="story ${f.factor<1||s.boost&&!f.active?'alert':''}">${action}${f.factor<1?'<br>Faltam '+num(f.need-f.power)+' MW.':''}${s.boost&&!f.active?'<br>O overclock vai desligar.':''}</div>`
+  }
+  for(const [m] of options)on('mode-'+m,()=>{mode=m;preview()})
+  $('allocation').oninput=e=>{allocation=Number(e.target.value);preview()}
+  preview()
+ }
+ function marketing(){
+  const s=get(),p=s.promo,available=campaignCost(s,0)!==null
+  let body=`<div class="cellPack"><div class="jobTitle"><b>Tokens por conta</b><strong>${Math.floor(s.tokens)} / ${quota(s)}</strong></div>
+   ${meter(s.tokens/quota(s)*100)}<small>${s.tokens>=quota(s)?'Limite atingido · −5 de aprovação. ':''}A cota é renovada à meia-noite.</small></div>
+   <p class="fine">Sua empresa cobre a oferta. A aprovação sobe durante a campanha, mas o consumo extra aumenta a pressão nas ruas. Esgotar a cota custa 5 pontos de aprovação.</p>`
+  if(p)body+=`<div class="story"><strong>${p.name} · ${Math.ceil(p.until-s.time)} s restantes</strong><br>${p.text}<br>+${p.approval} de aprovação · −${p.discount}% de receita<br>Custo até agora · ${cash(p.cost+p.waived)}</div>`
+  else if(s.lastPromo)body+=`<p class="fine">Última campanha · ${s.lastPromo.name}<br>${cash(s.lastPromo.cost)} de lançamento e ${cash(s.lastPromo.waived)} em receita cedida.</p>`
+  if(!available)body+='<p class="warn">Construa um escritório de marketing para lançar uma campanha.</p>'
+  for(const [i,c] of campaigns.entries()){
+   const cost=campaignCost(s,i)??c.cost
+   body+=`<section class="jobCard"><div class="jobTitle"><b>${c.name}</b><strong>+${c.approval} pts</strong></div>
+    <p class="fine">${c.text}</p><div class="burden">+${c.mw} MW · +${c.water} de água · −${c.discount}% de receita</div>
+    <button id="promo${i}" ${!available||p||s.cash<cost?'disabled':''}>${s.cash<cost?'Faltam '+cash(Math.ceil(cost-s.cash)):'Lançar por '+cash(cost)} · ${c.duration} s</button></section>`
+  }
+  const lock=availability(s,4).reason
+  const buttons=available?[]:[[lock?'Marketing · '+lock:'Construir marketing · $220',()=>place(4),'primary',!!lock]]
+  panel('marketing','Aprovação '+approval(s)+'% · '+cash(s.cash),'Marketing',body+'<p class="fine">Água em milésimos de ponto do rio por segundo. Só uma campanha por vez.</p>',[...buttons,['Voltar ao vale',close]])
+  campaigns.forEach((c,i)=>on('promo'+i,()=>{
+   if(promote(s,i)){close();say(c.name+' · +'+c.approval+' de aprovação por '+c.duration+' s')}
+  }))
+ }
+ function phone(){
+  const s=get(),r=rates(s),w=r.climate,next=weather(s.time,1),report=protestReport(s,r)
+  s.readDay=w.day
+  const h=clock(s.time).hour,stamp=Math.floor(h)+':'+String(Math.floor(h*60)%60).padStart(2,'0')
+  const pop=approval(s),power=energyOpinion(s),region=district(s)
+  const plan=s.study||studyPlan(s),labs=qualified(s,plan),last=neurons.find(n=>n.id===s.nodes.at(-1))
+  const post=(icon,author,tag,title,text,link='',extra='')=>`<article class="storyPost">
+   <div class="postMeta"><i>${icon}</i><b>${author}</b><small>${tag}</small></div>
+   <h3>${title}</h3><p>${text}</p>${extra}
+   ${link?`<button id="${link[0]}">${link[1]} <span>›</span></button>`:''}</article>`
+  const today=`<article class="frontPage storyPost" data-weather="${w.name}">
+   <div class="postMeta"><b>Tempo no Ipê</b><small>Hoje</small></div>
+   <div class="weatherPic"><div><b>${w.temp}°</b><strong>${w.name}</strong></div>${cartoon(w.name)}</div>
+   <h3>${w.title}</h3><p>${w.story}</p><div class="tomorrow">Amanhã · ${next.name} · ${next.temp}°</div></article>`
+  const guards=guardCount(s),teams=patrols(s),repairs=Object.values(s.tiles).some(t=>t.t===8&&t.until<=s.time)
+  const streets=post('VR','Voz das Ruas',report.trend,report.headline,report.story,['newsTown','Ver manifestações'],
+   `<div class="riskBand"><b>${report.marching?'Marcha nas ruas':'Risco de protesto · '+report.risk.toLowerCase()}</b><span>Aprovação ${pop}%</span></div>`)
+  const energy=post('NL','Na tomada',power>0?'Ar mais limpo':power<0?'Fumaça':'Rede',
+   r.power<r.need?'As luzes piscaram de novo!':power>0?'Roupa branca voltou pro varal':power<0?'O varal ganhou cheiro de churrasco':'E a luz do fim da tarde?',
+   (r.power<r.need?'Falta luz para os servidores. Vale usar a reserva ou construir outra usina. ':r.output?'A bateria está segurando a bronca. ':'')+
+   (power>0?'O sol anda pagando a conta. O bairro gosta dos painéis, mesmo que cada um entregue menos energia.':
+    power<0?'A térmica é barata e dá conta do recado. A fumaça é que não respeita o muro. Os painéis solares custam mais, mas ganham a vizinhança.':'Sem fumaça nova na pauta de hoje. Fique de olho na demanda do fim da tarde.')+
+   (s.era===0?' A solar chega no nível 2.':''),['newsGrid','Ajustar a rede'])
+  const river=post('RI','Rádio Ribeirinha','Rio em '+Math.ceil(s.river)+'%',
+   s.river<=0?'O último peixe foi embora':r.water+w.loss<0?'O cais voltou a molhar os pés':'Quem bebeu a água da bica?',
+   (s.river<=0?'O leito virou uma estrada de poeira. O povo está perdendo a paciência. ':w.name==='Seca'?'O sol está bebendo do rio até de madrugada. ':w.name==='Onda de calor'?'As máquinas estão pedindo água extra, diz o barqueiro. ':'')+
+   'Torre de ar frio poupa água. E quando o overclock liga, os servidores bebem por dois. Quem mora na margem percebe.',
+   ['newsRiver','Conferir o rio'])
+  const science=post('LI','Laboratório Ipê','Modelo '+(1+s.nodes.length)+'.0',
+   s.study?.ready?'O caderno de descobertas está cheio!':s.study?'Café passado e jaleco a postos':last?'Ipê aprendeu '+last.label.toLowerCase()+'!':labs?'Jalecos à espera do primeiro estudo':'Procura-se um laboratório',
+   s.study?.ready?'Escolha uma nova habilidade. Vale ler as letras miúdas antes de bater o martelo.':
+   s.study?(r.studyRate?'O estudo está rodando. Se a luz cair, a equipe guarda o trabalho para depois.':'A equipe está de braços cruzados. Confira a energia, os servidores e os laboratórios.'):
+   s.nodes.length===neurons.length?'A turma já preencheu a teia inteira. Agora é hora de olhar o caixa.':
+   (last?last.text+' ':'')+(labs>=plan.labs?'A equipe já pode começar outro estudo.':'Para a próxima descoberta, precisamos de '+(plan.labs-labs)+(plan.labs-labs===1?' laboratório':' laboratórios')+' de nível '+plan.level+'.'),
+   ['newsModel','Explorar a teia'])
+  const watch=post('GP','Plantão da Praça',guards===1?'1 guarda':guards+' guardas',
+   teams.some(t=>t.p.large)?'A avenida ficou pequena!':guards?'De olho nas panelas':'Guarita procura terreno',
+   teams.map(({p,guards,dispersing})=>dispersing?'A turma é pequena e já está guardando os cartazes.':
+    p.large?(guards?'Os guardas estão ganhando tempo, mas essa multidão só para com um acordo.':'Marcha grande sem guardas por perto. É hora de negociar!'):
+    'A marcha é pequena, mas faltou gente na guarita. Ainda dá tempo de conversar.').join(' ')||
+   (guards?'A equipe já dispersou '+s.dispersed+' manifestações pequenas. Cada guarita tem espaço para até três guardas, um por nível.':
+    'A partir do nível 3, cada guarita traz um guarda. Ele dispersa grupos pequenos e ganha tempo quando o bairro inteiro sai de casa.'))
+  const publicPost=post('AP','Associação da Praça',repairs?'Manutenção pendente':'Satisfação '+region.mood+'%',
+   repairs?'A barreira voltou a roncar':region.level>30?'O coral das ventoinhas perdeu o tom':'Dá até pra ouvir os passarinhos',
+   repairs?'Dona Ivone voltou a dormir de fone. A barreira precisa de um conserto para abafar as máquinas e recuperar a aprovação.':
+   'As máquinas mais perto das casas incomodam mais. A barreira acústica ajuda a vizinhança a dormir e rende aprovação. Só não esqueça da manutenção a cada três minutos.',
+   ['newsNoise','Ver isolamento'])
+  const promo=post('DB','Defesa do Bolso','Planos',
+   s.promo?s.promo.name+' no vale!':s.tokens>=quota(s)?'Acabaram os tokens no meio da frase!':'Quanto custa perguntar ao Ipê?',
+   (s.promo?'A oferta acaba em '+Math.ceil(s.promo.until-s.time)+' segundos. A empresa paga a diferença. ':
+    'O plano custa '+cash(effects(s).monthly)+' por mês. A cota volta à meia-noite. ')+
+   (s.era<2?'No nível 3, o marketing pode oferecer um agrado à clientela.':'Promoções animam a clientela, mas a conta de água e luz também cresce.'),['newsAds','Ver campanhas'])
+  const market=post('BM','Balcão de negócios',clock(s.time).peak?'Pico':'Economia',
+   s.contract?'Tem entrega no forno':s.lastContract?.delivered?'Chegou o bônus!':'Quem quer um trabalho extra?',
+   (s.contract?'O pedido de '+s.contract.name+' vence em '+Math.ceil(s.contract.deadline-s.time)+' segundos. ':'Os contratos dão bônus por serviço entregue no prazo. ')+
+   'Das seis às dez da noite a computação rende mais. O relógio não dá desconto se os servidores pararem.', ['newsContracts','Ver contratos'])
+  const body=`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
+   <button id="topFeed">Voltar ao início ↑</button></section>`
+  panel('phone',stamp+' · DIA '+w.day,'O Correio do Ipê',body,[])
+  on('newsGrid',grid);on('newsAds',marketing);on('newsModel',neural)
+  on('newsTown',()=>$('r5').click());on('newsNoise',()=>town.hub(1))
+  on('newsRiver',()=>$('r4').click());on('newsContracts',()=>contracts(s,panel,close,say))
+  on('topFeed',()=>$('modal').scrollTop=0)
+ }
+ return {inspect,grid,marketing,phone}
+}
+function cartoon(name){
+ const hot=name==='Onda de calor'||name==='Seca',rain=name==='Chuva'
+ const spokes=Array.from({length:12},(_,i)=>`<path transform="rotate(${30*i} 68 48)" d="M68 7v7"/>`).join('')
+ return `<svg viewBox="0 0 140 100" fill="none" stroke="#253145" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+  ${spokes}<circle cx="68" cy="48" r="28" fill="${hot?'#ff8647':'#ffdf52'}"/>
+  ${hot?'<path d="m51 39 9 4-8 2m31-6-8 4 8 2M57 61q10-16 20 0z" fill="#453149"/><path d="M98 34q-13 18 0 18t0-18" fill="#75daff"/>':'<path d="M48 43h40m-37 0q7 21 14 0m5 0q7 21 14 0" fill="#253145"/><path d="M61 57q7 9 15 0"/>'}
+  <path d="M13 81a10 10 0 0 1 3-20 14 14 0 0 1 27 3 9 9 0 0 1 3 17z" fill="white"/>
+  ${rain?'<path d="M58 72a15 15 0 0 1 8-29 22 22 0 0 1 43 4 14 14 0 0 1 9 25z" fill="#91abcb"/><path d="m70 80-6 11m24-11-6 11m24-11-6 11" stroke="#2774be" stroke-width="5"/>':''}
+ </svg>`
+}

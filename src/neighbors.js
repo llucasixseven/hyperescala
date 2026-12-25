@@ -1,5 +1,6 @@
 import {homes,complaintsNow,noisy,district,pressure,purchase,insulate,terms,INSULATION,PRESSURE,MOVING} from './district.js'
-import {build,buildings} from './game.js'
+import {build,buildings,availability} from './game.js'
+import {specs,level,serviceBarrier} from './systems.js'
 const $=id=>document.getElementById(id)
 const cash=n=>'$'+Math.floor(n).toLocaleString('pt-BR')
 const signed=n=>(n>0?'+':'')+n
@@ -10,14 +11,10 @@ const metric=(a,b,c)=>'<div class="metrics">'+a+b+c+'</div>'
 const button=(id,txt,style='')=>'<button id="'+id+'" class="'+style+'">'+txt+'</button>'
 const link=(txt,sub,last)=>'<span><b>'+txt+'</b><small>'+sub+'</small></span><strong>'+last+' ›</strong>'
 const remaining=(a,m)=>Math.ceil((1-a.progress)*m.duration)
-export function community({get,modal,close,world,events,choose,say}){
+export function community({get,panel,close,world,events,choose,say}){
  const on=(id,fn)=>$(id).onclick=fn
  function open(title,body,kicker='Vale do Ipê'){
- modal('neighbors',kicker,title,body,[])
- $('modal').dataset.area='neighbors'
- const dismiss=document.createElement('button')
- dismiss.className='dismiss';dismiss.setAttribute('aria-label','Fechar');dismiss.textContent='×'
- dismiss.onclick=close;$('modal').prepend(dismiss)
+ panel('neighbors',kicker,title,body)
  }
  function focus(h){close();choose(-1);world.focus(h.x,h.z)}
  function hub(tab=0){
@@ -27,6 +24,7 @@ export function community({get,modal,close,world,events,choose,say}){
  const totals=metric(badge(m.mood+'%','Satisfação'),badge(m.level+'/100','Ruído'),badge(m.duration+' s','Licença'))
  let html=''
  const sources=Object.entries(s.tiles).filter(([,t])=>noisy(t.t))
+ const barriers=Object.entries(s.tiles).filter(([,t])=>t.t===8)
  if(tab===0){
  html='<p class="fine">Compre uma casa e aguarde a licença. Um datacenter ligado à fibra do bairro rende <b>25% a mais</b>. O prazo diminui com a satisfação.</p>'
  for(const h of homes){
@@ -34,11 +32,15 @@ export function community({get,modal,close,world,events,choose,say}){
  html+=button('lot'+h.id,link(h.name,h.address+' · '+people(h.people),progress),'property'+(a.sold?' acquired':''))
  }
  }else if(tab===1){
- html='<p class="fine">Cada isolador reduz em 78% o ruído da máquina. O overclock aumenta o barulho. Reduzir o ruído melhora a satisfação e acelera os pedidos em aberto.</p>'
+ html='<p class="fine">A barreira protege as máquinas no seu raio por 3 minutos. Os isoladores individuais reduzem o ruído em 78% de forma permanente. Menos ruído acelera as licenças.</p>'
+ barriers.forEach(([,t],i)=>{
+  const a=specs(8,level(t)),due=t.until<=s.time
+  html+=button('barrier'+i,link('Barreira '+(i+1)+' · Nv. '+level(t),due?'Inativa · Manutenção vencida':'−'+a.cut+'% de ruído · Manutenção em '+Math.ceil(t.until-s.time)+' s',due?'Reparar '+cash(a.service):'Localizar'),'property'+(due?' due':''))
+ })
  if(!sources.length)html+='<p>Sem máquinas barulhentas no vale.</p>'
  sources.forEach(([k,t],i)=>{
  const after=district(s,k)
- html+=button('source'+i,link(buildings[t.t][0]+' · '+(i+1),t.quiet?'Barreira instalada':'Satisfação '+signed(after.mood-m.mood)+' pts · Licença '+after.duration+' s',t.quiet?'Isolado':cash(INSULATION)),'property')
+ html+=button('source'+i,link(buildings[t.t][0]+' · '+(i+1),t.quiet?'Isolador instalado':'Satisfação '+signed(after.mood-m.mood)+' pts · Licença '+after.duration+' s',t.quiet?'Isolado':cash(INSULATION)),'property')
  })
  }else{
  html='<p class="fine">'+m.sales+' de 9 casas vendidas. '+people(m.people)+' em mudança ou já realocadas. '+m.staffed+' com mudança amparada.</p>'
@@ -62,6 +64,10 @@ export function community({get,modal,close,world,events,choose,say}){
  titles.forEach((_,i)=>on('tab'+i,()=>hub(i)))
  for(const h of homes)for(const id of ['lot','story'])if($(id+h.id))on(id+h.id,()=>house(h.id))
  sources.forEach(([k],i)=>{if($('source'+i))on('source'+i,()=>acoustic(k))})
+ if(tab===1)barriers.forEach(([k,t],i)=>{
+  $('barrier'+i).disabled=t.until<=s.time&&s.cash<specs(8,level(t)).service
+  on('barrier'+i,()=>{if(t.until>s.time)focus(t);else if(serviceBarrier(s,k))hub(1)})
+ })
  }
  function acoustic(k){
  const s=get(),t=s.tiles[k],m=district(s),next=district(s,k)
@@ -88,8 +94,10 @@ export function community({get,modal,close,world,events,choose,say}){
  (!built&&ready?button('commission','Construir datacenter · $100','primary'):!ready?button('silence','Ver isoladores'):'')+
  button('locate','Ver no mapa')+button('backHub','Voltar ao bairro'),h.address+' · '+cash(s.cash))
  if($('commission')){
- $('commission').disabled=s.cash<100
- if(s.cash<100)$('commission').textContent='Faltam '+cash(Math.ceil(100-s.cash))+' para construir'
+ const {reason}=availability(s,0)
+ $('commission').disabled=!!reason||s.cash<100
+ if(reason)$('commission').textContent=reason
+ else if(s.cash<100)$('commission').textContent='Faltam '+cash(Math.ceil(100-s.cash))+' para construir'
  on('commission',()=>{
  const was=s.boost,err=build(s,h.x,h.z,0)
  if(err)return
@@ -133,13 +141,15 @@ export function community({get,modal,close,world,events,choose,say}){
  })
  on('backHub',()=>hub());on('locate',()=>focus(h))
  }
+ const maintenance=s=>Object.values(s.tiles).some(t=>t.t===8&&t.until<=s.time)
  function hud(){
  const s=get(),m=district(s)
  $('mood').textContent=m.mood+'%'
  $('townNoise').textContent='Ruído '+m.level
  const pending=s.lots.filter(a=>a.sold&&a.progress<1)
- $('townLicense').textContent=m.ready?m.ready+' livre'+(m.ready>1?'s':''):pending.length?'Licença '+Math.min(...pending.map(a=>remaining(a,m)))+' s':'Casas ›'
- $('town').classList.toggle('ready',m.ready>0)
+ const due=maintenance(s)
+ $('townLicense').textContent=due?'Manutenção':m.ready?m.ready+' livre'+(m.ready>1?'s':''):pending.length?'Licença '+Math.min(...pending.map(a=>remaining(a,m)))+' s':'Casas ›'
+ $('town').classList.toggle('ready',due||m.ready>0)
  }
  function check(){
  const s=get(),arr=homes.filter(h=>s.lots[h.id].progress>=1&&!s.lots[h.id].reported)
@@ -148,6 +158,6 @@ export function community({get,modal,close,world,events,choose,say}){
  world.sync(s);hud()
  say(arr.length>1?arr.length+' licenças aprovadas. Abra Bairro.':'Licença aprovada · '+arr[0].address+' · Abra Bairro',5000)
  }
- on('town',()=>hub())
+ on('town',()=>hub(maintenance(get())?1:0))
  return {hud,hub,house,acoustic,check}
 }

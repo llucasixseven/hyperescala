@@ -50,7 +50,7 @@ export function batch(){
 }
 export function release(o){o.removeFromParent();o.traverse(m=>{if(m.isInstancedMesh)m.dispose()})}
 const dark='#233448',steel='#597183',white='#e9f0ee',silver='#aebfca',orange='#ff6926',blue='#2273c2',cyan='!#57efff'
-function factory(p,t){
+function factory(p,t,lv){
  const {b,cyl,round}=p
  p.shadow(0,.006,0,1.53,1.49)
  round(0,.036,0,.959,.073,.958,'#667378')
@@ -188,6 +188,86 @@ function factory(p,t){
  round(0,.618,.317,.573,.275,.074,dark);round(0,.618,.347,.548,.243,.031,'!#ed416a')
  for(let j=0;j<4;j++)b(j*.09-.138,.585+j*.018,.37,.056,.062+j*.036,.015,white)
  fan(-.1,.841,.04,.268)
+ }else if(t===6){
+ // Parallel storage racks, bus bars and a meter cabinet
+ for(const x of [-.254,0,.254]){
+  round(x,.374,-.044,.229,.55,.654,'#243b48')
+  round(x,.665,-.044,.232,.052,.661,'#e2efc9')
+  round(x,.452,-.044,.235,.329,.624,'#75b746')
+  for(let j=0;j<4;j++){
+   b(x,.283+j*.077,.287,.164,.049,.031,'!#bdff4d')
+   b(x,.702,-.213+j*.114,.163,.025,.044,dark)
+  }
+  cyl(x,.716,.201,.066,.06,orange)
+  b(x,.184,.289,.174,.048,.024,steel)
+ }
+ b(0,.746,.201,.536,.02,.032,orange)
+ round(.137,.239,.374,.373,.26,.123,white)
+ b(.139,.269,.439,.25,.113,.016,dark)
+ b(.139,.273,.449,.204,.039,.01,'!#b5ff50')
+ for(const i of [-1,1])b(-.26,.172,.359+i*.04,.22,.036,.032,orange)
+ }else if(t===7){
+ // Research pavilion with a glazed rotunda and a rooftop observatory
+ const violet='#7349bd',lilac='!#ca9cff'
+ round(0,.204,0,.798,.21,.769,white)
+ for(let i=0;i<3;i++){
+  const y=.366+i*.128
+  cyl(0,y,-.05,.702,.127,'#413670')
+  cyl(0,y+.059,-.05,.77,.042,i===2?violet:white)
+  for(let j=0;j<16;j++){
+   const a=j*Math.PI/8
+   b(.352*Math.sin(a),y,.352*Math.cos(a)-.05,.106,.061,.018,j%3?lilac:'#8064bc',0,a)
+  }
+ }
+ cyl(0,.731,-.05,.584,.061,steel)
+ b(0,.762,-.05,.543,.225,.543,'#c1baff',0,0,0,dome)
+ cyl(0,1.009,-.05,.06,.128,violet)
+ cyl(0,1.09,-.05,.084,.05,lilac)
+ round(0,.291,.363,.288,.352,.184,violet)
+ b(0,.24,.457,.193,.244,.023,dark)
+ b(0,.4,.46,.19,.027,.012,lilac)
+ for(const i of [-1,1]){cyl(i*.294,.316,.307,.093,.114,steel);cyl(i*.294,.381,.307,.079,.032,lilac)}
+ }else if(t===8){
+ // Ribbed sound screens and planted buffers.
+ for(let i=0;i<=lv;i++){
+  const z=-.32+i*.54/lv,h=.37+.105*lv-i*.067
+  round(0,.1+h/2,z,.815,h,.068,'#155457')
+  for(let j=-6;j<=6;j++){
+   b(j*.06,.1+h/2,z+.041,.033,h-.085,.034,j%2?'#35a48c':'#79c9a0')
+  }
+  for(const x of [-.407,0,.407])round(x,.1+h/2,z,.05,h,.117,dark)
+  round(0,.096+h,z,.877,.037,.128,white)
+  b(0,.082+h,z+.065,.797,.022,.014,'!#91f9be')
+ }
+ round(0,.163,.351,.761,.135,.151,steel)
+ for(let j=-3;j<=3;j++)round(.105*j,.248,.349,.122,j%2?.141:.196,.134,j%2?'#6ca737':'#88c956')
+ }else if(t===9){
+ // Gatehouse, striped boom, beacon and one uniformed attendant per level.
+ const w=.37+.077*lv,x=-.397+w/2
+ round(x,.235,-.143,w,.271,.464,'#315095')
+ round(x,.477,-.143,w,.228,.464,'#254567')
+ for(const i of [-1,1])for(const j of [-1,1]){
+  b(x+i*(w/2-.018),.477,-.143+j*.221,.039,.254,.035,white)
+  b(x+i*w*.228,.506,-.143+j*.234,w*.383,.129,.012,'#64bbd7')
+ }
+ round(x,.602,-.143,w+.09,.069,.541,white)
+ round(x,.655,-.143,w+.096,.046,.547,blue)
+ cyl(x,.708,-.143,.154,.06,dark)
+ cyl(x,.764,-.143,.116,.092,'!#ffba36')
+ if(lv>1)cyl(-.349,.825,-.293,.019,.328,steel)
+ if(lv>2)round(.315,.415,-.25,.119,.638,.159,blue)
+ round(.387,.235,.13,.086,.274,.106,orange)
+ b(.043,.34,.13,.71,.051,.05,white)
+ for(let j=-2;j<=2;j++)b(.043+.137*j,.34,.13,.064,.054,.056,'#db3f36')
+ for(let j=0;j<lv;j++){
+  const px=(j-(lv-1)/2)*.214
+  for(const i of [-1,1])b(px+.029*i,.158,.329,.044,.125,.058,dark)
+  round(px,.239,.329,.132,.127,.095,blue)
+  b(px,.249,.38,.127,.029,.008,'!#f5ff73')
+  cyl(px,.337,.329,.102,.094,['#ba7850','#f3b581','#754335'][j])
+  cyl(px,.396,.329,.13,.044,dark)
+  b(px,.383,.383,.118,.017,.067,dark)
+ }
  }else{
  b(0,.225,0,.81,.18,.56,dark)
  b(0,.342,0,.711,.18,.515,'#ffac19')
@@ -197,8 +277,65 @@ function factory(p,t){
  for(let i=-2;i<=2;i++)cyl(i*.134,.192,.281,.129,.02,steel)
  }
 }
-export function model(t,ghost=false,quiet=false){
- const p=batch();factory(p,t)
+function additions(p,t,lv){
+ const {b,cyl,round}=p
+ const trim=lv===2?'#94e966':'#ffc14d'
+ for(let i=0;i<lv-1;i++){
+  if(t===0){
+   const z=i?.219:-.225
+   round(.278,.87,z,.226,.32,.202,dark)
+   round(.278,1.034,z,.232,.043,.21,trim)
+   for(let j=0;j<4;j++)b(.396,.765+j*.062,z,.012,.022,.14,cyan)
+  }else if(t===1){
+   const x=i?.148:-.223
+   for(let j=0;j<3;j++)cyl(x,.86+.12*j,-.206,.181,.033,trim)
+   round(x,.728,.223,.251,.373,.18,steel)
+   for(let j=0;j<3;j++)b(x,.63+j*.071,.318,.186,.028,.02,trim)
+  }else if(t===2){
+   const z=i?.222:-.21
+   for(const x of [-.32,.32])cyl(x,.331,z,.041,.485,steel)
+   round(0,.571,z,.827,.032,.351,trim,.31)
+   for(let k=-3;k<=3;k++)b(.112*k,.598,z,.103,.023,.322,'#184caa',.31)
+  }else if(t===3){
+   const x=i?.21:-.21
+   cyl(x,.51,.274,.265,.53,steel)
+   for(let j=0;j<4;j++)cyl(x,.379+j*.119,.274,.286,.047,trim)
+   cyl(x,.8,.274,.211,.06,dark)
+   cyl(x,.832,.274,.156,.01,cyan)
+  }else if(t===4){
+   const y=.94+i*.204
+   cyl(0,y,0,.53,.183,'#23496b')
+   cyl(0,y+.095,0,.59,.034,trim)
+   for(let j=0;j<12;j++){
+    const a=j*Math.PI/6
+    b(.267*Math.sin(a),y,.267*Math.cos(a),.11,.113,.018,j%3?'#84cce5':'!#ff6195',0,a)
+   }
+  }else if(t===6){
+   const y=.86+i*.21
+   round(0,y,-.056,.75,.198,.588,dark)
+   round(0,y+.086,-.056,.77,.043,.6,trim)
+   for(let j=-2;j<=2;j++)round(j*.137,y,.245,.11,.09,.02,'!#adff6e')
+  }else if(t===7){
+   const x=i?.32:-.32
+   cyl(x,.649,.169,.164,.959,'#694d9a')
+   for(let j=0;j<4;j++)cyl(x,.79+j*.093,.169,.18,.032,'!#d5b6ff')
+   cyl(x,1.131,.169,.19,.051,trim)
+   cyl(x,1.243,.169,.035,.19,white)
+  }
+ }
+}
+export function model(t,ghost=false,quiet=false,level=1){
+ const p=batch();factory(p,t,level)
+ if(level>1){
+  additions(p,t,level)
+  const color=level===3?'!#ffd341':'!#91ff71'
+  for(const side of [-1,1]){
+   p.b(.47*side,.094,0,.038,.049,.918,color)
+   p.b(0,.094,.47*side,.91,.049,.036,color)
+  }
+  p.cyl(-.405,.391,.405,.036,.545,dark)
+  for(let i=0;i<level;i++)p.b(-.405,.667+i*.076,.405,.127,.042,.058,color)
+ }
  if(quiet){
  for(let i of [-1,1]){
  for(let j=-3;j<=3;j++){

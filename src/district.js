@@ -1,3 +1,4 @@
+import {effects,level as buildingLevel,specs,activeBarriers} from './systems.js'
 // Fictional household stories and game units. The noise index is not a physical measurement.
 const residents=[
  ['Célia e Davi',3,220,0,'Meu filho vai a pé pra escola. A gente teria que mudar a rotina toda.','Davi manteve a escola e ainda joga bola com os amigos da rua.','Davi agora passa 40 minutos no ônibus para chegar à escola.','Sem vaga perto da casa nova, Davi perdeu um mês de aula.'],
@@ -22,9 +23,15 @@ const limit=v=>Math.max(0,Math.min(100,v))
 export function district(s,preview='',active=s.boost){
  let total=0,trust=0,people=0,sales=0,staffed=0,ready=0
  const noise=homes.map(()=>0)
+ const screens=activeBarriers(s)
  for(const [k,t] of Object.entries(s.tiles)){
  if(!noisy(t.t)||t.off>s.time)continue
- const intensity=(t.t===1?22:t.t===3?9:active?34:19)*(t.quiet||preview===k?.22:1)
+ let reduction=0
+ for(const wall of screens){
+  const a=specs(8,buildingLevel(wall))
+  if(Math.hypot(t.x-wall.x,t.z-wall.z)<=a.radius)reduction=Math.max(reduction,a.cut)
+ }
+ const intensity=(t.t===1?22:t.t===3?9:active?34:19)*(t.quiet||preview===k?.22:1)*(1+.12*(buildingLevel(t)-1))*(1-reduction/100)
  for(const h of homes){
  const d=Math.hypot(h.x-t.x,h.z-t.z)
  noise[h.id]+=intensity/(.65+.34*d)
@@ -42,7 +49,7 @@ export function district(s,preview='',active=s.boost){
  }
  }
  const level=Math.round(limit(total/homes.length))
- const mood=Math.round(limit(98-level*.98+trust))
+ const mood=Math.round(limit(98-level*.98+trust+effects(s).approval))
  // Every application advances, even if public support falls to zero.
  const duration=Math.round(6+(100-mood)*.34)
  return {level,mood,duration,people,sales,staffed,ready,local:noise.map(n=>Math.round(limit(n)))}
