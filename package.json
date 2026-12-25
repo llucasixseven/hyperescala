@@ -1,0 +1,17 @@
+{
+  "name": "hyperescala",
+  "version": "4.0.0",
+  "description": "Hyperescala V4 • Vida no bairro",
+  "scripts": {
+    "test": "node --test test.mjs visual.test.mjs peak.test.mjs district.test.mjs",
+    "build": "node build.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "esbuild": "^0.25.0",
+    "three": "^0.170.0"
+  },
+  "private": true
+}

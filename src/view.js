@@ -1,0 +1,223 @@
+import {homes,homeAt} from './district.js'
+import * as T from 'three'
+import {batch,model,release} from './models.js'
+import {valley} from './valley.js'
+import {clock,inside,invalid,key} from './game.js'
+export function view(canvas,api){
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,110)
+ const lite=new URLSearchParams(location.search).get('leve')==='1'
+ const compact=Math.min(innerWidth,innerHeight)<760
+ const renderer=new T.WebGLRenderer({canvas,antialias:!lite,alpha:true,powerPreference:lite?'default':'high-performance'})
+ renderer.outputColorSpace=T.SRGBColorSpace
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ const sun=new T.DirectionalLight(0xffdfae,3.17),sky=new T.HemisphereLight(0xd1e9ff,0x94a6c5,1.64)
+ sun.position.set(-6,7.8,1.15);sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:26})
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.008;sun.shadow.bias=-.00016
+ scene.add(sun,sky)
+ const rim=new T.DirectionalLight(0xffeecc,.52);rim.position.set(1,3,-6);scene.add(rim)
+ scene.fog=new T.Fog(0xd1e0e2,28,43)
+ renderer.shadowMap.autoUpdate=false
+ scene.background=new T.Color('#b3d9ed')
+ const update=valley(scene),center=new T.Vector3()
+ let width,height,span,angle=.628,zoom=1,goal=1,quality=lite?0:compact?1:2
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+ function camera(){
+ cam.left=-span/2;cam.right=span/2;cam.top=span*height/width/2;cam.bottom=-cam.top;cam.zoom=zoom
+ const offset=(height>width?.11:.295)/zoom
+ const aim=center.clone().add(new T.Vector3(Math.sin(angle)*offset,0,Math.cos(angle)*offset))
+ cam.position.set(Math.sin(angle)*20,17.6,Math.cos(angle)*20).add(aim);cam.lookAt(aim)
+ cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ }
+ function resize(){
+ width=canvas.clientWidth;height=canvas.clientHeight
+ renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.4,1.85][quality]))
+ renderer.setSize(width,height,false)
+ span=Math.max(width<650?9.05:10.8,Math.min(17.5,8.18*width/Math.max(280,height-(height<=510?88:125))))
+ camera()
+ }
+ function preset(i){
+ quality=i;renderer.shadowMap.enabled=i>0;renderer.shadowMap.needsUpdate=true
+ sun.shadow.mapSize.setScalar(i===2?2048:1024)
+ if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+ scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
+ resize()
+ }
+ if(quality!==2)preset(quality)
+ window.addEventListener('resize',resize);resize()
+ const tiles=new Map(),clouds=new Map(),ghosts=[0,1,2,3,4].map(t=>model(t,true))
+ for(const g of ghosts){g.visible=false;scene.add(g)}
+ const cursor=new T.Group(),ink=new T.MeshBasicMaterial({depthTest:false,toneMapped:false,transparent:true,opacity:.94}),line=new T.BoxGeometry()
+ for(const j of [-1,1])for(const n of [-1,1]){const o=new T.Mesh(line,ink);o.position.set(j*.48,.048,0);o.scale.set(.041,.025,.995);o.renderOrder=8;if(n<0)o.rotation.y=Math.PI/2,o.position.set(0,.048,j*.48);cursor.add(o)}
+ cursor.visible=false;scene.add(cursor)
+ const puffGeo=new T.IcosahedronGeometry(.57,1),puffMat=new T.MeshLambertMaterial({color:0xe8eeef,transparent:true,opacity:.36,depthWrite:false})
+ function sync(s){
+ update.sync(s)
+ renderer.shadowMap.needsUpdate=true
+ for(const [k,v] of tiles)if(v.t!==s.tiles[k]?.t||v.quiet!==s.tiles[k]?.quiet){
+ release(v.obj);tiles.delete(k)
+ if(clouds.has(k)){for(const puff of clouds.get(k))scene.remove(puff);clouds.delete(k)}
+ }
+ for(const [k,tile] of Object.entries(s.tiles))if(!tiles.has(k)){
+ const obj=model(tile.t,false,tile.quiet);obj.position.set(tile.x,0,tile.z);scene.add(obj)
+ tiles.set(k,{...tile,obj})
+ if([1,3].includes(tile.t)){
+ const arr=[]
+ for(let i=0;i<10;i++){const m=new T.Mesh(puffGeo,puffMat);scene.add(m);arr.push(m)}
+ clouds.set(k,arr)
+ }
+ }
+ }
+ const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+ function point(x,y){
+ ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},cam)
+ return ray.ray.intersectPlane(floor,new T.Vector3())
+ }
+ function cell(x,y,hit){
+ const a=point(x,y)
+ if(hit){
+ let dist=Infinity,which
+ for(const v of [...tiles.values(),...update.parcels]){
+ if(!v.obj.visible)continue
+ const p=ray.intersectObject(v.obj)[0]
+ if(p&&p.distance<dist){dist=p.distance;which=v}
+ }
+ if(which)return {x:which.x,z:which.z}
+ }
+ return {x:Math.round(a.x),z:Math.round(a.z)}
+ }
+ function project(x,y,z){
+ const p=new T.Vector3(x,y,z).project(cam)
+ return [(1+p.x)*width/2,(1-p.y)*height/2]
+ }
+ const fingers=new Map()
+ let moved=false,prev=null,hover=null
+ const dist=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
+ canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId)
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ if(fingers.size===1)moved=false
+ else{moved=true;prev=dist()}
+ }
+ canvas.onpointermove=e=>{
+ const x=e.clientX,y=e.clientY,a=fingers.get(e.pointerId)
+ if(!a){hover=cell(x,y,api.tool()===5);return}
+ if(!moved&&Math.hypot(x-a.x,y-a.y)<6)return
+ moved=true;hover=null;fingers.set(e.pointerId,{x,y})
+ if(fingers.size>1){
+ const d=dist()
+ if(prev>5)goal=clamp(goal*d/prev,.77,3.5)
+ prev=d;return
+ }
+ const delta=point(a.x,a.y).sub(point(x,y))
+ center.add(delta);center.x=clamp(center.x,-4,4);center.z=clamp(center.z,-3,3);camera()
+ }
+ canvas.onpointerup=e=>{
+ if(!moved&&fingers.has(e.pointerId)){
+ const c=cell(e.clientX,e.clientY,api.tool()===5||api.tool()<0)
+ api.pick(c.x,c.z)
+ }
+ fingers.delete(e.pointerId);hover=null
+ }
+ canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
+ canvas.onpointerleave=()=>hover=null
+ canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));hover=null}
+ function magnify(f){goal=clamp(goal*f,.77,3.5)}
+ function reset(){goal=1;center.set(0,0,0);angle=.628;camera()}
+ const crowd=new Map()
+ const dayLight=new T.Color(0xffdfae),sunset=new T.Color(0xffad60),evening=new T.Color(0x91bcff)
+ const dayFill=new T.Color(0xd1e9ff),nightFill=new T.Color(0x919de4)
+ const hot=new T.Color('#ff6523'),hotWhite=new T.Color('#fff2a3')
+ const fx=new T.InstancedMesh(new T.TorusGeometry(.122,.011,5,22).rotateX(-Math.PI/2),new T.MeshBasicMaterial({toneMapped:false}),(35+homes.length)*4)
+ fx.frustumCulled=false;fx.count=0;scene.add(fx)
+ const hub=new T.Object3D(),led=new T.Color(),tint=new T.Color()
+ let lastTime=0,spin=0
+ function peakLighting(s,t){
+ const {hour}=clock(s.time)
+ const fade=(a,b)=>T.MathUtils.smoothstep(hour,a,b)
+ const dusk=fade(16,18)*(1-fade(20,22))
+ const night=1-fade(5,9)+fade(19,23)
+ sun.color.copy(dayLight).lerp(sunset,dusk).lerp(evening,night)
+ sun.intensity=3.17-1.8*night
+ sky.color.copy(dayFill).lerp(nightFill,night)
+ sky.intensity=1.64-.005*(100-s.planet)-.28*night
+ rim.color.set(0xffeecc).lerp(sunset,dusk).lerp(evening,night)
+ rim.intensity=.52+dusk*.96+night*.28
+ const pulse=.28+.21*Math.sin(s.time*7)
+ tint.copy(hot).lerp(hotWhite,pulse)
+ led.set(s.locked?'#49bbff':'#57efff')
+ if(s.boost)led.copy(tint)
+ if(t<lastTime)spin=0
+ spin+=Math.max(0,t-lastTime)*(s.boost?2.5:1)
+ lastTime=t
+ let count=0
+ for(const [id,{obj,t:type,x,z}] of tiles){
+ if(type!==0){obj.userData.spin?.(t);continue}
+ const online=s.tiles[id].off<=s.time
+ if(online)obj.userData.spin?.(spin)
+ const mode=!online?'off':s.boost?'on':s.locked?'cold':'normal'
+ if(obj.userData.ledMode!==mode){
+ obj.userData.ledMode=mode
+ for(const m of obj.children)if(m.material.toneMapped===false&&m.instanceColor){
+ for(let i=0;i<m.count;i++)m.setColorAt(i,!online?led.set('#344754'):mode==='on'?hot:led.set(mode==='cold'?'#49bbff':'#57efff'))
+ m.instanceColor.needsUpdate=true
+ }
+ }
+ if(online&&s.boost)for(const i of [-1,1])for(const j of [-1,1]){
+ hub.position.set(x-.119+i*.141,.788,z-.04+j*.155)
+ hub.updateMatrix();fx.setMatrixAt(count++,hub.matrix)
+ }
+ }
+ fx.count=count;fx.visible=count>0
+ if(count){fx.instanceMatrix.needsUpdate=true;fx.material.color.copy(tint)}
+ }
+ function frame(s,t,dt){
+ if(Math.abs(goal-zoom)>.0001){zoom+=(goal-zoom)*(1-Math.exp(-14*dt));camera()}
+ scene.background.setRGB(.48,.726,.82)
+ peakLighting(s,t)
+ update(t,s,api.tool()>=0,cam,renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
+ const tool=api.tool(),c=tool>=0?hover:api.selected()
+ for(const g of ghosts)g.visible=false
+ cursor.visible=!!c&&(inside(c.x,c.z)||!!homeAt[key(c.x,c.z)])
+ if(cursor.visible){
+ cursor.position.set(c.x,0,c.z)
+ const bad=tool>=0&&invalid(s,c.x,c.z,tool)
+ ink.color.set(bad?'#ff563c':tool===5?'#ffb339':'#e1ff4f')
+ if(!bad&&tool>=0&&tool<5){
+ const g=ghosts[tool];g.visible=true;g.position.copy(cursor.position)
+ }
+ }
+ for(const [k,cloud] of clouds){
+ const {x,z,t:type}=tiles.get(k)
+ cloud.forEach((m,i)=>{
+ const u=(t*.43+i*.29)%1
+ m.visible=quality!==0||i<5
+ m.position.set(x+(type===1?(i%2?.15:-.22):(i%2?.209:-.209))+u*u*.51,(type===1?1.19:.71)+u*.78,z+(type===1?-.21:-.084)+.056*Math.sin(i+t))
+ m.scale.setScalar((.084+Math.sin(Math.PI*u)*.139)*(1-u**5));m.rotation.set(u*.46,i,u)
+ })
+ }
+ for(const [p,m] of crowd)if(!s.march.includes(p)){release(m);crowd.delete(p)}
+ for(const p of s.march){
+ if(!crowd.has(p)){
+ const g=batch()
+ for(let i=-1;i<=1;i++){
+ g.cyl(i*.152,.106,0,.109,.179,i?'#f04924':'#ffdc19')
+ g.round(i*.152,.24,0,.113,.101,.12,'#bc724b')
+ g.cyl(i*.152,.294,0,.125,.043,darkCap)
+ }
+ g.b(0,.349,0,.03,.473,.023,'#8a552d');g.b(0,.548,0,.45,.208,.035,'#fff5c9')
+ const m=g.done();m.traverse(n=>n.castShadow=false);crowd.set(p,m);scene.add(m)
+ }
+ const v=s.tiles[p.k],u=(s.time-p.start)/16,m=crowd.get(p)
+ m.position.set(3.945+(v.x-3.945)*u,.043+.031*Math.abs(Math.sin(t*8)),-2.945+(v.z+2.945)*u)
+ p.screen=project(m.position.x,.842,m.position.z)
+ }
+ renderer.render(scene,cam)
+ }
+ function focus(x,z){
+ center.set(x,0,z);goal=1.6;camera()
+ }
+ return {sync,frame,reset,magnify,preset,project,focus,quality:()=>quality,rotate(){angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
+}
+const darkCap='#323546'
