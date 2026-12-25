@@ -1,0 +1,105 @@
+/* Map controls and the pocket dashboard */
+body header{inset:var(--top) var(--right) auto var(--edge);display:flex;flex-flow:row nowrap;height:54px;gap:12px;align-items:center}
+#wallet{height:100%;margin-right:auto}
+#wallet #r0{height:100%;padding:5px 16px;gap:10px;text-align:left;border-radius:inherit}
+#wallet svg{width:25px;height:25px;color:var(--lime)}
+#wallet small{display:none}
+#wallet strong{font-size:18px;line-height:1.1;letter-spacing:-.5px}
+#wallet em{display:block;font-size:11px;font-style:normal;letter-spacing:0;color:var(--lime);margin-top:3px}
+body #play{order:1;position:static;display:flex;gap:1px;height:100%}
+body #phone{order:2;position:relative;display:grid;place-items:center;background:#0c1523;box-shadow:0 0 0 1px #acbfd5,0 3px 5px #0f243677;width:36px;height:58px;padding:3px;min-width:0;border-radius:9px}
+#phone .screen{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:13px 5px 10px;align-content:center;width:100%;height:100%;border-radius:6px;background:linear-gradient(142deg,#235bc4,#7453d3 44%,#56dccd)}
+.screen i{width:8px;height:8px;background:#ffdf70;border-radius:2.5px}
+.screen i:nth-child(2){background:#edfbff}
+.screen i:nth-child(3){background:#5cffac}
+.screen i:nth-child(4){background:#ff7970}
+.screen:before,.screen:after{content:'';position:absolute;left:50%;transform:translateX(-50%);height:3px;width:12px;background:#142136;top:2px;border-radius:8px}
+.screen:after{background:#fff;top:auto;bottom:3px;height:2px}
+body #phone.unread:after{content:'!';position:absolute;left:auto;top:-5px;right:-6px;width:18px;height:18px;display:grid;place-items:center;font-weight:900;font-size:14px;background:#ff5935;color:#fff;border:2px solid #141c28}
+#phone.unread{animation:buzz 3.5s ease-in-out infinite}
+@keyframes buzz{0%,16%,100%{transform:none}2%,6%,10%,14%{transform:rotate(-8deg) translateX(-2px)}4%,8%,12%{transform:rotate(8deg) translateX(2px)}}
+@media(prefers-reduced-motion:reduce){#phone.unread{animation:none}}
+body #dispatch{top:calc(var(--top) + 65px);width:264px}
+body #activities{top:calc(var(--top) + 121px);width:264px}
+body #activities button{font-size:12px;padding:9px}
+body #activities:not(:has(.ready)) #mood,#townNoise{display:none}
+body #activities #town #mood{display:none}
+body #activities #contracts:not([data-pace]) #contractTime{display:none}
+body #tools{top:51%}
+body #notice{top:calc(var(--top) + 6px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:min(410px,45vw);font-size:12px}
+#shop{margin-right:0}
+body[data-mode=shop] #shop{margin-right:auto}
+#territory{height:var(--foot);margin-right:auto;min-width:86px;font-size:12px;padding:4px 12px;flex-direction:column;gap:2px}
+body[data-mode=shop] #territory{display:none}
+#train{gap:6px}
+#train .modelTrack{width:100%;max-width:160px;height:5px;display:block;background:#25432140;border-radius:5px;overflow:hidden}
+#train .modelTrack i{height:100%;border-radius:5px;background:#255638;display:block;transition:width .3s}
+#modal #phoneTabs{display:flex;background:#101b27;border-radius:12px;padding:3px;gap:4px;margin:0 0 9px;clear:both;position:sticky;top:61px;z-index:1}
+#phoneTabs button{margin:0;font-size:13px;padding:9px;flex:1;background:none;color:#b3c3d4}
+#phoneTabs button.active{background:#abeccd;color:#163838}
+#phoneData{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;align-items:start}
+#phoneData section{background:linear-gradient(#263e4d,#1c2a38);color:#dce4ea;border-radius:15px;line-height:1.7;font-size:12px;padding:15px 10px}
+#phoneData section button{font-size:12px;padding:9px 2px;background:#365662}
+#phoneData section h3{margin:0 0 8px;font-size:16px}
+#phoneData small,#phoneData section b{color:#9decd5}
+.dataNote{margin:9px 0;padding:7px;border-radius:8px;background:#162231}
+#phoneData #stats{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;position:static;width:auto;height:auto}
+#phoneData #stats button{display:grid;height:auto;background:#233446;grid-template-columns:auto 1fr auto;gap:4px 8px;font-size:12px;min-height:53px;padding:10px 11px;margin:0;border:none;text-align:left;border-radius:12px;flex:auto}
+#phoneData #stats button:hover{background:#33495f}
+#phoneData #stats strong{font-size:14px;display:block;text-align:right}
+#phoneData #stats small{display:block;color:#c8dae9;font-size:10px;letter-spacing:.1px;text-transform:none}
+#phoneData #stats svg{height:18px;width:18px;grid-row:1}
+#phoneData #stats i,#phoneData #reserve,#phoneData #promoBar{grid-column:2/4;grid-row:2}
+#phoneData #promoBar{grid-row:3}
+#modal[data-area=land]{width:min(500px,100%)}
+.landMap{display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+.landMap small{display:block;color:#c4d5e5;font-size:11px;line-height:1.5}
+#townMap{display:block;width:100%;height:auto;border-radius:13px;margin-bottom:6px}
+#modal .landMap button{display:block;margin:0 0 5px;text-align:left;font-size:13px;padding:10px 12px}
+#modal .landMap button.chosen{background:#234753;box-shadow:inset 0 0 0 2px #7ce5db;color:#abf2e7}
+#modal .landMap button.primary{text-align:center}
+#modal[data-area=phone] #phoneData h3{margin:3px 0 9px}
+#modal[data-area=phone] #phoneData section>button{padding:8px 4px;margin:5px 0}
+@media(max-height:560px),(max-width:700px){
+ body header{height:43px;gap:9px}
+ #wallet #r0{padding:4px 9px;gap:7px}
+ #wallet svg{width:19px}
+ #wallet strong{font-size:15px}
+ #wallet em{font-size:10px}
+ body #play button{width:34px;height:34px}
+ body #phone{margin-right:4px;width:30px;height:46px}
+ #phone .screen{gap:2px;padding:10px 4px 7px}
+ .screen i{width:7px;height:7px}
+ body #phone.unread:after{width:15px;height:15px;top:-4px;right:-7px;font-size:12px}
+ body #dispatch{top:calc(var(--top) + 51px);width:226px}
+ body #activities{top:calc(var(--top) + 98px);width:226px}
+ body #activities button{font-size:11px;padding:5px 8px;min-height:32px}
+ #territory{min-width:59px;padding:4px 9px;font-size:10px}
+ #territory svg{width:19px;height:19px}
+ #train{gap:4px}
+ #train .modelTrack{max-width:117px;height:4px}
+ body #notice{top:var(--top);max-width:42vw;padding:6px 10px;font-size:10px}
+ #modal[data-area=phone] #phoneTabs{top:56px}
+ #phoneData #stats button{min-height:39px;padding:7px 10px;gap:4px}
+ #phoneData section{padding:8px 10px}
+ #modal[data-area=land]{width:min(610px,100%);padding:12px 19px}
+ #modal[data-area=land] h2{margin:0 0 5px;font-size:20px}
+ .landMap{grid-template-columns:145px 1fr;gap:12px}
+ .landMap>div:nth-child(2){display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:6px}
+ #modal .landMap button{font-size:12px;margin:0;padding:9px}
+ #modal .landMap #nextLot{grid-row:3;grid-column:1/3}
+ #modal[data-area=land] .fine{margin:6px 0;font-size:11px}
+ .landMap small{font-size:10px}
+}
+@media(max-width:540px){
+ body #notice{max-width:75vw;top:auto;bottom:90px}
+ body #dispatch{width:min(248px,90vw)}
+ body #activities{top:calc(var(--top) + 110px)}
+ #modal[data-area=phone] #phoneTabs{top:58px}
+ #phoneData{grid-template-columns:1fr}
+ #phoneData section{grid-row:2}
+ #phoneData #stats button{min-height:47px}
+ .landMap{grid-template-columns:116px 1fr}
+ .landMap>div:nth-child(2){display:block}
+ #modal .landMap button{margin-bottom:4px}
+}

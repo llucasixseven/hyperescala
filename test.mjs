@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fresh,rates,key,build,tick,train,decide,mars,negotiate,eras,startStudy,addNeuron,upgrade} from './src/game.js'
-import {studyPlan} from './src/systems.js'
+import {studyPlan,upgradeCost,neurons} from './src/systems.js'
+import {buildings} from './src/game.js'
+import {parcels,cleared,adjacent,buyLand} from './src/land.js'
 test('Caixa, terrenos ocupados, limites e demolição',()=>{
  const s=fresh()
  assert.ok(build(s,0,0,3));assert.ok(build(s,4,0,3))
@@ -35,34 +37,51 @@ test('Crise pausa a economia e aceita duas decisões',()=>{
  decide(s,true);assert.equal(s.cash,cash-100);assert.equal(s.anger,8)
  s.crisis=true;decide(s,false);assert.equal(s.anger,26)
 })
-test('Uma partida completa chega a AGI sem dinheiro extra',()=>{
+test('Uma partida completa atravessa as 15 etapas até AGI sem dinheiro extra',()=>{
  const s=fresh()
- const wait=n=>{while(s.cash<n&&s.time<900&&!s.end){tick(s,1);if(s.march.length)negotiate(s,s.march[0])}assert.ok(s.time<900&&!s.end)}
- let i=0;build(s,2,2,3)
- const path=['voz','arte','logica','video','codigo']
+ const run=()=>{
+  tick(s,3,()=>0)
+  for(const p of [...s.march])negotiate(s,p)
+  assert.ok(s.time<12000&&!s.end,`Nível ${s.era+1}, ${s.time}s, ${s.end}`)
+ }
+ const wait=n=>{while(s.cash<n)run()}
+ function buy(t){
+  let plot=parcels.find(p=>p.kind!=='home'&&cleared(s,p)&&!s.tiles[p.k])
+  if(!plot){
+   plot=parcels.find(p=>['trees','house'].includes(p.kind)&&!s.land.plots[p.k]&&adjacent(s,p))
+   wait(plot.cost);assert.ok(buyLand(s,plot.k))
+   while(!cleared(s,plot))run()
+  }
+  wait(buildings[t][1])
+  assert.equal(build(s,plot.x,plot.z,t),'')
+ }
+ function ensure(t,n,lv){
+  const keys=()=>Object.keys(s.tiles).filter(k=>s.tiles[k].t===t)
+  while(keys().length<n)buy(t)
+  for(const k of keys().slice(0,n))while(s.tiles[k].level<lv){
+   wait(upgradeCost(s.tiles[k],buildings[t][1]));assert.ok(upgrade(s,k))
+  }
+ }
  for(const [,cost,n] of eras.slice(1)){
- if(s.era===2){
-  wait(220);assert.equal(build(s,3,2,4),'')
-  wait(176);assert.ok(upgrade(s,'3,2'))
- }
- const plan=studyPlan(s)
- for(let x=0;x<plan.labs;x++){
-  if(!s.tiles[key(x,2)]){wait(180);assert.equal(build(s,x,2,7),'')}
-  if(s.tiles[key(x,2)].level<plan.level){wait(144);assert.ok(upgrade(s,key(x,2)))}
- }
- while(rates(s).dc<n||rates(s).power-rates(s).need<4){
- const type=rates(s).power-rates(s).need<4?(s.era===0?1:2):0
- wait(type===2?220:100);const x=i%7-3,z=Math.floor(i/7)-2;i++
- if(s.tiles[key(x,z)])continue
- assert.equal(build(s,x,z,type),'')
- }
- wait(plan.cost)
- assert.ok(startStudy(s))
- while(!s.study.ready&&s.time<900&&!s.end){tick(s,1);if(s.march.length)negotiate(s,s.march[0])}
- assert.ok(addNeuron(s,path[s.era]))
- wait(cost);train(s);if(s.crisis)decide(s,false)
+  const plan=studyPlan(s)
+  if(s.era>=2)ensure(4,Math.min(5,Math.floor(s.era/2)),3)
+  ensure(7,plan.labs,plan.level)
+  ensure(0,n,1);ensure(0,plan.servers,plan.serverLevel)
+  ensure(3,Math.ceil(n/7),3)
+  if(!s.era)ensure(1,2,1)
+  else ensure(2,Math.ceil((rates(s).need+plan.labs*2+6-18)/11),3)
+  wait(plan.cost)
+  assert.ok(startStudy(s))
+  while(!s.study.ready)run()
+  assert.ok(addNeuron(s,neurons[s.era].id))
+  wait(cost+(s.era+1)*100)
+  assert.equal(train(s),undefined)
+  if(s.crisis)decide(s,true)
  }
  assert.equal(s.end,'agi')
+ assert.equal(s.nodes.length,15)
+ assert.ok(s.time>3000)
+ assert.ok(Object.keys(s.land.plots).length>0)
 })
 test('Quatro finais alternativos',()=>{
  for(const [name,setup] of Object.entries({marte:s=>{s.cash=8000;s.era=3;mars(s)},segredo:s=>{s.era=2;build(s,0,0,5)},colapso:s=>{s.planet=.001;tick(s,1)},revolucao:s=>{s.anger=99.999;tick(s,1)}})){

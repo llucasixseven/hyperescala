@@ -5,15 +5,18 @@ import {shrub,rock} from './shapes.js'
 export const stream=z=>-5.26+.69*Math.sin(z*.7+.2)
 const half=z=>.79+.07*Math.sin(2.6*z+.7)+.027*Math.sin(5.8*z)
 export function height(x,z){
- const d=Math.max(0,Math.max(-x-6.4,Math.abs(z)-(x>3.5&&x<9.7?6.65:5.35),x-9.6))
- const streets=Math.min(1,Math.abs(Math.abs(z)-2.945),Math.abs(z-4.04),Math.abs(z+6.21),Math.abs(x-3.945),Math.abs(x-6.83))
- return Math.min(1.72,d*.42)*(.8+.27*Math.sin(x*1.9+z)+.16*Math.cos(z*2.5-x))*Math.max(0,(streets-.49)*1.95)*Math.min(1,Math.max(0,Math.abs(x-stream(z))-1.32))-.012
+ const d=Math.max(0,-x-6.6,Math.abs(z)-16.5,x-20.5)
+ const streets=Math.min(1,Math.abs(Math.abs(z)-2.945),Math.abs(z-4.04),Math.abs(z+6),Math.abs(x-3.945),Math.abs(x-7),Math.abs(x-13),Math.abs(z-9),Math.abs(z+10))
+ const field=x<-7&&x>-14&&z>-2.5&&z<2.5
+ const plaza=x>19&&x<24&&z>-2.5&&z<2.5
+ if(field||plaza)return -.012
+ return Math.min(1.72,d*.42)*(.8+.27*Math.sin(x*1.9+z)+.16*Math.cos(z*2.5-x))*Math.max(0,(streets-.86)/.14)*Math.min(1,Math.max(0,Math.abs(x-stream(z))-1.32))-.012
 }
 function ribbon(scene,rows,cols,sample,water=false){
  const pos=[],colors=[],idx=[]
  const tmp=new T.Color()
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
- const [x,y,z,c,brightness]=sample(i,j/rows*32-16)
+ const [x,y,z,c,brightness]=sample(i,j/rows*92-46)
  pos.push(x,y,z);tmp.set(c).multiplyScalar(brightness||1);colors.push(tmp.r,tmp.g,tmp.b)
  if(i<cols&&j<rows){const a=j*(cols+1)+i,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}
  }
@@ -32,28 +35,28 @@ export function terrain(scene,p,rand){
  const mix=(x,z)=>.55+.16*Math.sin(x*1.64)*Math.cos(z*1.48)+.07*Math.cos(x*6+z*1.8)+.1*rand()
  
  for(const side of [-1,1]){
- const n=side===1?56:28
- ribbon(scene,104,n+4,(i,z)=>{
+ const n=side===1?108:56
+ ribbon(scene,206,n+4,(i,z)=>{
  const k=side<0?n+4-i:i,margin=stream(z)+side*half(z)
  if(k<4){
  const x=margin+side*[-.3,-.125,-.059,0][k]
  return [x,[-.56,-.157,-.071,-.029][k],z,['#73644f','#c6a06e','#ead2a1','#b3bf61'][k],.86+rand()*.15]
  }
- const x=margin+(side*19-margin)*(k-4)/n
+ const x=margin+((side===1?51:-40)-margin)*(k-4)/n
  const y=height(x,z)
  grass.copy(deep).lerp(light,mix(x,z)+(Math.abs(x)<3.53&&Math.abs(z)<2.52?.13:0))
  return [x,y,z,grass,1]
  })
  }
- ribbon(scene,1,1,(i,z)=>[i?20:-20,-.55,z,'#a3825a'])
+ ribbon(scene,1,1,(i,z)=>[i?51:-40,-.55,z,'#a3825a'])
  const colors=['#7cd8c8','#71e0cf','#37bcc0','#1699ae','#167f9f','#198ca4','#219ea6','#3fc0b7','#75d7bc']
- const riverMesh=ribbon(scene,148,8,(i,z)=>{
+ const riverMesh=ribbon(scene,370,8,(i,z)=>{
  const x=stream(z)+(i-4)*half(z)*.249
  return [x,-.092+Math.sin(z*4+x*6)*.003,z,colors[i],.927+rand()*.076]
  },true)
  const rip=batch(),grassClumps=batch()
  for(let j=0;j<470;j++){
- const z=rand()*22-11,side=rand()<.5?1:-1
+ const z=rand()*40-20,side=rand()<.5?1:-1
  const x=stream(z)+side*half(z)
  if(j%3===0){
  const size=.055+rand()**2*.226

@@ -5,7 +5,7 @@
 #phone small{font-size:11px;display:block;color:#d6e2ed;margin-top:2px;white-space:nowrap}
 #phone svg{width:22px;height:31px;color:var(--lime)}
 #phone.unread:after{content:'';width:9px;height:9px;background:#ff8448;position:absolute;left:29px;top:calc(50% - 15px);border-radius:50%;border:2px solid #16202c}
-#train.ready{background:#debfff;box-shadow:0 3px 0 #9a77be}
+#train.ready .modelTrack i{background:#146349}
 #train strong{white-space:nowrap;font-size:clamp(16px,1.5vw,21px)}
 #train span{text-align:center}
 #modal button:focus-visible,#activities button:focus-visible{outline:2px solid #e5ffac;outline-offset:-2px}

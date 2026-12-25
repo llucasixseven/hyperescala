@@ -1,3 +1,5 @@
+import {intercept} from './land.js'
+import {cash} from './money.js'
 // All durations use simulation seconds. The first day begins at 14:00.
 export const HOUR=10,DAY=24*HOUR
 const seasons=[
@@ -106,13 +108,22 @@ export function patrols(s){
   free-=guards
   const dispersing=!p.large&&guards>=p.required
   const duration=16+guards*4
-  const remaining=dispersing?3-p.response:(1-p.progress)*duration
-  return {p,guards,dispersing,duration,remaining}
+  const hit=dispersing?null:intercept(s,p)
+  const damage=p.large?6:p.required===2?2:1
+  const blocked=hit&&hit.u<=p.progress+1e-7
+  const remaining=dispersing?3-p.response:(1-p.progress)*duration+(hit?hit.edge.hp/damage:0)
+  return {p,guards,dispersing,duration,remaining,hit,blocked,damage}
  })
 }
 export function studyPlan(s){
  const n=s.nodes.length
- return {labs:n===0?1:n<5?2:3,level:n<2?1:n<7?2:3,cost:120+n*90,duration:12+3*n}
+ const major=Math.max(0,n-2)
+ return {labs:n===0?1:n<5?2:n<10?3:4,level:n<2?1:n<7?2:3,
+  servers:major?2+major:0,serverLevel:n<3?1:n<8?2:3,
+  cost:120+n*90+major*major*65,duration:12+5*n+major*major*4}
+}
+export function qualifiedServers(s,plan){
+ return Object.values(s.tiles).filter(t=>t.t===0&&level(t)>=plan.serverLevel&&t.off<=s.time).length
 }
 export function qualified(s,plan){
  return Object.values(s.tiles).filter(t=>t.t===7&&level(t)>=plan.level).length
@@ -122,7 +133,8 @@ export function studyError(s){
  if(s.study)return 'Já existe um estudo em andamento.'
  if(s.nodes.length>=neurons.length)return 'Árvore completa.'
  if(qualified(s,plan)<plan.labs)return 'Faltam laboratórios no nível exigido.'
- if(s.cash<plan.cost)return 'Faltam $'+Math.ceil(plan.cost-s.cash)+' para o estudo.'
+ if(qualifiedServers(s,plan)<plan.servers)return 'Faltam datacenters ativos no nível exigido.'
+ if(s.cash<plan.cost)return 'Faltam '+cash(Math.ceil(plan.cost-s.cash))+' para o estudo.'
  return ''
 }
 export function connected(s,n){

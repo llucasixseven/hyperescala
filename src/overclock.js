@@ -1,7 +1,7 @@
 import {rates,clock,boostReason,setBoost,DAY,START,END} from './game.js'
 const $=id=>document.getElementById(id)
 const digits=value=>String(value).padStart(2,'0')
-const money=value=>'$'+value.toLocaleString('pt-BR',{maximumFractionDigits:1})
+import {cash as money} from './money.js'
 const timeText=hour=>digits(Math.floor(hour))+':'+digits(Math.floor(hour*60+1e-7)%60)
 export function readout(s){
  const c=clock(s.time),r=rates(s),heat=Math.floor(s.heat),time=Math.ceil(c.left)

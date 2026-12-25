@@ -1,4 +1,5 @@
 import {effects,level as buildingLevel,specs,activeBarriers} from './systems.js'
+import {residences,trimFence} from './land.js'
 // Fictional household stories and game units. The noise index is not a physical measurement.
 const residents=[
  ['Célia e Davi',3,220,0,'Meu filho vai a pé pra escola. A gente teria que mudar a rotina toda.','Davi manteve a escola e ainda joga bola com os amigos da rua.','Davi agora passa 40 minutos no ônibus para chegar à escola.','Sem vaga perto da casa nova, Davi perdeu um mês de aula.'],
@@ -12,7 +13,7 @@ const residents=[
  ['Seu Joel',1,160,0,'Toda tarde eu abro o portão para os vizinhos cuidarem da horta.','Joel transferiu as mudas para um terreno comunitário na mesma rua.','Joel mora de aluguel. A horta se perdeu com a mudança.','Joel foi morar de favor com um sobrinho e deixou de encontrar os vizinhos.']
 ]
 export const homes=residents.map(([name,people,value,extra,quote,good,plain,bad],i)=>{
- const x=i<5?i-2:5,z=i<5?-4:i-7
+ const {x,z}=residences[i]
  return {id:i,x,z,key:x+','+z,name,people,value,extra,quote,stories:[good,plain,bad],address:(i<5?'Rua do Ipê, ':'Rua da Estação, ')+(i<5?i+1:i-4)*10}
 })
 export const homeAt=Object.fromEntries(homes.map(h=>[h.key,h]))
@@ -83,6 +84,7 @@ export function purchase(s,id,offer,move=false){
  if(s.cash<contract.price)return 'funds'
  s.cash-=contract.price
  Object.assign(a,contract,{sold:true,offer,move,time:s.time})
+ s.land.version++
  s.anger=limit(s.anger+contract.revolt)
  if(s.anger>=100)s.end='revolucao'
  return 'sold'
@@ -92,7 +94,9 @@ export function advancePermits(s,dt,active){
  const speed=1/district(s,'',active).duration
  for(const a of s.lots)if(a.sold&&a.progress<1){
  a.progress+=dt*speed
- if(a.progress>=1-1e-8)a.progress=1
+ if(a.progress>=1-1e-8){
+  a.progress=1;s.land.version++;trimFence(s)
+ }
  }
 }
 // Residents who stay have their own reactions, independent of the sales history.

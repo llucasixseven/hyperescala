@@ -2,7 +2,7 @@ import {homes,complaintsNow,noisy,district,pressure,purchase,insulate,terms,INSU
 import {build,buildings,availability} from './game.js'
 import {specs,level,serviceBarrier} from './systems.js'
 const $=id=>document.getElementById(id)
-const cash=n=>'$'+Math.floor(n).toLocaleString('pt-BR')
+import {cash} from './money.js'
 const signed=n=>(n>0?'+':'')+n
 const labels=['Mudança amparada','Mudança sem apoio','Deslocamento forçado']
 const people=n=>n===1?'1 pessoa':n+' pessoas'
@@ -91,7 +91,7 @@ export function community({get,panel,close,world,events,choose,say}){
  open(h.name,'<div class="story result '+(a.outcome===2?'alert':'')+'"><strong>'+labels[a.outcome]+' · '+people(h.people)+'</strong><p>'+h.stories[a.outcome]+'</p></div>'+
  '<div class="step">Pago pela empresa <b>'+cash(a.price+(a.pressured?PRESSURE:0))+'</b></div><div class="step">Revolta gerada <b>+'+(a.revolt+(a.pressured?6:0))+' pts</b></div>'+
  '<h3>'+status+'</h3><div class="meter"><span style="width:'+Math.round(a.progress*100)+'%"></span></div><p class="fine">'+desc+'</p>'+
- (!built&&ready?button('commission','Construir datacenter · $100','primary'):!ready?button('silence','Ver isoladores'):'')+
+ (!built&&ready?button('commission','Construir datacenter · $100 mil','primary'):!ready?button('silence','Ver isoladores'):'')+
  button('locate','Ver no mapa')+button('backHub','Voltar ao bairro'),h.address+' · '+cash(s.cash))
  if($('commission')){
  const {reason}=availability(s,0)
@@ -131,10 +131,10 @@ export function community({get,panel,close,world,events,choose,say}){
  if(result!=='sold')return
  world.sync(s);choose(-1)
  if(s.end){close();events();return}
- house(id)
+ focus(h)
  })
  if(!a.pressured)on('coerce',()=>{
- open('Espalhar um boato?', '<p>A empresa vai inventar que o bairro será abandonado. Com medo de perder a casa, a família de '+h.name+' pode aceitar até $70 a menos.</p><div class="story">O boato custa $25, reduz a satisfação em 5 pontos e soma 6 de revolta, mesmo que a compra não aconteça. Uma venda muito abaixo do valor de referência pode deslocar a família para longe.</div>'+button('confirmPressure','Espalhar o boato · $25','danger')+button('cancelPressure','Voltar sem pressionar','primary'),h.address+' · Relações públicas')
+ open('Espalhar um boato?', '<p>A empresa vai inventar que o bairro será abandonado. Com medo de perder a casa, a família de '+h.name+' pode aceitar até $70 mil a menos.</p><div class="story">O boato custa $25 mil, reduz a satisfação em 5 pontos e soma 6 de revolta, mesmo que a compra não aconteça. Uma venda muito abaixo do valor de referência pode deslocar a família para longe.</div>'+button('confirmPressure','Espalhar o boato · $25 mil','danger')+button('cancelPressure','Voltar sem pressionar','primary'),h.address+' · Relações públicas')
  $('confirmPressure').disabled=s.cash<PRESSURE
  on('confirmPressure',()=>{if(pressure(s,id)){if(s.end){close();events()}else house(id,'A família baixou o mínimo para '+cash(asking-70)+'.')}})
  on('cancelPressure',()=>house(id))

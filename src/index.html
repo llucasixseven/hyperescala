@@ -27,11 +27,11 @@ setTimeout(bootError,18000)
 <canvas id="map" aria-label="Vale industrial em 3D"></canvas>
 <div id="vignette"></div><div id="markers"></div>
 <header>
-<button id="phone" class="panel" aria-label="Celular, notícias e previsão do tempo">
- <svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="2" width="18" height="26" rx="4"/><path d="M10 5h4M11 24h2M8 12h8m-8 4h5"/></svg>
- <span><b>HYPERESCALA</b><small id="weatherHead"></small></span>
+<div id="wallet" class="panel"></div>
+<div id="stats" hidden></div>
+<button id="phone" aria-label="Celular, notícias e índices">
+ <span class="screen"><i></i><i></i><i></i><i></i></span>
 </button>
-<div id="stats" class="panel"></div>
 <div class="panel" id="play"><button id="pause" aria-label="Pausar"></button><button id="speed">1×</button><button id="menu" aria-label="Menu"></button></div>
 </header>
 <section id="dispatch" class="panel" aria-label="Horário de pico e overclock">
@@ -59,7 +59,7 @@ setTimeout(bootError,18000)
 <div id="tools" class="panel"><button id="plus" aria-label="Aproximar"></button><button id="minus" aria-label="Afastar"></button><button id="rotate" aria-label="Girar"></button><button id="home" aria-label="Centralizar"></button></div>
 <footer>
 <button id="shop" class="panel" aria-label="Loja de construções" aria-controls="shelf" aria-expanded="false" title="Loja de construções"></button>
-<button id="era" class="panel"></button>
+<button id="territory" class="panel" aria-label="Terrenos, água e gradil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Terrenos</button>
 <button id="train"></button>
 </footer>
 <section id="shelf" class="panel" aria-label="Loja" hidden>

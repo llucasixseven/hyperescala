@@ -2,17 +2,17 @@ import {buildings,rates,upgrade,setGrid,promote,clock,availability} from './game
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota} from './systems.js'
 import {noisy,district} from './district.js'
 import {contracts} from './contracts.js'
-import {energyOpinion,studyPlan,neurons,qualified,effects,serviceBarrier,SERVICE_TIME,patrols,guardCount} from './systems.js'
+import {energyOpinion,studyPlan,neurons,qualified,qualifiedServers,effects,serviceBarrier,SERVICE_TIME,patrols,guardCount} from './systems.js'
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>{if($(id))$(id).onclick=fn}
 const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
-const cash=n=>'$'+Math.floor(n).toLocaleString('pt-BR')
+import {cash,dollars} from './money.js'
 const row=(label,value)=>`<div class="step"><span>${label}</span><b>${value}</b></div>`
 const meter=p=>`<div class="meter"><span style="width:${p}%"></span></div>`
 function attributes(t,lv){
  const a=specs(t,lv)
- if(t===0)return [['Computação',num(a.pf)+' PF'],['Receita base','$'+num(a.pf*7)+'/s'],['Energia',a.mw+' MW'],['Água por segundo',num(a.pf*48)+' milésimos']]
- if(t===1)return [['Geração',a.mw+' MW'],['Aprovação',a.approval+' pts'],['Poluição por segundo',(a.mw*.055/9).toLocaleString('pt-BR',{maximumFractionDigits:3})]]
+ if(t===0)return [['Computação',num(a.pf)+' PF'],['Receita base',cash(a.pf*7)+'/s'],['Energia',a.mw+' MW'],['Água por segundo',num(a.pf*48)+' milésimos']]
+ if(t===1)return [['Geração',a.mw+' MW'],['Aprovação',a.approval+' pts'],['Poluição por segundo',(a.mw*.055/180).toLocaleString('pt-BR',{maximumFractionDigits:4})]]
  if(t===2)return [['Energia limpa',a.mw+' MW'],['Aprovação','+'+a.approval+' pts']]
  if(t===3)return [['Servidores cobertos',a.cover],['Energia',a.mw+' MW']]
  if(t===4)return [['Redução de revolta',num(a.relief/100)+'/s'],['Desconto em campanhas',a.discount+'%']]
@@ -79,7 +79,7 @@ export function operations({get,panel,close,world,choose,say,town,neural}){
    say('Rede ajustada · '+options.find(a=>a[0]===mode)[1])
   },'primary'])
   const lock=availability(s,6).reason
-  buttons.push([lock?'Bateria · '+lock:'Construir bateria · $150',()=>place(6),r.capacity?'':'primary',!!lock],['Voltar ao vale',close])
+  buttons.push([lock?'Bateria · '+lock:'Construir bateria · $150 mil',()=>place(6),r.capacity?'':'primary',!!lock],['Voltar ao vale',close])
   panel('grid','Central de energia · '+cash(s.cash),'Rede elétrica',body,buttons)
   if(!r.capacity)return
   function preview(){
@@ -119,15 +119,18 @@ export function operations({get,panel,close,world,choose,say,town,neural}){
     <button id="promo${i}" ${!available||p||s.cash<cost?'disabled':''}>${s.cash<cost?'Faltam '+cash(Math.ceil(cost-s.cash)):'Lançar por '+cash(cost)} · ${c.duration} s</button></section>`
   }
   const lock=availability(s,4).reason
-  const buttons=available?[]:[[lock?'Marketing · '+lock:'Construir marketing · $220',()=>place(4),'primary',!!lock]]
-  panel('marketing','Aprovação '+approval(s)+'% · '+cash(s.cash),'Marketing',body+'<p class="fine">Água em milésimos de ponto do rio por segundo. Só uma campanha por vez.</p>',[...buttons,['Voltar ao vale',close]])
+  const buttons=available?[]:[[lock?'Marketing · '+lock:'Construir marketing · $220 mil',()=>place(4),'primary',!!lock]]
+  panel('marketing','Aprovação '+approval(s)+'% · '+cash(s.cash),'Marketing',body+'<p class="fine">Água em milésimos de unidade por segundo. Cada ponto do rio vale 10 unidades. Só uma campanha por vez.</p>',[...buttons,['Voltar ao vale',close]])
   campaigns.forEach((c,i)=>on('promo'+i,()=>{
    if(promote(s,i)){close();say(c.name+' · +'+c.approval+' de aprovação por '+c.duration+' s')}
   }))
  }
- function phone(){
+ function phone(indices=false){
   const s=get(),r=rates(s),w=r.climate,next=weather(s.time,1),report=protestReport(s,r)
-  s.readDay=w.day
+  if(indices!==true){
+   s.readDay=w.day;s.readBulletin=s.bulletin
+   if(w.next-s.time<=10)s.forecastRead=w.day
+  }
   const h=clock(s.time).hour,stamp=Math.floor(h)+':'+String(Math.floor(h*60)%60).padStart(2,'0')
   const pop=approval(s),power=energyOpinion(s),region=district(s)
   const plan=s.study||studyPlan(s),labs=qualified(s,plan),last=neurons.find(n=>n.id===s.nodes.at(-1))
@@ -158,7 +161,8 @@ export function operations({get,panel,close,world,choose,say,town,neural}){
    s.study?.ready?'Escolha uma nova habilidade. Vale ler as letras miúdas antes de bater o martelo.':
    s.study?(r.studyRate?'O estudo está rodando. Se a luz cair, a equipe guarda o trabalho para depois.':'A equipe está de braços cruzados. Confira a energia, os servidores e os laboratórios.'):
    s.nodes.length===neurons.length?'A turma já preencheu a teia inteira. Agora é hora de olhar o caixa.':
-   (last?last.text+' ':'')+(labs>=plan.labs?'A equipe já pode começar outro estudo.':'Para a próxima descoberta, precisamos de '+(plan.labs-labs)+(plan.labs-labs===1?' laboratório':' laboratórios')+' de nível '+plan.level+'.'),
+   (last?last.text+' ':'')+(labs<plan.labs?'Para a próxima descoberta, precisamos de '+(plan.labs-labs)+(plan.labs-labs===1?' laboratório':' laboratórios')+' de nível '+plan.level+'.':
+    qualifiedServers(s,plan)<plan.servers?'A pesquisa cresceu! A equipe pediu '+plan.servers+' datacenters ligados de nível '+plan.serverLevel+' ou superior.':s.cash<plan.cost?'Tem café e tem máquina. Agora falta a verba para começar.':'A equipe já pode começar outro estudo.'),
    ['newsModel','Explorar a teia'])
   const watch=post('GP','Plantão da Praça',guards===1?'1 guarda':guards+' guardas',
    teams.some(t=>t.p.large)?'A avenida ficou pequena!':guards?'De olho nas panelas':'Guarita procura terreno',
@@ -175,15 +179,27 @@ export function operations({get,panel,close,world,choose,say,town,neural}){
   const promo=post('DB','Defesa do Bolso','Planos',
    s.promo?s.promo.name+' no vale!':s.tokens>=quota(s)?'Acabaram os tokens no meio da frase!':'Quanto custa perguntar ao Ipê?',
    (s.promo?'A oferta acaba em '+Math.ceil(s.promo.until-s.time)+' segundos. A empresa paga a diferença. ':
-    'O plano custa '+cash(effects(s).monthly)+' por mês. A cota volta à meia-noite. ')+
+    'O plano custa '+dollars(effects(s).monthly)+' por mês. A cota volta à meia-noite. ')+
    (s.era<2?'No nível 3, o marketing pode oferecer um agrado à clientela.':'Promoções animam a clientela, mas a conta de água e luz também cresce.'),['newsAds','Ver campanhas'])
   const market=post('BM','Balcão de negócios',clock(s.time).peak?'Pico':'Economia',
    s.contract?'Tem entrega no forno':s.lastContract?.delivered?'Chegou o bônus!':'Quem quer um trabalho extra?',
    (s.contract?'O pedido de '+s.contract.name+' vence em '+Math.ceil(s.contract.deadline-s.time)+' segundos. ':'Os contratos dão bônus por serviço entregue no prazo. ')+
    'Das seis às dez da noite a computação rende mais. O relógio não dá desconto se os servidores pararem.', ['newsContracts','Ver contratos'])
-  const body=`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
+  const tabs=`<nav id="phoneTabs"><button id="newsTab">Notícias</button><button id="dataTab">Índices</button></nav>`
+  const body=tabs+`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
    <button id="topFeed">Voltar ao início ↑</button></section>`
-  panel('phone',stamp+' · DIA '+w.day,'O Correio do Ipê',body,[])
+  const data=tabs+`<div id="phoneData"><section><small>NÍVEL ${s.era+1}</small><h3>Vale do Ipê</h3>
+   <b>${pop}%</b> aprovação<br><b>${region.mood}%</b> satisfação<br><b>${region.level}</b> ruído
+   <div class="dataNote">${w.temp}° · ${w.name}</div>
+   <button id="waterMap">Terrenos</button><button id="toTown">Bairro</button></section></div>`
+  panel('phone',stamp+' · DIA '+w.day,indices===true?'Painel do vale':'O Correio do Ipê',indices===true?data:body,[])
+  $(indices===true?'dataTab':'newsTab').className='active'
+  on('newsTab',()=>phone());on('dataTab',()=>phone(true))
+  if(indices===true){
+   $('phoneData').append($('stats'));$('stats').hidden=false
+   on('waterMap',()=>$('territory').click());on('toTown',()=>town.hub())
+   return
+  }
   on('newsGrid',grid);on('newsAds',marketing);on('newsModel',neural)
   on('newsTown',()=>$('r5').click());on('newsNoise',()=>town.hub(1))
   on('newsRiver',()=>$('r4').click());on('newsContracts',()=>contracts(s,panel,close,say))

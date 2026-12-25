@@ -1,8 +1,11 @@
 import {newDistrict,homeAt,advancePermits} from './district.js'
-import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,studyPlan,studyError,neurons,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols} from './systems.js'
+import {key,inside,districts,cleared,newLand,finishLand,waterSupply,routeTo} from './land.js'
+import {cash} from './money.js'
+export {key,inside}
+import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,studyError,neurons,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols} from './systems.js'
 export {DAY,HOUR}
 export const buildings=[
- ['Datacenter',100,'Base de $7/s e 1 PF por 3 MW. O pico paga 50% a mais.'],
+ ['Datacenter',100,'Base de $7 mil/s e 1 PF por 3 MW. O pico paga 50% a mais.'],
  ['Térmica',80,'Gera 9 MW. A fumaça polui o vale e custa 3 pontos de aprovação.'],
  ['Solar',220,'Gera 5 MW sem fumaça. A aprovação sobe 4 pontos.'],
  ['Ar frio',140,'Poupa 80% da água de até 3 datacenters e prolonga o overclock. Usa 2 MW.'],
@@ -18,8 +21,18 @@ export const eras=[
  ['Startup',350,2,'Demissões em massa','Sua IA substituiu uma equipe inteira. Agora os ex-funcionários querem saber quem vai pagar as contas.'],
  ['Big Tech',1100,4,'Deepfake na eleição','Um vídeo fabricado pelo seu modelo virou o debate eleitoral de cabeça para baixo.'],
  ['Império',2600,6,'Contrato de vigilância','Seu maior cliente quer identificar qualquer pessoa que passe por uma câmera pública.'],
- ['Quase AGI',5000,9,'Sede de energia','O novo treinamento deixou metade da cidade no escuro. As luzes dos servidores continuam acesas.'],
- ['AGI',9000,12]
+ ['Polo digital',5000,9,'Sede de energia','O novo treinamento deixou metade da cidade no escuro. As luzes dos servidores continuam acesas.'],
+ ['Rede regional',8000,10,'Pico de chamadas','A central telefônica do vale saiu do ar durante seu lançamento.'],
+ ['Nuvem nacional',12000,11,'Fila digital','As escolas ficaram sem acesso durante a semana de provas.'],
+ ['Multimodal',18000,12,'Retratos sem licença','Um acervo de retratos da cidade apareceu nos dados de treino.'],
+ ['Rede continental',24000,13,'Uma conta salgada','Moradores questionam o desconto da empresa na conta de luz.'],
+ ['Agentes autônomos',32000,14,'Piloto automático','Um agente comprou todo o estoque de mudas do viveiro municipal.'],
+ ['Pesquisa global',43000,15,'Revisão pendente','Pesquisadores encontraram citações inventadas pelo Ipê.'],
+ ['Simulação',55000,16,'Mapa do futuro','A simulação de enchentes esqueceu a rua mais baixa do bairro.'],
+ ['Supercomputação',68000,17,'Resfriamento','O sindicato dos pescadores pediu uma auditoria nas bombas.'],
+ ['Fronteira',82000,18,'Voz emprestada','Uma locutora reconheceu a própria voz na campanha do Ipê.'],
+ ['Síntese',98000,19,'Última votação','O conselho do vale exige voz na decisão de ativar a nova IA.'],
+ ['AGI',120000,20]
 ]
 export const endings={
  colapso:['Colapso','O planeta chegou a zero. O último relatório trimestral prevê crescimento infinito.'],
@@ -28,8 +41,6 @@ export const endings={
  marte:['Fuga para Marte','Você trocou o vale por uma cratera. O ar é vendido por assinatura.'],
  segredo:['Desacelerar','Você desligou o último datacenter. Pela primeira vez em anos, dá para ouvir o rio.']
 }
-export const key=(x,z)=>x+','+z
-export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<=3&&Math.abs(z)<=2
 // Each column is a player level, starting with Garagem. Initial buildings use slots too.
 const capacityByEra=[
  [2,4,6,9,14,18], [2,3,4,6,8,10], [0,4,7,10,14,16], [1,2,3,4,6,8],
@@ -37,6 +48,10 @@ const capacityByEra=[
  [0,2,3,4,5,6], [0,0,1,2,3,4]
 ]
 export const catalog=[0,7,1,3,2,6,8,4,9]
+for(const t of catalog){
+ const row=capacityByEra[t]
+ while(row.length<eras.length)row.push(row.at(-1)+([0,1,2].includes(t)?2:1))
+}
 export function availability(s,t){
  const limits=capacityByEra[t],limit=limits[s.era]
  const count=Object.values(s.tiles).filter(a=>a.t===t).length
@@ -46,7 +61,7 @@ export function availability(s,t){
 }
 export function fresh(){
  const s={lots:newDistrict(),cash:650,planet:100,river:100,anger:4,era:0,time:0,heat:0,boost:false,locked:false,autoPeak:false,peakBonus:0,lastBonus:0,tiles:{},march:[],next:46,crisis:false,end:null,
- contract:null,lastContract:null,nodes:[],study:null,promo:null,lastPromo:null,tokens:0,charge:0,allocation:30,mode:'peak',readDay:0,dispersed:0}
+ contract:null,lastContract:null,nodes:[],study:null,promo:null,lastPromo:null,tokens:0,charge:0,allocation:30,mode:'peak',readDay:0,dispersed:0,land:newLand(),bulletin:0,readBulletin:0}
  for(const [x,z,t] of [[0,0,0],[-1,-1,1]])s.tiles[key(x,z)]={x,z,t,off:0,level:1}
  return s
 }
@@ -75,7 +90,7 @@ export function rates(s,requested=s.boost){
   else if(t.t===6){capacity+=a.capacity;flow+=a.flow}
  }
  const {peak,price}=clock(s.time),climate=weather(s.time),fx=effects(s)
- const studying=!!(on&&s.study&&!s.study.ready&&qualified(s,s.study)>=s.study.labs)
+ const studying=!!(on&&s.study&&!s.study.ready&&qualified(s,s.study)>=s.study.labs&&qualifiedServers(s,s.study)>=s.study.servers)
  const studyMW=studying?s.study.labs*2:0
  const extra=on?fx.mw+studyMW:0
  const baseNeed=servers+coldMW+extra,boostNeed=baseNeed+servers
@@ -102,9 +117,9 @@ export function rates(s,requested=s.boost){
  const tokens=on?factor*(s.promo?.id===1?24:12):0
  const baseIncome=unit*normal.factor
  const strain=(need*factor+input)*.003+water*.09
- const dry=s.river<=0&&water+climate.loss>=0
+ const dry=s.river<=0&&waterSupply(s)<0&&water+climate.loss>=0
  const anger=compute*.009+strain-relief+(dry?.12:0)+fx.backlash*.002
- return {dc,on,need,power,compute,income:unit*factor*(active?1.6:1)*price,pollution:coal*.055+compute*.004,
+ return {dc,on,need,power,compute,income:unit*factor*(active?1.6:1)*price,pollution:(coal*.055+compute*.004)/20,
  water,anger,strain,active,heating,cooling,shortfall,baseNeed,boostNeed,baseIncome,urban,waived,tokens,
  boostIncome:unit*1.6*price,generation,capacity,flow,input,output,factor,climate,studyRate:studying?factor:0}
 }
@@ -132,7 +147,7 @@ function parcelError(s,x,z,t){
  if(!s.lots[h.id].sold)return 'Negocie a casa em Bairro antes de construir.'
  if(s.lots[h.id].progress<1)return 'Licença em análise. Acompanhe em Bairro.'
  if(t!==0&&t!==5)return 'A licença deste lote vale para datacenter.'
- }else if(!inside(x,z))return 'Escolha um terreno na grade.'
+ }else if(!cleared(s,districts[key(x,z)]))return districts[key(x,z)]?'Compre e limpe o terreno antes de construir.':'Escolha um terreno na grade.'
  return ''
 }
 export function invalid(s,x,z,t){
@@ -226,9 +241,9 @@ export function train(s){
  const [,price,n]=eras[s.era+1]
  if(s.nodes.length<s.era+1)return 'A próxima era exige '+(s.era+1)+' atributo(s) no modelo.'
  if(rates(s).dc<n)return 'Você precisa de '+n+' datacenters.'
- if(s.cash<price)return 'Faltam $'+Math.ceil(price-s.cash)+' para o treino.'
+ if(s.cash<price)return 'Faltam '+cash(Math.ceil(price-s.cash))+' para o treino.'
  s.cash-=price
- if(++s.era===5)s.end='agi';else s.crisis=true
+ if(++s.era===eras.length-1)s.end='agi';else s.crisis=true
 }
 export function decide(s,hide){
  if(!s.crisis)return
@@ -287,14 +302,24 @@ export function tick(s,dt,rng=Math.random){
  if(r.output>0)until=Math.min(until,s.time+s.charge/r.output)
  if(s.promo)until=Math.min(until,s.promo.until)
  if(r.studyRate>0)until=Math.min(until,s.time+(s.study.duration-s.study.progress)/r.studyRate)
- const drain=r.water+r.climate.loss
- if(s.river>0&&drain>0)until=Math.min(until,s.time+s.river/drain)
+ const drain=(r.water+r.climate.loss)/10
+ const supply=drain>0?waterSupply(s):-1
+ const floor=supply<0?0:50
+ const tap=supply>=0&&s.river<=floor
+ if(tap)until=Math.min(until,s.time+s.land.stock[supply]/drain)
+ else if(s.river>floor&&drain>0)until=Math.min(until,s.time+(s.river-floor)/drain)
+ for(const job of Object.values(s.land.plots))if(!job.done)until=Math.min(until,job.until)
  if(s.contract)until=Math.min(until,s.contract.deadline)
  const limit=r.active?s.time+(100-s.heat)/r.heating:s.locked?s.time+s.heat/r.cooling:Infinity
  until=Math.min(until,limit)
  if(s.next>0)until=Math.min(until,s.time+s.next)
  const teams=patrols(s)
- for(const team of teams)until=Math.min(until,s.time+team.remaining)
+ const blows=new Map()
+ for(const {hit,blocked,p,duration,damage,remaining} of teams){
+  if(blocked)blows.set(hit.edge,(blows.get(hit.edge)||0)+damage)
+  else until=Math.min(until,s.time+(hit?(hit.u-p.progress)*duration:remaining))
+ }
+ for(const [edge,force] of blows)until=Math.min(until,s.time+edge.hp/force)
  for(const tile of Object.values(s.tiles)){
   if(tile.off>s.time)until=Math.min(until,tile.off)
   if(tile.t===8&&tile.until>s.time)until=Math.min(until,tile.until)
@@ -306,7 +331,12 @@ export function tick(s,dt,rng=Math.random){
  advanceContract(s,step,r.compute)
  if(c.peak)s.peakBonus+=step*(r.income-r.baseIncome)
  s.planet=clamp(s.planet-r.pollution*step)
- s.river=clamp(s.river-drain*step)
+ if(tap){
+  s.land.stock[supply]-=drain*step
+  if(s.land.stock[supply]<1e-8)s.land.stock[supply]=0
+ }else s.river=clamp(s.river-drain*step)
+ if(Math.abs(s.river-50)<1e-8)s.river=50
+ finishLand(s)
  if(s.river<1e-8)s.river=0
  s.charge+=step*(r.input-r.output)
  if(s.charge<1e-8)s.charge=0
@@ -330,10 +360,15 @@ export function tick(s,dt,rng=Math.random){
  }
  check(s)
  if(s.end)return
- for(const {p,duration,dispersing,remaining} of teams){
+ for(const [edge,force] of blows){
+  edge.hp-=force*step
+  if(edge.hp<=1e-7){edge.hp=0;s.land.version++;s.bulletin++}
+ }
+ for(const {p,duration,dispersing,remaining,blocked,hit} of teams){
+  if(blocked)continue
   if(dispersing)p.response+=step
   else p.progress+=step/duration
-  if(step>=remaining-1e-8){
+  if(!hit&&step>=remaining-1e-8){
    if(dispersing)s.dispersed++
    else s.tiles[p.k].off=s.time+10
    s.march.splice(s.march.indexOf(p),1)
@@ -344,7 +379,9 @@ export function tick(s,dt,rng=Math.random){
  const list=Object.keys(s.tiles).filter(k=>!s.tiles[k].t&&s.tiles[k].off<=s.time)
  if(list.length){
   const large=s.anger>=40
-  s.march.push({k:list[Math.floor(rng()*list.length)],start:s.time,progress:0,response:0,large,required:large?6:s.anger>=20?2:1})
+  const k=list[Math.floor(rng()*list.length)]
+  s.march.push({k,origin:routeTo(s.tiles[k]),start:s.time,progress:0,response:0,large,required:large?6:s.anger>=20?2:1})
+  s.bulletin++
  }
  s.next=Math.max(14,48-.29*s.anger-14*r.strain)
  }

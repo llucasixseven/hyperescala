@@ -1,0 +1,176 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {fresh,tick,build,rates,startStudy,upgrade,relocate,eras} from './src/game.js'
+import {studyPlan,patrols,neurons} from './src/systems.js'
+import {parcels,districts,sources,route,buyLand,workFence,fenceQuote,cleared,intercept} from './src/land.js'
+import {purchase,homes} from './src/district.js'
+import {trafficState,crossing,trainX,TRAIN_PERIOD} from './src/traffic.js'
+import {cash} from './src/money.js'
+const city=()=>Object.assign(fresh(),{cash:500000,next:10000})
+function acquire(s,p){
+ if(p.kind==='home'){
+  assert.equal(purchase(s,p.id,homes[p.id].value+30,true),'sold')
+  tick(s,41)
+ }else{
+  assert.equal(buyLand(s,p.k),true)
+  tick(s,p.duration-.05)
+  assert.ok(!cleared(s,p))
+  tick(s,.06)
+ }
+ assert.ok(cleared(s,p))
+}
+test('Terrenos exigem continuidade, saldo e conclusão das duas modalidades de obra',()=>{
+ const s=city()
+ assert.equal(parcels.filter(p=>cleared(s,p)).length,35)
+ assert.ok(parcels.length>400)
+ assert.ok(!buyLand(s,'15,-11'))
+ assert.ok(build(s,-3,-4,0))
+ assert.ok(relocate(s,'0,0',-3,-4,0))
+ const p=districts['-3,-4'],q=districts['-1,5']
+ assert.equal(p.kind,'trees');assert.equal(q.kind,'house')
+ const initial=s.cash
+ s.cash=0;assert.ok(!buyLand(s,p.k))
+ s.cash=initial
+ assert.ok(buyLand(s,p.k))
+ assert.ok(!buyLand(s,p.k))
+ assert.ok(!buyLand(s,'-3,-5'))
+ assert.ok(build(s,-3,-4,0))
+ assert.equal(s.cash,initial-p.cost)
+ tick(s,p.duration)
+ assert.equal(build(s,-3,-4,0),'')
+ assert.ok(buyLand(s,'-3,-5'))
+ const anger=s.anger
+ acquire(s,q)
+ assert.ok(s.anger>=anger+2)
+ assert.equal(relocate(s,'0,0',q.x,q.z,2),'')
+ assert.ok(!buyLand(s,'3,4'))
+})
+test('As três margens têm caminhos compráveis e reservatórios finitos sem captação antecipada',()=>{
+ for(const i of sources.keys()){
+  const s=city()
+  const path=route(s,i)
+  assert.ok(path.length>=5)
+  for(const p of path){
+   assert.equal(s.land.taps[i],false)
+   acquire(s,p)
+  }
+  assert.ok(s.land.taps[i])
+  assert.deepEqual(route(s,i),[])
+  tick(s,1);assert.equal(s.land.stock[i],100)
+  s.river=50;s.land.stock[i]=.001
+  tick(s,3)
+  assert.ok(s.river<50)
+  assert.equal(s.land.stock[i],0)
+ }
+})
+test('A troca de captação não perde água em quadros longos nem consome uma fonte desconectada',()=>{
+ const a=city();a.river=50.1;a.land.taps=[true,false,true];a.land.stock[0]=.1
+ const b=structuredClone(a)
+ tick(a,140)
+ for(let i=0;i<1400;i++)tick(b,.1)
+ assert.equal(a.land.stock[0],0)
+ assert.equal(a.land.stock[1],100)
+ assert.ok(a.land.stock[2]<100)
+ assert.ok(Math.abs(a.land.stock[2]-b.land.stock[2])<1e-7)
+ assert.equal(a.river,50)
+})
+test('Gradil cobra pelo contorno liberado, retira divisórias internas e respeita o nível do vale',()=>{
+ const s=city(),initial=s.cash
+ assert.equal(fenceQuote(s).count,24)
+ assert.ok(workFence(s,'install'))
+ assert.equal(s.cash,initial-120)
+ assert.ok(!workFence(s,'upgrade'))
+ assert.ok(!workFence(s,'repair'))
+ acquire(s,districts['-1,5'])
+ assert.equal(fenceQuote(s).missing,4)
+ assert.ok(workFence(s,'install'))
+ acquire(s,districts['-1,6'])
+ assert.equal(fenceQuote(s).count,30)
+ assert.equal(fenceQuote(s).missing,3)
+ assert.ok(!s.land.fence.parts['-1,5.5'])
+ for(const [n,hp] of [[3,48],[6,84],[10,135],[13,200]]){
+  s.era=n-1
+  assert.ok(workFence(s,'upgrade'))
+  assert.ok(Object.values(s.land.fence.parts).every(p=>p.hp===hp))
+ }
+ assert.ok(!workFence(s,'upgrade'))
+})
+function stopMarch(anger){
+ const s=city()
+ workFence(s,'install');s.anger=anger;s.next=1
+ tick(s,1)
+ const hit=intercept(s,s.march[0])
+ tick(s,hit.u*16+1)
+ return {s,hit}
+}
+test('O trecho atingido sofre dano por tempo e porte. A marcha volta a andar se ele romper',()=>{
+ for(const [anger,damage] of [[5,1],[25,2],[50,6]]){
+  const {s,hit}=stopMarch(anger)
+  assert.ok(Math.abs(hit.edge.hp-22+damage)<1e-6)
+  assert.ok(patrols(s)[0].blocked)
+  assert.equal(Object.values(s.land.fence.parts).filter(p=>p.hp<22).length,1)
+  tick(s,22/damage)
+  assert.equal(hit.edge.hp,0)
+  assert.ok(s.march[0].progress>hit.u)
+  assert.equal(fenceQuote(s).broken,1)
+  assert.ok(workFence(s,'repair'))
+  assert.equal(fenceQuote(s).repair,0)
+  assert.equal(intercept(s,s.march[0]),null)
+ }
+})
+test('Marchas no mesmo trecho somam forças sem depender da duração do quadro',()=>{
+ const {s}=stopMarch(50)
+ s.next=.1;tick(s,.1)
+ const copy=structuredClone(s)
+ tick(s,17)
+ for(let i=0;i<1700;i++)tick(copy,.01)
+ assert.ok(Math.abs(copy.tiles['0,0'].off-s.tiles['0,0'].off)<1e-6)
+ assert.equal(fenceQuote(copy).broken,1)
+ assert.equal(s.bulletin,copy.bulletin)
+})
+test('Expansões grandes exigem servidores melhorados ativos e preservam o estudo interrompido',()=>{
+ const s=city()
+ s.era=3
+ s.nodes=['voz','arte']
+ assert.equal(studyPlan(s).servers,0)
+ s.nodes.push('logica')
+ for(const x of [1,2]){
+  build(s,x,1,7);upgrade(s,x+',1')
+  build(s,x,0,0)
+ }
+ build(s,3,0,1)
+ assert.ok(!startStudy(s))
+ for(const x of [0,1,2])upgrade(s,x+',0')
+ assert.ok(startStudy(s))
+ tick(s,2);const progress=s.study.progress
+ s.tiles['1,0'].off=s.time+4
+ tick(s,4)
+ assert.equal(s.study.progress,progress)
+ tick(s,1);assert.ok(s.study.progress>progress)
+ s.nodes=neurons.slice(0,14).map(n=>n.id)
+ assert.equal(studyPlan(s).servers,14)
+ assert.equal(studyPlan(s).serverLevel,3)
+ assert.equal(eras.length,neurons.length+1)
+ assert.equal(cash(eras.at(-1)[1]),'$120 mi')
+ assert.ok(rates(fresh()).pollution<.004)
+})
+test('Semáforos, paradas, cancelas e cruzamentos mantêm as faixas livres durante três ciclos',()=>{
+ const sim=trafficState([-10,-6,-2.945,2.945,9],[3.945,7,13],32)
+ let stopped=0,moving=0
+ for(let i=0;i<TRAIN_PERIOD*90;i++){
+  const time=i/30
+  sim.step(time,1/30)
+  for(const v of sim.vehicles)if(v.vertical){
+   const z=v.pos*v.sign
+   if(crossing(time,v.a)&&v.speed<.01&&Math.abs(z-4.04)<2)stopped++
+   if(Math.abs(z-4.04)<.41){
+    moving++
+    assert.ok(v.speed>.1)
+    assert.ok(trainX(time)<v.a-.65||trainX(time)>v.a+5.19)
+   }
+   for(const w of sim.vehicles)if(!w.vertical&&Math.abs(w.a+w.sign*.137-z)<.32)
+    assert.ok(Math.abs(w.pos*w.sign-v.a+v.sign*.136)>=.32)
+  }
+ }
+ assert.ok(stopped>0&&moving>0)
+})

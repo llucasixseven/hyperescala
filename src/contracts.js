@@ -2,7 +2,7 @@ import {acceptContract,contractOffers,rates} from './game.js'
 
 const $=id=>document.getElementById(id)
 const number=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
-const money=n=>'$'+number(n)
+import {cash as money} from './money.js'
 const seconds=(s,job)=>Math.ceil(job.deadline-s.time)
 const percent=job=>Math.min(99,Math.floor(100*job.progress/job.target))
 export function contractResult(job){

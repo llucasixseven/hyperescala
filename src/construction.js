@@ -3,7 +3,7 @@ import {level} from './systems.js'
 import thumbs from './thumbs.json'
 
 const $=id=>document.getElementById(id)
-const cash=n=>'$'+Math.floor(n).toLocaleString('pt-BR')
+import {cash} from './money.js'
 export function construction({get,world,icon,say,hint,modal,close,inspect,hud,events}){
  let tool=-1,selected=null,moving=null
  const shelf=$('shelf'),actions=$('actions'),placement=$('placement'),shop=$('shop'),dock=$('dock')
@@ -82,7 +82,7 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   const w=actions.offsetWidth,h=actions.offsetHeight
   const target=cy-h-7
   const controls=$('activities').getBoundingClientRect()
-  const edge=cx-w/2<controls.right?controls.bottom:$('stats').getBoundingClientRect().bottom
+  const edge=cx-w/2<controls.right?controls.bottom:$('wallet').getBoundingClientRect().bottom
   const top=target<edge+6?world().project(x,0,z)[1]+14:target
   actions.style.left=Math.max(6,Math.min(innerWidth-w-6,cx-w/2))+'px'
   actions.style.top=Math.max(6,Math.min(innerHeight-h-8,top))+'px'

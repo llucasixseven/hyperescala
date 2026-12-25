@@ -33,7 +33,9 @@ test('A animação do vale mantém os valores da simulação, inclusive ao secar
 })
 test('Nenhuma casa invade o gabarito dos vagões',()=>{
  const scene=new T.Scene()
- valley(scene)
+ const animate=valley(scene)
+ const camera=new T.OrthographicCamera(-8,8,5,-5,.1,100)
+ animate(0,fresh(),false,camera,true)
  const center=new T.Vector3(),scale=new T.Vector3(),m=new T.Matrix4()
  let houses=0
  scene.traverse(o=>{

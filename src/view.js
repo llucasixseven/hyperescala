@@ -1,9 +1,10 @@
-import {homes,homeAt} from './district.js'
+import {homes} from './district.js'
 import * as T from 'three'
 import {batch,model,release} from './models.js'
 import {valley} from './valley.js'
-import {catalog,clock,inside,invalid,key} from './game.js'
+import {catalog,clock,invalid,key} from './game.js'
 import {specs,level} from './systems.js'
+import {districts,bounds} from './land.js'
 export function view(canvas,api){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,110)
  const lite=new URLSearchParams(location.search).get('leve')==='1'
@@ -16,9 +17,9 @@ export function view(canvas,api){
  sun.position.set(-6,7.8,1.15);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:26})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.008;sun.shadow.bias=-.00016
- scene.add(sun,sky)
+ scene.add(sun,sky,sun.target)
  const rim=new T.DirectionalLight(0xffeecc,.52);rim.position.set(1,3,-6);scene.add(rim)
- scene.fog=new T.Fog(0xd1e0e2,28,43)
+ scene.fog=new T.Fog(0xd1e0e2,36,60)
  renderer.shadowMap.autoUpdate=false
  scene.background=new T.Color('#b3d9ed')
  const update=valley(scene),center=new T.Vector3()
@@ -77,6 +78,7 @@ export function view(canvas,api){
  }
  }
  const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+ let land,revision=-1
  function point(x,y){
  ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},cam)
  return ray.ray.intersectPlane(floor,new T.Vector3())
@@ -89,6 +91,17 @@ export function view(canvas,api){
  if(!v.obj.visible)continue
  const p=ray.intersectObject(v.obj)[0]
  if(p&&p.distance<dist){dist=p.distance;which=v}
+ }
+ // A tap on a roof or treetop projects behind its parcel on the ground plane.
+ const box=new T.Box3(),point3=new T.Vector3()
+ for(let x=Math.round(a.x)-2;x<=Math.round(a.x)+2;x++)for(let z=Math.round(a.z)-2;z<=Math.round(a.z)+2;z++){
+  const lot=districts[key(x,z)]
+  if(!lot||!['trees','house'].includes(lot.kind)||land?.plots[lot.k])continue
+  const r=lot.kind==='trees'?.277:.328
+  box.min.set(x-r,.04,z-r);box.max.set(x+r,lot.kind==='trees'?.879:.573,z+r)
+  if(!ray.ray.intersectBox(box,point3))continue
+  const d=ray.ray.origin.distanceTo(point3)
+  if(d<dist){which=lot;dist=d}
  }
  if(which)return {x:which.x,z:which.z}
  }
@@ -132,7 +145,7 @@ export function view(canvas,api){
  prev=d;return
  }
  const delta=point(a.x,a.y).sub(point(x,y))
- center.add(delta);center.x=clamp(center.x,-4,4);center.z=clamp(center.z,-3,3);camera()
+ center.add(delta);center.x=clamp(center.x,-5,bounds.right);center.z=clamp(center.z,bounds.north,bounds.south);camera()
  }
  canvas.onpointerup=e=>{
  if(!moved&&fingers.has(e.pointerId)){
@@ -144,7 +157,7 @@ export function view(canvas,api){
  canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
  canvas.onpointerleave=()=>hover=null
  canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));hover=null}
- function magnify(f){goal=clamp(goal*f,.77,3.5)}
+ function magnify(f){goal=clamp(goal*f,Math.max(.27,span/45),3.5)}
  function reset(){goal=1;center.set(0,0,0);angle=.628;camera()}
  const crowd=new Map()
  const dayLight=new T.Color(0xffdfae),sunset=new T.Color(0xffad60),evening=new T.Color(0x91bcff)
@@ -200,6 +213,12 @@ export function view(canvas,api){
  if(count){fx.instanceMatrix.needsUpdate=true;fx.material.color.copy(tint)}
  }
  function frame(s,t,dt){
+ if(land!==s.land||revision!==s.land.version||Math.hypot(sun.target.position.x-center.x,sun.target.position.z-center.z)>3){
+  land=s.land;revision=s.land.version
+  sun.target.position.copy(center)
+  sun.position.set(center.x-6,7.8,center.z+1.15)
+  renderer.shadowMap.needsUpdate=true
+ }
  if(Math.abs(goal-zoom)>.0001){zoom+=(goal-zoom)*(1-Math.exp(-14*dt));camera()}
  scene.background.setRGB(.48,.726,.82)
  peakLighting(s,t)
@@ -207,7 +226,7 @@ export function view(canvas,api){
  update(t,s,api.tool()>=0||!!moving,cam,renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
  const tool=api.tool(),c=moving||(tool>=0?hover:api.selected())
  for(const g of Object.values(ghosts))g.visible=false
- cursor.visible=!!c&&(inside(c.x,c.z)||!!homeAt[key(c.x,c.z)])
+ cursor.visible=!!c&&!!districts[key(c.x,c.z)]
  const barrier=api.selected()?.t===8?api.selected():null
  range.visible=cursor.visible&&(tool===8||!!barrier)
  if(range.visible){
@@ -247,7 +266,7 @@ export function view(canvas,api){
  const m=g.done();m.traverse(n=>n.castShadow=false);crowd.set(p,m);scene.add(m)
  }
  const v=moving?.from===p.k?moving:s.tiles[p.k],u=p.progress,m=crowd.get(p)
- m.position.set(3.945+(v.x-3.945)*u,.043+.031*Math.abs(Math.sin(t*8)),-2.945+(v.z+2.945)*u)
+ m.position.set(p.origin.x+(v.x-p.origin.x)*u,.043+.031*Math.abs(Math.sin(t*8)),p.origin.z+(v.z-p.origin.z)*u)
  p.screen=project(m.position.x,.842,m.position.z)
  }
  renderer.render(scene,cam)
@@ -278,8 +297,13 @@ export function view(canvas,api){
   ctx.putImageData(pixels,0,0)
   return image.toDataURL()
  }
- function focus(x,z){
- center.set(x,0,z);goal=1.6;camera()
+ function focus(x,z,scale=1.6){
+ center.set(x,0,z)
+ if(scale===0){
+  angle=.628
+  goal=Math.min(span/41,span*height/width/29)
+ }else goal=scale
+ camera()
  }
  return {sync,frame,reset,magnify,preset,project,preview,focus,quality:()=>quality,rotate(){angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }

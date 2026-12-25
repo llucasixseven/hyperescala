@@ -3,6 +3,8 @@ import {sceneryVisibility} from './visibility.js'
 import {terrain,stream,height} from './terrain.js'
 import {shrub,pine,rock,silo,dome,pipe} from './shapes.js'
 import {batch} from './models.js'
+import {townscape} from './townscape.js'
+import {traffic} from './traffic.js'
 export function valley(scene){
  let seed=2302
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -10,6 +12,33 @@ export function valley(scene){
  const p=batch(),{b,cyl}=p,road='#58606a',steel='#425367',edge='#c3c5b1',paint='#fbf2c8',dark='#344356',stones=['#889590','#a0a99d','#748584']
  const river=stream,trees=batch()
  const {riverMesh,glints,guideMesh,turf}=terrain(scene,p,rand)
+ const city=townscape(scene,p)
+ // Historic square at the end of town, and farm plots on the far bank.
+ p.round(21.65,.008,0,3.66,.07,3.95,'#c6b791')
+ p.round(21.47,.518,-.41,1.43,1,1.933,'#ffeac2')
+ for(const i of [-1,1]){
+  b(21.47+i*.382,1.16,-.41,.877,.101,2.051,'#b44b31',0,0,-.46*i)
+  for(let j=0;j<4;j++)p.round(21.47+i*.713,.628,-1.06+j*.411,.051,.446,.131,'#2a525c')
+ }
+ p.round(21.46,.954,.497,.611,1.887,.604,'#fff5cf')
+ for(const y of [.942,1.772])b(21.46,y,.497,.685,.076,.677,'#d69344')
+ p.round(21.46,.388,.809,.336,.691,.042,'#704430')
+ p.round(21.46,1.451,.809,.298,.392,.042,dark)
+ b(21.46,2.12,.497,.946,.623,.946,'#9d3927',0,.77,0,pine)
+ b(21.46,2.5,.497,.047,.38,.047,dark)
+ b(21.46,2.55,.497,.226,.046,.047,dark)
+ for(const x of [20.48,22.86])for(const z of [-1.42,.03,1.37]){
+  cyl(x,.351,z,.109,.633,'#7e4e32')
+  b(x,.836,z,.633,.708,.615,'#71993a',.23,x,.39,rock)
+ }
+ for(let j=0;j<3;j++){
+  const x=-12.15+1.58*j
+  p.round(x,.009,0,1.466,.056,4.18,'#a87941')
+  for(let i=-3;i<=3;i++){
+   const color=['#e7b73f','#8ead3c','#cf9731'][j]
+   p.round(x+i*.194,.135,0,.136,.203,3.98,color)
+  }
+ }
  function bush(x,y,z,r){
  const c=choose(['#619a28','#559642','#81a731','#377b42'])
  trees.at()
@@ -87,10 +116,10 @@ export function valley(scene){
  }
  function street(pos,vertical=false){
  const line=(x,y,z,a,h,d,c)=>vertical?b(z,y+.004,x,d,h,a,c):b(x,y,z,a,h,d,c)
- line(0,-.014,pos,30,.065,.777,edge)
- line(0,.022,pos,30,.018,.594,road)
- for(let i=-30;i<=30;i++)line(i*.49,.034,pos,.235,.008,.024,paint)
- for(let i of [-1,1])line(0,.034,pos+i*.263,30,.008,.013,paint)
+ line(0,-.014,pos,66,.065,.777,edge)
+ line(0,.022,pos,66,.018,.594,road)
+ for(let i=-65;i<=65;i++)line(i*.49,.034,pos,.235,.008,.024,paint)
+ for(let i of [-1,1])line(0,.034,pos+i*.263,66,.008,.013,paint)
  if(vertical)return
  let mid=river(pos)
  for(const j of [-1,1]){
@@ -99,14 +128,14 @@ export function valley(scene){
  for(let n=-5;n<=5;n++)line(mid+n*.274,.088,pos+j*.363,.042,.153,.046,dark)
  }
  }
- street(-2.945);street(2.945);street(3.945,true);street(6.83,true);street(-6.21)
- for(const z of [2.945,-2.945,-6.21])for(const x of [3.945,6.83]){
+ const roads=[-10,-6,-2.945,2.945,9],avenues=[3.945,7,13]
+ for(const z of roads)street(z)
+ for(const x of avenues)street(x,true)
+ for(const z of roads)for(const x of avenues){
  b(x,.039,z,.79,.018,.79,road)
  for(let j=-2;j<=2;j++)b(x+.477,.052,z+j*.099,.149,.008,.049,paint)
  b(x-.347,.233,z+.354,.036,.405,.037,dark)
  b(x-.347,.443,z+.354,.064,.18,.068,dark)
- b(x-.347,.486,z+.391,.044,.041,.012,'!#ff4828')
- b(x-.347,.391,z+.391,.044,.041,.012,'!#47ffad')
  }
  for(let j=-8;j<=8;j++){
  const x=j*1.46,z=j%2?3.296:-3.296
@@ -115,13 +144,6 @@ export function valley(scene){
  pipe(p,[[x,.45,z],[x,.495,z+front*.04],[x,.497,z+front*.122]],.019,dark)
  p.round(x,.487,z+front*.116,.056,.028,.095,steel)
  b(x,.469,z+front*.116,.05,.009,.088,'!#fff1bb')
- }
- for(let x of [4.91,5.94,7.89,9.03])for(let z of [-4.89,-3.86,-2,-.89,.21,1.28,4.87,5.96]){
- if(x===4.91&&z>=-2&&z<=1.28)continue
- if(rand()<.84)house(x,z);else tree(x,0,z,1.13)
- }
- for(let x=-2.86;x<3.32;x+=1.15){
- if(rand()<.68)house(x,-5.136);else tree(x,0,-5.136,1.1)
  }
  // Individual groups let a sold home leave the scene without removing its neighbors.
  const parcels=homes.map(h=>{
@@ -143,10 +165,11 @@ export function valley(scene){
  lot.visible=ready.visible=false;scene.add(roof,lot,ready)
  return {...h,obj:roof,lot,ready}
  })
- for(let i=-17;i<17;i++)for(let j=-17;j<17;j++){
- const x=i*.72+.36,z=j*.72+.36
- if(Math.abs(x-river(z))<1.28||Math.abs(z-4.04)<.69||Math.abs(Math.abs(z)-2.944)<.752||Math.abs(z+6.21)<.72||Math.abs(x-3.945)<.72||Math.abs(x-6.83)<.69)continue
- if(x>-3.61&&x<9.65&&z>-6.1&&z<5.31)continue
+ for(let i=-21;i<35;i++)for(let j=-29;j<29;j++){
+ const x=i*.91+.42,z=j*.91+.42
+ if(Math.abs(x-river(z))<1.28||Math.abs(z-4.04)<.78||roads.some(a=>Math.abs(z-a)<.75)||avenues.some(a=>Math.abs(x-a)<.75))continue
+ if(x>-3.98&&x<20.1&&z>-16&&z<15)continue
+ if(Math.abs(z)<2.65&&(x>19&&x<24.17||x<-7&&x>-14.24))continue
  const a=x+rand()*.316-.158,q=z+rand()*.316-.158
  const y=height(a,q)
  if(rand()<.72)tree(a,y-.018,q,.68+rand()*.96)
@@ -166,9 +189,13 @@ export function valley(scene){
  for(let j=-3;j<=3;j++){
  for(let z of [3.48])if(rand()<.64)tree(j+.26,0,z,.48+rand()*.32)
  }
- b(0,-.025,4.04,30,.129,.515,'#786b5e')
- for(let i=-86;i<86;i++)b(i*.17,.047,4.04,.064,.042,.444,'#583d30')
- for(let j of [-1,1])b(0,.081,4.04+j*.138,30,.041,.024,'#a4a6a3')
+ b(0,-.025,4.04,66,.129,.515,'#786b5e')
+ for(let i=-192;i<192;i++)b(i*.17,.047,4.04,.064,.042,.444,'#583d30')
+ for(let j of [-1,1])b(0,.081,4.04+j*.138,66,.041,.024,'#a4a6a3')
+ for(const x of avenues){
+  b(x,.07,4.04,.645,.044,.64,road)
+  for(const d of [-1,1])b(x,.091,4.04+d*.138,.655,.014,.033,steel)
+ }
  const train=batch()
  for(let j=0;j<6;j++){
  const x=-j*.903,c=['#f4b129','#28749c','#de6035','#e8b52a','#247686','#c74929'][j]
@@ -190,7 +217,7 @@ export function valley(scene){
  train.shadow(x,.091,4.04,1.33,.678)
  }
  const cars=[]
- for(let i=0;i<14;i++){
+ for(let i=0;i<32;i++){
  const a=batch(),c=choose(['#ff5924','#fff6d7','#1f80c3','#ffbc27','#a53543']),truck=i%5===0
  a.round(0,.128,0,.338,.087,.17,c)
  a.round(-.02,.174,0,.232,.102,.154,dark)
@@ -208,15 +235,12 @@ export function valley(scene){
  const land=p.done(),forest=trees.done(),rail=train.done()
  rail.traverse(o=>o.castShadow=false);scene.add(land,forest,rail)
  const updateVisibility=sceneryVisibility([land,forest,turf,glints])
+ const commute=traffic(scene,rail,cars,roads,avenues)
  const animate=(time,s,buildMode,camera,shadows)=>{
  updateVisibility(camera,shadows)
  guideMesh.visible=buildMode
- rail.position.x=(time*1.14+7)%27-11
- cars.forEach((m,i)=>{
- const sign=i%2?1:-1,dist=((time*(.46+(i%4)*.06)+i*3.21)%22-11)*sign
- if(i<10){m.position.set(dist,0,(i%4<2?-2.945:2.945)+sign*.137);m.rotation.y=sign===1?0:Math.PI}
- else {m.position.set(3.945-sign*.136,0,dist);m.rotation.y=-sign*Math.PI/2}
- })
+ city(s,camera,shadows)
+ commute(time,camera)
  riverMesh.position.y=glints.position.y=-(100-s.river)*.00458
  glints.position.z=Math.sin(time*1.37)*.074
  riverMesh.visible=glints.visible=s.river>0

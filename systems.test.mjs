@@ -196,9 +196,9 @@ test('A previsão muda à meia-noite e afeta calor, consumo, seca e recuperaçã
  assert.equal(weather(s.time).name,'Seca')
  build(s,0,0,5)
  const river=s.river;tick(s,DAY)
- near(s.river,river-DAY*.09)
+ near(s.river,river-DAY*.009)
  assert.equal(weather(s.time).name,'Chuva')
- tick(s,20);near(s.river,river-DAY*.09+20*.18)
+ tick(s,20);near(s.river,river-DAY*.009+20*.018)
 })
 test('O noticiário acompanha a revolta, o risco da marcha e as campanhas',()=>{
  const s=fresh()

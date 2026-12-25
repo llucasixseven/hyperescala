@@ -1,9 +1,9 @@
 import {rates,eras,startStudy,addNeuron,train,availability} from './game.js'
-import {neurons,connected,effects,approval,studyPlan,qualified,studyError,level} from './systems.js'
+import {neurons,connected,effects,approval,studyPlan,qualified,qualifiedServers,studyError} from './systems.js'
 
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>{if($(id))$(id).onclick=fn}
-const cash=n=>'$'+Math.floor(n).toLocaleString('pt-BR')
+import {cash,dollars} from './money.js'
 const signed=n=>(n>0?'+':'')+n
 const root={id:'core',label:'Ipê',col:0,row:0}
 const icons={
@@ -69,26 +69,29 @@ export function modelPanel({get,panel,close,choose,say,events,inspect},id){
  const next=eras[s.era+1],canTrain=s.nodes.length>s.era&&s.cash>=next[1]&&r.dc>=next[2]
  const ready=study?.ready,full=s.nodes.length===neurons.length
  const reason=studyError(s),labLimit=availability(s,7).reason
- const paused=labs<plan.labs?'Faltam laboratórios qualificados.':!r.on?'Ligue um datacenter.':!r.studyRate?'Falta energia.':''
+ const servers=qualifiedServers(s,plan)
+ const paused=labs<plan.labs?'Faltam laboratórios qualificados.':servers<plan.servers?'Faltam datacenters ativos no nível exigido.':!r.on?'Ligue um datacenter.':!r.studyRate?'Falta energia.':''
  const title=ready?'Escolha um atributo':full?'Modelo completo':study?'Estudo em andamento':'Próximo estudo'
  const session=study?`<div class="meter"><span style="width:${study.progress/study.duration*100}%"></span></div>
  <p class="fine">${paused||'Faltam '+Math.ceil((study.duration-study.progress)/r.studyRate)+' s no ritmo atual.'}</p>`:
  `<button id="research" class="primary" ${reason?'disabled':''}>Estudar por ${cash(plan.cost)}</button>${reason?'<small>'+reason+'</small>':''}`
- const body=`<div class="netSummary"><b>${s.nodes.length}/${neurons.length} atributos</b><span>Aprovação ${approval(s)}%</span><span>Caixa ${cash(s.cash)}</span><span>Mensalidade ${cash(effects(s).monthly)}</span></div>
+ const body=`<div class="netSummary"><b>${s.nodes.length}/${neurons.length} atributos</b><span>Aprovação ${approval(s)}%</span><span>Caixa ${cash(s.cash)}</span><span>Mensalidade ${dollars(effects(s).monthly)}</span></div>
  <div class="netLayout"><div>
  <div class="netCaption">${ready?'Estudo pronto! Toque em um ponto lilás e confirme.':'Toque nos neurônios para comparar os efeitos.'}</div>
  ${graph(s,selected)}${attribute(s,selected)}
- <div class="minor">Água em milésimos de ponto do rio por segundo.</div></div>
+ <div class="minor">Água em milésimos de unidade por segundo. Cada ponto do rio vale 10 unidades.</div></div>
  <div class="netSteps"><section class="jobCard"><div class="jobTitle"><b>${title}</b></div>
  ${full?'':ready?'<p class="fine">Cada estudo libera uma escolha permanente. Siga os ramos que já estão ativos.</p>':`
- <p class="fine">${labs}/${plan.labs} laboratórios de nível ${plan.level} ou superior<br>${plan.duration} s de processamento · ${2*plan.labs} MW extras</p>${session}`}
- <div class="smallButtons"><button id="getLab" ${labLimit?'disabled':''}>${labLimit||'Novo laboratório · $180'}</button>${allLabs.length?'<button id="viewLabs">Laboratórios</button>':''}</div>
+ <p class="fine">${labs}/${plan.labs} laboratórios de nível ${plan.level} ou superior<br>
+ ${plan.servers?`${servers}/${plan.servers} datacenters ativos de nível ${plan.serverLevel} ou superior<br>`:''}
+ ${plan.duration} s de processamento · ${2*plan.labs} MW extras</p>${session}`}
+ <div class="smallButtons"><button id="getLab" ${labLimit?'disabled':''}>${labLimit||'Novo laboratório · $180 mil'}</button>${allLabs.length?'<button id="viewLabs">Laboratórios</button>':''}</div>
  </section>
- <section class="jobCard"><div class="jobTitle"><b>Era · ${next[0]}</b></div>
+ <section class="jobCard"><div class="jobTitle"><b>Nível ${s.era+2} · ${next[0]}</b></div>
  <p class="fine">${s.nodes.length}/${s.era+1} atributos · ${r.dc}/${next[2]} datacenters</p>
  <button id="evolve" class="primary" ${canTrain?'':'disabled'}>Avançar · ${cash(next[1])}</button></section>
  <button id="backNet">Voltar ao vale</button></div></div>`
- panel('network','Teia neural · '+eras[s.era][0],'Modelo Ipê '+(1+s.nodes.length)+'.0',body,[])
+ panel('network','Nível '+(s.era+1)+' · '+eras[s.era][0],'Modelo Ipê '+(1+s.nodes.length)+'.0',body,[])
  const params={get,panel,close,choose,say,events,inspect}
  for(const n of [root,...neurons])on('node-'+n.id,()=>{
   const scroll=$('modal').scrollTop
