@@ -4,6 +4,7 @@ import {valley} from './valley.js'
 import {catalog,clock,invalid,key} from './game.js'
 import {specs,level} from './systems.js'
 import {districts,bounds,parcels} from './land.js'
+import {edgeRotation,snapEdge} from './barriers.js'
 export function view(canvas,api){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,230)
  const lite=new URLSearchParams(location.search).get('leve')==='1'
@@ -55,6 +56,13 @@ export function view(canvas,api){
  const cursor=new T.Group(),ink=new T.MeshBasicMaterial({depthTest:false,toneMapped:false,transparent:true,opacity:.94}),line=new T.BoxGeometry()
  for(const j of [-1,1])for(const n of [-1,1]){const o=new T.Mesh(line,ink);o.position.set(j*.48,.048,0);o.scale.set(.041,.025,.995);o.renderOrder=8;if(n<0)o.rotation.y=Math.PI/2,o.position.set(0,.048,j*.48);cursor.add(o)}
  cursor.visible=false;scene.add(cursor)
+ const edgeCursor=new T.Group()
+ for(const y of [.075,.486]){
+  const strip=new T.Mesh(line,ink)
+  strip.scale.set(1,.022,.038);strip.position.y=y;strip.renderOrder=8
+  edgeCursor.add(strip)
+ }
+ edgeCursor.visible=false;scene.add(edgeCursor)
  const range=new T.Mesh(new T.RingGeometry(.985,1,96),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false,toneMapped:false}))
  range.rotation.x=-Math.PI/2
  range.visible=false;scene.add(range)
@@ -77,6 +85,15 @@ export function view(canvas,api){
  }
  }
  const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+ const segmentBox=new T.Box3(),segmentHit=new T.Vector3()
+ function hitsBarrier(v){
+  const vertical=edgeRotation(v.x),dx=vertical?.079:.5,dz=vertical?.5:.079
+  segmentBox.min.set(v.x-dx,0,v.z-dz)
+  segmentBox.max.set(v.x+dx,.5,v.z+dz)
+  if(!ray.ray.intersectBox(segmentBox,segmentHit))return Infinity
+  return ray.ray.origin.distanceTo(segmentHit)
+ }
+ const edgeMode=()=>api.tool()===8||api.moving()?.edge
  let land,revision=-1
  function point(x,y){
  ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},cam)
@@ -84,12 +101,13 @@ export function view(canvas,api){
  }
  function cell(x,y,hit){
  const a=point(x,y)
+ if(edgeMode())return snapEdge(a.x,a.z)
  if(hit){
  let dist=Infinity,which
  for(const v of [...tiles.values(),...update.parcels]){
  if(!v.obj.visible)continue
- const p=ray.intersectObject(v.obj)[0]
- if(p&&p.distance<dist){dist=p.distance;which=v}
+ const d=v.t===8?hitsBarrier(v):ray.intersectObject(v.obj)[0]?.distance
+ if(d<dist){dist=d;which=v}
  }
  // A tap on a roof or treetop projects behind its parcel on the ground plane.
  const box=new T.Box3(),point3=new T.Vector3()
@@ -121,10 +139,11 @@ export function view(canvas,api){
  drag=null
  if(fingers.size===1){
   moved=false
+  if(api.tool()===8)hover=cell(e.clientX,e.clientY,false)
   const move=api.moving()
   if(move){
    const a=point(e.clientX,e.clientY)
-   if(ray.intersectObject(tiles.get(move.from).obj).length)drag={x:move.x-a.x,z:move.z-a.z}
+   if(move.edge?Number.isFinite(hitsBarrier(move)):ray.intersectObject(tiles.get(move.from).obj).length)drag={x:move.x-a.x,z:move.z-a.z}
   }
  }else{moved=true;prev=dist()}
  }
@@ -135,7 +154,9 @@ export function view(canvas,api){
  moved=true;hover=null;fingers.set(e.pointerId,{x,y})
  if(drag&&api.moving()){
   const at=point(x,y)
-  api.place(Math.round(at.x+drag.x),Math.round(at.z+drag.z),true)
+  const dx=at.x+drag.x,dz=at.z+drag.z
+  const dest=edgeMode()?snapEdge(dx,dz):{x:Math.round(dx),z:Math.round(dz)}
+  api.place(dest.x,dest.z,true)
   return
  }
  if(fingers.size>1){
@@ -224,22 +245,26 @@ export function view(canvas,api){
  peakLighting(s,t)
  const moving=api.moving()
  update(t,s,api.tool()>=0||!!moving,cam,renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
- const tool=api.tool(),c=moving||(tool>=0?hover:api.selected())
+ const tool=api.tool(),candidate=moving||(tool>=0?hover:api.selected())
+ const c=tool===8&&candidate?snapEdge(candidate.x,candidate.z):candidate
  for(const g of Object.values(ghosts))g.visible=false
- cursor.visible=!!c&&!!districts[key(c.x,c.z)]
  const barrier=api.selected()?.t===8?api.selected():null
- range.visible=cursor.visible&&(tool===8||!!barrier)
+ edgeCursor.visible=!!c&&(tool===8||!!barrier)
+ cursor.visible=!!c&&!edgeCursor.visible&&!!districts[key(c.x,c.z)]
+ range.visible=edgeCursor.visible
  if(range.visible){
   range.position.set(c.x,.06,c.z)
   range.scale.setScalar(specs(8,barrier?level(barrier):1).radius)
   range.material.color.set(barrier&&barrier.until<=s.time?'#ffa267':'#a3ffd4')
  }
- if(cursor.visible){
- cursor.position.set(c.x,0,c.z)
+ if(cursor.visible||edgeCursor.visible){
+ const current=edgeCursor.visible?edgeCursor:cursor
+ current.position.set(c.x,0,c.z)
+ if(edgeCursor.visible)current.rotation.y=edgeRotation(c.x)*Math.PI/2
  const bad=tool>=0&&invalid(s,c.x,c.z,tool)
  ink.color.set(bad?'#ff563c':moving?'#72edff':'#e1ff4f')
  if(!bad&&ghosts[tool]){
- const g=ghosts[tool];g.visible=true;g.position.copy(cursor.position)
+ const g=ghosts[tool];g.visible=true;g.position.copy(current.position);g.rotation.y=current.rotation.y
  }
  }
  for(const [k,cloud] of clouds){
@@ -274,8 +299,13 @@ export function view(canvas,api){
  function preview(tile,level){
   const scene=new T.Scene(),target=new T.WebGLRenderTarget(320,256,{samples:4,colorSpace:T.SRGBColorSpace})
   const camera=new T.OrthographicCamera(-1.06,1.06,.848,-.848,.1,40)
-  camera.position.set(4,4.5,6)
-  camera.lookAt(0,tile.t===2?.29:.475,0)
+  if(tile.t===8){
+   camera.position.set(3,1.9,6);camera.lookAt(0,.24,0)
+   camera.zoom=1.82;camera.updateProjectionMatrix()
+  }else{
+   camera.position.set(4,4.5,6)
+   camera.lookAt(0,tile.t===2?.29:.475,0)
+  }
   const light=new T.DirectionalLight(0xfff2df,2.9)
   light.position.set(-3,6,4)
   const item=model(tile.t,false,tile.quiet,level)

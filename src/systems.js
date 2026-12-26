@@ -29,7 +29,7 @@ const levels=[0,1,2].map(plus=>{
   null,
   {capacity:120+80*plus,flow:6+3*plus},
   {level:plus+1},
-  {radius:2+plus,cut:40+15*plus,approval:3+plus,service:35+10*plus},
+  {radius:2+plus,cut:40+15*plus,approval:(3+plus)/4,service:(35+10*plus)/4},
   {guards:plus+1}
  ]
 })

@@ -1,4 +1,5 @@
 import {construction} from './construction.js'
+import {restoreBarriers} from './barriers.js'
 import {community} from './neighbors.js'
 import {homeAt,district} from './district.js'
 import {operations} from './operations.js'
@@ -54,6 +55,8 @@ function pick(x,z){
  if(site.open())return site.clear()
  if(site.moving())return site.place(x,z)
  const tool=site.tool()
+ if(tool===8)return site.installEdge(x,z)
+ if(tool<0&&s.tiles[key(x,z)]?.t===8)return site.select(s.tiles[key(x,z)])
  const lot=districts[key(x,z)],lake=lakeAt(x,z)
  if(lake>=0)return land.map(lake)
  if(lot&&!cleared(s,lot))return land.parcel(districts[lot.root])
@@ -80,7 +83,7 @@ try{
  window.bootError()
  throw error
 }
-const town=community({get:()=>s,panel,close,world,events,choose,say})
+const town=community({get:()=>s,panel,close,world,events,choose,select:site.select,say})
 const land=expansion({get:()=>s,panel,close,world,town,events,say})
 click('territory',()=>land.map())
 const ops=operations({get:()=>s,panel,close,world,choose,say,town,neural,settings:menu,council:land.council})
@@ -141,13 +144,13 @@ function events(){
 }
 function progress(){
  const items=eras.map(([n,p,d],i)=>'<div class="step '+(s.era===i?'current':'')+'"><span>'+(i+1)+' · '+n+'</span><span>'+(s.era===i?'Era atual':s.era>i?'Concluída':cash(p)+' · '+d+' DC · '+i+' atributo'+(i===1?'':'s'))+'</span></div>').join('')
- modal('progress','Progresso','Corrida pela AGI',items+'<p>Cada nível aumenta os limites da loja. O nível 2 libera solar, bateria e barreira acústica. O nível 3 libera marketing e guarita. Pesquise atributos na teia de IA para avançar. A partir de Império, você também pode fugir para Marte.</p>',[['Modelo de IA',neural,'primary'],['Voltar ao vale',close],['Fugir para Marte · $8 mi',()=>{mars(s);events()},'',s.era<3||s.cash<8000]])
+ modal('progress','Progresso','Corrida pela AGI',items+'<p>Cada nível aumenta os limites da loja. O alambrado tem quatro trechos por datacenter permitido. O nível 2 libera solar e bateria. O nível 3 libera marketing e guarita. Pesquise atributos na teia de IA para avançar. A partir de Império, você também pode fugir para Marte.</p>',[['Modelo de IA',neural,'primary'],['Voltar ao vale',close],['Fugir para Marte · $8 mi',()=>{mars(s);events()},'',s.era<3||s.cash<8000]])
 }
 const saveKey='hyperescala.vale.v5'
 function readSave(){
  try{
   const slot=JSON.parse(localStorage.getItem(saveKey))
-  if(slot?.version===1&&slot.game?.land&&Array.isArray(slot.game.nodes)&&slot.game.era<eras.length-1)return restoreLand(slot.game)
+  if(slot?.version===1&&slot.game?.land&&Array.isArray(slot.game.nodes)&&slot.game.era<eras.length-1)return restoreBarriers(restoreLand(slot.game))
  }catch{}
  return null
 }
@@ -208,7 +211,7 @@ click('r5',()=>{
  const r=rates(s)
  const teams=patrols(s)
  const list=teams.map(({p,guards,dispersing,remaining,blocked})=>`<div class="step"><span>${p.large?'Grande':'Pequena'} · ${guards} guarda${guards===1?'':'s'}</span><b>${dispersing?'Dispersão':blocked?'No gradil · chegada':'Chegada'} em ${Math.ceil(remaining)} s</b></div>`).join('')
- const team=`<div class="step"><span>Aprovação das barreiras</span><b>+${barrierBonus(s)} pts</b></div><div class="step"><span>Guardas no vale</span><b>${guardCount(s)}</b></div>${list}
+ const team=`<div class="step"><span>Aprovação das barreiras</span><b>+${num(barrierBonus(s))} pts</b></div><div class="step"><span>Guardas no vale</span><b>${guardCount(s)}</b></div>${list}
  <p>As guaritas chegam no nível 3. Abaixo de 20% de revolta, um guarda dispersa a marcha. A partir de 20%, são dois. Com 40% ou mais, a marcha é grande. Cada guarda dá mais 4 s para negociar, até seis por marcha.</p>`
  panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><p>Energia e água acrescentam '+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+' ponto/s à revolta. Quanto maior a pressão, mais cedo a próxima marcha se organiza.</p>',[['Campanhas de marketing',ops.marketing,'primary'],['Abrir gradil',land.fence],['Ver o noticiário',()=>ops.phone()]])
 })

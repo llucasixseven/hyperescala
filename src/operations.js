@@ -1,4 +1,4 @@
-import {buildings,rates,upgrade,setGrid,promote,clock,availability} from './game.js'
+import {buildings,rates,upgrade,setGrid,promote,clock,availability,enclose,enclosure} from './game.js'
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota} from './systems.js'
 import {noisy,district} from './district.js'
 import {contracts} from './contracts.js'
@@ -18,7 +18,7 @@ function attributes(t,lv){
  if(t===3)return [['Servidores cobertos',a.cover],['Energia',a.mw+' MW']]
  if(t===4)return [['Redução de revolta',num(a.relief/100)+'/s'],['Desconto em campanhas',a.discount+'%']]
  if(t===6)return [['Capacidade',a.capacity+' MJ'],['Carga e descarga',a.flow+' MW']]
- if(t===8)return [['Redução de ruído',a.cut+'%'],['Raio',a.radius+' lotes'],['Aprovação','+'+a.approval+' pts'],['Manutenção',cash(a.service)]]
+ if(t===8)return [['Redução de ruído',a.cut+'%'],['Raio',a.radius+' lotes'],['Aprovação','+'+num(a.approval)+' pts'],['Manutenção',cash(a.service)]]
  if(t===9)return [['Guardas na guarita',a.guards+' / 3'],['Atraso em marchas grandes','+'+4*a.guards+' s']]
  return [['Estudos permitidos','Até nível '+lv]]
 }
@@ -50,6 +50,15 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    say(name+' · Nível '+a.level,1800)
   },expired?'':'primary',s.cash<cost])
   if(special)buttons.push([special[0],()=>special[1]()])
+  if(t===0){
+   const {edges,cost,allowed,remaining}=enclosure(s,k)
+   const n=edges.length
+   const label=!n?'Alambrado completo':n>remaining?'Limite de barreiras':'Cercar · '+n+(n===1?' trecho':' trechos')+' · '+cash(cost)
+   buttons.push([label,()=>{
+    if(!enclose(s,k))return
+    world.sync(s);close();say('Alambrado completo · '+cash(cost))
+   },'',!allowed])
+  }
   if(noisy(t))buttons.push(['Isolamento acústico',()=>town.acoustic(k)])
   buttons.push(['Ver no mapa',()=>{close();world.focus(a.x,a.z)}])
   panel('building',(max?'Nível máximo':'Melhoria')+' · Caixa '+cash(s.cash),name,body,buttons)

@@ -1,6 +1,6 @@
 import {drawProperty} from './architecture.js'
 import * as T from 'three'
-import {batch,release} from './models.js'
+import {batch,release,chainLink} from './models.js'
 import {pine,rock} from './shapes.js'
 import {properties,districts,cleared,sources,tiers} from './land.js'
 import {sceneryVisibility} from './visibility.js'
@@ -183,18 +183,10 @@ export function townscape(scene,p){
  function rails(s){
   const f=s.land.fence,q=batch()
   if(fence)release(fence)
-  for(const {vertical,x,z,hp} of Object.values(f.parts)){
-   const beam=(offset,y,w,h,d,c)=>q.b(x+(vertical?0:offset),y,z+(vertical?offset:0),vertical?d:w,h,vertical?w:d,c)
-   const damaged=hp<tiers[f.level-1].hp*.5
-   const c=damaged?'#b75e39':['#566478','#284461','#186052','#493c62','#5d5948'][f.level-1]
-   const h=hp?.209+f.level*.057:.077
-   for(const j of [-1,1])beam(j*.476,h/2,.054,h,.054,c)
-   if(!hp)continue
-   for(const y of [.061,h])beam(0,y,1,.036,.045,c)
-   for(let j=-4;j<=4;j++)beam(j*.101,h/2,.022,h,.024,c)
-   if(f.level>=2)beam(0,h*.47,.987,.05,.071,c)
-   if(f.level>=4)beam(0,h*.24,.987,h*.45,.092,'#959e9d')
-   beam(0,h+.019,.991,.015,.046,damaged?'!#fa653a':'#dce4c2')
+  for(const [k,part] of Object.entries(f.parts)){
+   // A sound barrier and the perimeter can share the same physical span.
+   if(s.tiles[k]?.t===8)continue
+   chainLink(q,f.level,{...part,security:true,damaged:part.hp<tiers[f.level-1].hp*.5,broken:!part.hp})
   }
   fence=q.done();scene.add(fence)
  }

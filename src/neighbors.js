@@ -12,7 +12,7 @@ const metric=(a,b,c)=>'<div class="metrics">'+a+b+c+'</div>'
 const button=(id,txt,style='')=>'<button id="'+id+'" class="'+style+'">'+txt+'</button>'
 const link=(txt,sub,last)=>'<span><b>'+txt+'</b><small>'+sub+'</small></span><strong>'+last+' ›</strong>'
 const remaining=(a,m)=>Math.ceil((1-a.progress)*m.duration)
-export function community({get,panel,close,world,events,choose,say}){
+export function community({get,panel,close,world,events,choose,select,say}){
  const on=(id,fn)=>$(id).onclick=fn
  function open(title,body,kicker='Vale do Ipê'){
  panel('neighbors',kicker,title,body)
@@ -26,6 +26,7 @@ export function community({get,panel,close,world,events,choose,say}){
  let html=''
  const sources=Object.entries(s.tiles).filter(([,t])=>noisy(t.t))
  const barriers=Object.entries(s.tiles).filter(([,t])=>t.t===8)
+ const repair=barriers.reduce((total,[,t])=>total+(t.until<=s.time?specs(8,level(t)).service:0),0)
  if(tab===0){
  html='<p class="fine">Compre uma casa e aguarde a licença. Um datacenter ligado à fibra do bairro rende <b>25% a mais</b>. O prazo diminui com a satisfação.</p>'
  for(const h of homes){
@@ -33,7 +34,8 @@ export function community({get,panel,close,world,events,choose,say}){
  html+=button('lot'+h.id,link(h.name,h.address+' · '+people(h.people),progress),'property'+(a.sold?' acquired':''))
  }
  }else if(tab===1){
- html='<p class="fine">A barreira protege as máquinas no seu raio por 3 minutos. Os isoladores individuais reduzem o ruído em 78% de forma permanente. Menos ruído acelera as licenças.</p>'
+ html='<p class="fine">Instale as barreiras nas linhas da grade ou use Cercar na melhoria do datacenter. Cada trecho funciona por 3 minutos. O isolador individual reduz o ruído em 78% de forma permanente.</p>'
+ if(repair)html+=button('repairAll','Reparar todos os trechos · '+cash(repair),'primary')
  barriers.forEach(([,t],i)=>{
   const a=specs(8,level(t)),due=t.until<=s.time
   html+=button('barrier'+i,link('Barreira '+(i+1)+' · Nv. '+level(t),due?'Inativa · Manutenção vencida':'−'+a.cut+'% de ruído · Manutenção em '+Math.ceil(t.until-s.time)+' s',due?'Reparar '+cash(a.service):'Localizar'),'property'+(due?' due':''))
@@ -61,13 +63,20 @@ export function community({get,panel,close,world,events,choose,say}){
  }
  }
  open('Bairro',totals+tabs+'<div class="records">'+html+'</div>','Vale do Ipê · '+cash(s.cash))
+ if($('repairAll')){
+  $('repairAll').disabled=s.cash<repair
+  on('repairAll',()=>{for(const [k] of barriers)serviceBarrier(s,k);hub(1)})
+ }
  if($('relief'))on('relief',()=>hub(1))
  titles.forEach((_,i)=>on('tab'+i,()=>hub(i)))
  for(const h of homes)for(const id of ['lot','story'])if($(id+h.id))on(id+h.id,()=>house(h.id))
  sources.forEach(([k],i)=>{if($('source'+i))on('source'+i,()=>acoustic(k))})
  if(tab===1)barriers.forEach(([k,t],i)=>{
   $('barrier'+i).disabled=t.until<=s.time&&s.cash<specs(8,level(t)).service
-  on('barrier'+i,()=>{if(t.until>s.time)focus(t);else if(serviceBarrier(s,k))hub(1)})
+  on('barrier'+i,()=>{
+   if(t.until>s.time){focus(t);select(t)}
+   else if(serviceBarrier(s,k))hub(1)
+  })
  })
  }
  function acoustic(k){

@@ -42,6 +42,7 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
 .product img{height:65px;max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 4px #10182577);pointer-events:none}
 .product small{position:absolute;right:5px;top:5px;background:#121b27ec;padding:3px 6px;border-radius:8px;font-size:10px;z-index:1}
 .product span{color:var(--lime);font-size:11px;font-weight:800}
+#b8 span{font-size:10px;white-space:nowrap}
 .product em{font-size:9px;min-height:11px;letter-spacing:-.3px;font-style:normal;color:#cddae7;white-space:nowrap}
 .product.available:hover{box-shadow:inset 0 0 0 2px var(--lime);background:#35493e}
 .product.locked,.product.full,.product.poor{background:#1d2937;color:#abc0d2}

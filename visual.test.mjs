@@ -21,6 +21,15 @@ test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
  release(group)
  }
 })
+test('O alambrado ocupa só uma aresta e é pouco mais alto que uma pessoa do jogo',()=>{
+ for(const lv of [1,2,3]){
+  const mesh=model(8,false,false,lv)
+  const {min,max}=new T.Box3().setFromObject(mesh)
+  assert.ok(max.y>.42&&max.y<.53)
+  assert.ok(max.x-min.x>.99&&max.z-min.z<.06)
+  release(mesh)
+ }
+})
 test('A animação do vale mantém os valores da simulação, inclusive ao secar o rio',()=>{
  const s=fresh(),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,4,-4,.1,100)
  const animate=valley(scene)

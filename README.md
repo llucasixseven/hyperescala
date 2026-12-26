@@ -30,7 +30,7 @@ Toque no ícone verde no canto inferior esquerdo. A vitrine fica em uma única l
 | Ar frio | 1 | 2 | 3 | 4 | 6 |
 | Solar | — | 4 | 7 | 10 | 14 |
 | Bateria | — | 1 | 2 | 4 | 6 |
-| Barreira | — | 2 | 3 | 4 | 5 |
+| Barreira (trechos) | 8 | 16 | 24 | 36 | 56 |
 | Marketing e guarita, cada tipo | — | — | 1 | 2 | 3 |
 
 A tabela mostra os cinco primeiros níveis. Os limites continuam aumentando até a AGI, que encerra a partida. O nível de cada prédio é independente do nível do vale.
@@ -119,15 +119,19 @@ Toque em uma casa, comércio ou área de mata para consultar o terreno. Uma comp
 
 ## Barreiras acústicas e guaritas
 
-A **barreira acústica** é opcional, custa $130 mil e reduz o ruído das máquinas dentro do raio indicado no mapa. Se houver sobreposição, cada máquina usa a maior redução disponível. A aprovação de cada barreira ativa se soma à das demais.
+A **barreira acústica** é um alambrado opcional. Na loja, escolha **Barreira** e toque nas linhas da grade para instalar trechos de $32,5 mil. O modo de construção continua ativo até tocar em **×**, pressionar **Esc**, atingir o limite ou ficar sem saldo. Cada trecho ocupa uma aresta, mantendo livres os dois espaços vizinhos. Ao mover, o trecho gira para acompanhar a linha escolhida.
+
+Para fechar um datacenter de uma vez, toque nele, abra **Melhorar** ou **Detalhes** e use **Cercar**. Quatro lados custam $130 mil. Arestas compartilhadas são cobradas uma vez. O limite de cada nível é quatro vezes a quantidade permitida de datacenters. O gradil de **Terrenos** continua responsável pela defesa contra manifestações.
+
+As barreiras ativas reduzem o ruído das máquinas dentro do raio indicado no mapa. Se houver sobreposição, cada máquina usa a maior redução disponível. A aprovação de cada trecho ativo se soma à dos demais.
 
 | Nível da barreira | Raio | Redução | Aprovação | Manutenção |
 | --- | --- | --- | --- | --- |
-| 1 | 2 lotes | 40% | +3 | $35 mil |
-| 2 | 3 lotes | 55% | +4 | $45 mil |
-| 3 | 4 lotes | 70% | +5 | $55 mil |
+| 1 | 2 lotes | 40% | +0,75 | $8,75 mil |
+| 2 | 3 lotes | 55% | +1 | $11,25 mil |
+| 3 | 4 lotes | 70% | +1,25 | $13,75 mil |
 
-Após três minutos de simulação, a barreira perde os dois benefícios até ser reparada. Toque na construção e em **Reparar** ou entre em **Bairro → Isolamento**. Cada reparo restaura os efeitos por mais três minutos.
+Após três minutos de simulação, a barreira perde os dois benefícios até ser reparada. Toque em um trecho e em **Reparar** ou entre em **Bairro → Isolamento** para reparar todos os trechos vencidos. Cada reparo restaura os efeitos por mais três minutos. Ao carregar uma partida antiga, cada barreira quadrada vira um contorno com o nível e o prazo de manutenção anteriores.
 
 A **guarita** custa $320 mil e já traz um guarda. Melhorar a guarita acrescenta um guarda por nível, até três. Para ir além, construa outra guarita. As equipes atendem primeiro a marcha mais antiga. O painel **Revolta** mostra os guardas e o tempo até cada chegada ou dispersão.
 
@@ -242,7 +246,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os 71 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o gradil, o acesso aos três lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os 76 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos três lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |

@@ -227,20 +227,7 @@ function factory(p,t,lv){
  b(0,.24,.457,.193,.244,.023,dark)
  b(0,.4,.46,.19,.027,.012,lilac)
  for(const i of [-1,1]){cyl(i*.294,.316,.307,.093,.114,steel);cyl(i*.294,.381,.307,.079,.032,lilac)}
- }else if(t===8){
- // Ribbed sound screens and planted buffers.
- for(let i=0;i<=lv;i++){
-  const z=-.32+i*.54/lv,h=.37+.105*lv-i*.067
-  round(0,.1+h/2,z,.815,h,.068,'#155457')
-  for(let j=-6;j<=6;j++){
-   b(j*.06,.1+h/2,z+.041,.033,h-.085,.034,j%2?'#35a48c':'#79c9a0')
-  }
-  for(const x of [-.407,0,.407])round(x,.1+h/2,z,.05,h,.117,dark)
-  round(0,.096+h,z,.877,.037,.128,white)
-  b(0,.082+h,z+.065,.797,.022,.014,'!#91f9be')
- }
- round(0,.163,.351,.761,.135,.151,steel)
- for(let j=-3;j<=3;j++)round(.105*j,.248,.349,.122,j%2?.141:.196,.134,j%2?'#6ca737':'#88c956')
+
  }else if(t===9){
  // Gatehouse, striped boom, beacon and one uniformed attendant per level.
  const w=.37+.077*lv,x=-.397+w/2
@@ -324,7 +311,44 @@ function additions(p,t,lv){
   }
  }
 }
+// A post is just taller than a guard (~0.42 units). Both fence systems use
+// the same one-unit profile, with the wires clipped to the post centres.
+export function chainLink(p,level,{x=0,z=0,vertical=false,security=false,damaged=false,broken=false}={}){
+ const h=.458+.011*(level-1),a=vertical?Math.PI/2:0
+ const rail=(u,y,length,height,depth,color,tilt=0,g)=>p.b(x+(vertical?0:u),y,z-(vertical?u:0),length,height,depth,color,0,a,tilt,g)
+ const metal=damaged?'#bd6445':security?['#536675','#2d5561','#2b695e','#554d6b','#384555'][level-1]:['#85949b','#397e83','#475665'][level-1]
+ const trim=damaged?'#ff9d58':security?'#b6c5d0':['#dae3e4','#74e1d6','#f0bc46'][level-1]
+ const bottom=.062,top=h-.014,r=.481
+ rail(0,.026,1,.064,.051,security?'#777e81':'#a49d8b')
+ for(const u of [-r,r]){
+  const post=broken?.091:h
+  rail(u,post/2,.033,post,.033,metal,0,drum)
+  rail(u,post+.005,.037,.019,.037,trim,0,drum)
+  if(!broken)for(const y of [.087,h-.056])rail(u,y,.037,.015,.037,silver,0,drum)
+ }
+ if(broken)return
+ rail(0,h-.006,.971,.025,.023,metal)
+ rail(0,h+.004,.97,.006,.022,trim)
+ rail(0,bottom,.971,.015,.02,metal)
+ if(level>=2)rail(0,.105,.969,.023,.024,trim)
+ if(level>=3)rail(0,h-.074,.968,.019,.024,trim)
+ if(level>=4)rail(0,h*.5,.971,.027,.025,metal)
+ if(level>=5)rail(0,.111,.972,.122,.04,metal)
+ const pitch=.0962,slope=1.28,run=(top-bottom)/slope
+ for(const direction of [-1,1])for(let i=-4;i<10;i++){
+  const start=-r+i*pitch,lo=Math.max(start,-r),hi=Math.min(start+run,r)
+  if(hi-lo<.001)continue
+  const mid=(lo+hi)/2
+  rail(direction*mid,bottom+(mid-start)*slope,(hi-lo)*Math.hypot(1,slope),.007,.006,
+   damaged?'#ab725a':direction>0?'#c2ccca':'#75858b',direction*Math.atan(slope))
+ }
+}
 export function model(t,ghost=false,quiet=false,level=1){
+ if(t===8){
+  const p=batch()
+  chainLink(p,level)
+  return p.done(ghost)
+ }
  const p=batch();factory(p,t,level)
  if(level>1){
   additions(p,t,level)

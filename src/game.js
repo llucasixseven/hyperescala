@@ -1,6 +1,7 @@
 import {newDistrict,homeAt,advancePermits} from './district.js'
 import {key,inside,districts,cleared,newLand,finishLand,waterSupply,routeTo} from './land.js'
 import {cash} from './money.js'
+import {edgeRotation,usableEdge,sides} from './barriers.js'
 export {key,inside}
 import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,studyError,neurons,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols} from './systems.js'
 export {DAY,HOUR}
@@ -13,7 +14,7 @@ export const buildings=[
  ['Demolir',0,'Remove uma construção sem reembolso.'],
  ['Bateria',150,'Armazena 120 MJ e entrega até 6 MW. Toque em Energia para ajustar a rede.'],
  ['Laboratório',180,'Permite estudar novos atributos no painel Modelo de IA.'],
- ['Barreira',130,'Reduz o ruído em 40% num raio de 2 lotes. +3 de aprovação. Requer manutenção.'],
+ ['Barreira',32.5,'Um trecho de alambrado por aresta. Reduz o ruído em 40% num raio de 2 lotes.'],
  ['Guarita',320,'Acomoda um guarda por nível, até três. Dispersa marchas pequenas e atrasa as grandes.']
 ]
 export const eras=[
@@ -45,13 +46,15 @@ export const endings={
 const capacityByEra=[
  [2,4,6,9,14,18], [2,3,4,6,8,10], [0,4,7,10,14,16], [1,2,3,4,6,8],
  [0,0,1,2,3,4], null, [0,1,2,4,6,8], [1,2,3,4,5,6],
- [0,2,3,4,5,6], [0,0,1,2,3,4]
+ null, [0,0,1,2,3,4]
 ]
 export const catalog=[0,7,1,3,2,6,8,4,9]
 for(const t of catalog){
+ if(t===8)continue
  const row=capacityByEra[t]
  while(row.length<eras.length)row.push(row.at(-1)+([0,1,2].includes(t)?2:1))
 }
+capacityByEra[8]=capacityByEra[0].map(limit=>4*limit)
 export function availability(s,t){
  const limits=capacityByEra[t],limit=limits[s.era]
  const count=Object.values(s.tiles).filter(a=>a.t===t).length
@@ -142,6 +145,8 @@ function regulate(s){
 const check=s=>{if(s.planet<=0)s.end='colapso';else if(s.anger>=100)s.end='revolucao'}
 const clamp=v=>Math.min(100,Math.max(0,v))
 function parcelError(s,x,z,t){
+ if(t===8)return usableEdge(s,x,z)?'':'Use uma aresta de um terreno liberado.'
+ if(t===5&&s.tiles[key(x,z)]?.t===8)return ''
  const h=homeAt[key(x,z)]
  if(h){
  if(!s.lots[h.id].sold)return 'Negocie a casa em Bairro antes de construir.'
@@ -156,7 +161,7 @@ export function invalid(s,x,z,t){
  if(err)return err
  const b=s.tiles[key(x,z)]
  if(t===5)return b?'':'Toque em uma construção para demolir.'
- if(b)return 'Terreno ocupado.'
+ if(b)return t===8?'Já existe uma barreira nesta aresta.':'Terreno ocupado.'
  const {reason}=availability(s,t)
  if(reason)return reason
  if(s.cash<buildings[t][1])return 'Saldo insuficiente.'
@@ -175,7 +180,8 @@ export function relocate(s,from,x,z,rotation){
  if(!Number.isInteger(rotation)||rotation<0||rotation>3)return 'Rotação inválida.'
  const tile=s.tiles[from],to=key(x,z)
  delete s.tiles[from]
- Object.assign(tile,{x,z,rotation})
+ Object.assign(tile,{x,z,rotation:tile.t===8?edgeRotation(x):rotation})
+ if(tile.t===8)s.land.version++
  s.tiles[to]=tile
  for(const p of s.march)if(p.k===from)p.k=to
  return ''
@@ -186,14 +192,33 @@ export function build(s,x,z,t){
  const k=key(x,z)
  if(t===5){
  const old=s.tiles[k];delete s.tiles[k];s.march=s.march.filter(p=>p.k!==k)
+ if(old.t===8)s.land.version++
  if(!old.t&&s.era>=2&&!rates(s).dc)s.end='segredo'
  if(old.t===6)s.charge=Math.min(s.charge,rates(s).capacity)
  }else{
   s.cash-=buildings[t][1];s.tiles[k]={x,z,t,off:0,level:1}
-  if(t===8)s.tiles[k].until=s.time+SERVICE_TIME
+  if(t===8){
+   Object.assign(s.tiles[k],{until:s.time+SERVICE_TIME,rotation:edgeRotation(x)})
+   s.land.version++
+  }
  }
  regulate(s)
  return ''
+}
+export function enclosure(s,k){
+ const tile=s.tiles[k]
+ if(tile?.t!==0)return null
+ const edges=sides(tile.x,tile.z).filter(p=>!s.tiles[key(p.x,p.z)])
+ const {count,limit}=availability(s,8),cost=edges.length*buildings[8][1]
+ const allowed=edges.length>0&&!s.crisis&&!s.end&&count+edges.length<=limit&&s.cash>=cost&&
+  edges.every(p=>usableEdge(s,p.x,p.z))
+ return {edges,cost,allowed,remaining:limit-count}
+}
+export function enclose(s,k){
+ const plan=enclosure(s,k)
+ if(!plan?.allowed)return false
+ for(const p of plan.edges)build(s,p.x,p.z,8)
+ return true
 }
 export function upgrade(s,k){
  const tile=s.tiles[k]
