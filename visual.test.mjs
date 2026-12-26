@@ -9,6 +9,8 @@ import {fresh,tick} from './src/game.js'
 import {marchModel,positionMarch} from './src/crowd.js'
 import {mountainPark} from './src/park.js'
 import {falls as drop,uplandGround} from './src/uplands.js'
+import {stream,halfWidth,waterY} from './src/river.js'
+import {riverStatus,swimmingSpots} from './src/systems.js'
 import {park,parkIndex} from './src/land.js'
 test('As quatro formações param do lado de fora do painel, inclusive na aproximação diagonal',()=>{
  for(let formation=0;formation<4;formation++)for(const sign of [-1,1])for(const vertical of [true,false]){
@@ -63,6 +65,37 @@ test('O rio alcança o topo da queda e mantém o leito livre de árvores',()=>{
   if(Math.abs(waterfall.getZ(i)-drop.z)>.001)continue
   assert.ok(waterfall.getX(i)>=left&&waterfall.getX(i)<=right)
  }
+})
+test('A largura e as curvas do rio variam sem invadir o campus nem a fazenda',()=>{
+ let min=Infinity,max=0
+ for(let z=-23;z<=41;z+=.125){
+  const w=halfWidth(z)
+  assert.ok(w>0&&stream(z)+w< -7.5)
+  min=Math.min(w,min);max=Math.max(w,max)
+ }
+ assert.ok(max>min*2.5)
+ for(const {z} of swimmingSpots)assert.ok(halfWidth(z)>1.7)
+})
+test('Os banhistas acompanham a superfície, deixam o rio raso ou quente e voltam quando ele se recupera',()=>{
+ const s=fresh(),scene=new T.Scene(),cam=new T.OrthographicCamera(-9,9,6,-6,.1,100)
+ const update=valley(scene)
+ cam.position.set(0,14,12);cam.lookAt(-10,0,0);cam.updateMatrixWorld()
+ const spots=swimmingSpots.map((_,i)=>scene.getObjectByName('Banho '+i))
+ function check(time,level,n){
+  s.time=time;s.river=level
+  update(time,s,false,cam,false)
+  assert.equal(riverStatus(s).count,n)
+  assert.equal(spots.filter(o=>o.visible).length,n)
+  for(const o of spots)if(o.visible)assert.equal(o.children[0].position.y,waterY(level))
+ }
+ check(0,100,3)
+ const player=spots[0].children[0].children[0],start=player.position.clone()
+ check(.4,100,3)
+ assert.ok(player.position.distanceTo(start)>.001)
+ check(1,60,2);check(2,50,1);check(3,40,0)
+ check(100,100,0)
+ assert.ok(riverStatus(s).temp>=30)
+ check(340,100,2);check(580,0,0);check(581,100,3)
 })
 test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
  for(const t of [0,1,2,3,4,6,7,8,9])for(const lv of [1,2,3]){

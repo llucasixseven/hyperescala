@@ -57,7 +57,7 @@ Os três primeiros estudos funcionam com qualquer datacenter ativo. O quarto exi
 
 Toque em um prédio e escolha **Mover** para arrastá-lo ou tocar no destino. As setas no rodapé giram o prédio em passos de 90°. Confirme ou cancele. A mudança é gratuita e mantém o nível, o isolamento e os prazos de manutenção. O bônus de fibra depende do terreno.
 
-Escolha **Melhorar** para comparar a aparência e os atributos atuais com os do próximo nível. O botão verde informa o preço e confirma a compra. Melhorar para o nível 2 custa 80% do valor de construção. Passar para o nível 3 custa 160%. A demolição remove as melhorias daquele lote.
+Escolha **Melhorar** para comparar a aparência e os atributos atuais com os do próximo nível. O botão verde informa o preço e confirma a compra. O painel permanece aberto com o saldo atualizado e os novos atributos. É possível fazer outra melhoria na mesma janela. No nível máximo, use o × para sair. Melhorar para o nível 2 custa 80% do valor de construção. Passar para o nível 3 custa 160%. A demolição remove as melhorias daquele lote.
 
 | Construção | Nível 1 | Nível 2 | Nível 3 |
 | --- | --- | --- | --- |
@@ -83,7 +83,9 @@ Quando a reserva acaba, o overclock desliga se a geração for insuficiente. A b
 
 O smartphone no canto superior direito vibra na tela e mostra **!** quando chega uma notícia do clima ou uma marcha. A barra inferior do aparelho reúne **Notícias**, **Índices**, **Ajustes** e **Sair**. Os índices de energia, cálculo, planeta, rio e revolta aparecem em uma coluna. O caixa fica sempre visível no mapa. A aba **Notícias** abre **O Correio do Ipê**. Cada dia completo dura quatro minutos. A edição muda à meia-noite e traz nove posts sobre clima e previsão, manifestações, guardas, energia, água, ciência, campanhas, vizinhança e contratos. Acordos com a prefeitura e a demolição do museu também viram notícia. As matérias mudam conforme a situação do vale. O risco acompanha a revolta, a proximidade da próxima marcha e os protestos em curso. A tendência acompanha a variação da revolta.
 
-O clima segue um ciclo de oito dias. Ondas de calor aceleram o aquecimento em 50% e aumentam o consumo de água em 35%. A seca aumenta o consumo em 20% e retira mais 0,009 ponto do rio por segundo. A chuva devolve 0,018 ponto por segundo. Toque em **Rio** para ver o saldo.
+O clima segue um ciclo de oito dias. Ondas de calor aceleram o aquecimento em 50% e aumentam o consumo de água em 35%. A seca aumenta o consumo em 20% e retira mais 0,009 ponto do rio por segundo. A chuva devolve 0,018 ponto por segundo. Toque em **Rio** para ver o saldo, a temperatura da água e a presença de banhistas. Use **Ver o poço do campus** para ir à margem.
+
+Há três pontos de banho. Os moradores do píer saem quando o nível chega a 68% ou a água atinge 27,5 °C. Perto da fazenda, os limites são 56% e 29 °C. O poço do campus esvazia por último, a 45% ou 30 °C. A temperatura simulada aumenta com o calor, o overclock e a queda do nível. Os moradores voltam quando o rio se recupera.
 
 **Marketing** fica no celular, no indicador Revolta e no próprio escritório. Para lançar uma campanha, construa pelo menos um escritório. O melhor escritório define o desconto no lançamento. A empresa absorve o custo inicial, a receita cedida e a demanda adicional. A barra verde sob Revolta acompanha o tempo restante.
 
@@ -227,6 +229,7 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/land.js e src/expansion.js | Lotes, captação, gradil e mapa de expansão |
 | src/townscape.js e src/traffic.js | Cidade, máquinas, sinais de trânsito e ferrovia |
 | src/park.js | Lago, cachoeira e estação de captação do Parque da Serra |
+| src/river.js e src/bathers.js | Traçado do rio, margens e animação dos banhistas |
 | src/uplands.js | Rio acima da cachoeira, encosta e distribuição de árvores na serra |
 | src/crowd.js | Pessoas, formações e posicionamento das marchas diante do gradil |
 | src/money.js | Apresentação do caixa e das mensalidades |
@@ -253,7 +256,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os 84 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os 86 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |

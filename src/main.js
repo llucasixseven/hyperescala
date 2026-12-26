@@ -4,7 +4,8 @@ import {community} from './neighbors.js'
 import {homeAt,district} from './district.js'
 import {operations} from './operations.js'
 import {modelPanel} from './network.js'
-import {DAY,weather,approval,guardCount,patrols,barrierBonus} from './systems.js'
+import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots} from './systems.js'
+import {stream} from './river.js'
 import {readout,toggleBoost,tariffs,changes} from './overclock.js'
 import {contracts,contractHud,contractResult} from './contracts.js'
 import {clock,eras,endings,key,fresh,build,tick,mars,rates,negotiate,decide} from './game.js'
@@ -207,12 +208,17 @@ for(let i=0;i<6;i++){
 click('r1',ops.grid)
 click('r4',()=>{
  const r=rates(s),w=r.climate
- const water=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:3})
+ const water=n=>(n||0).toLocaleString('pt-BR',{maximumFractionDigits:4})
  const trend=(r.water+w.loss)/10
  const tap=waterSupply(s)
+ const {temp,count}=riverStatus(s,w)
+ const crowd=count===0?'Os banhistas foram embora.':count===1?'Só o poço do campus ainda tem banhistas.':count+' trechos com banhistas.'
+ const waterInfo=`<div class="step">Temperatura da água <b>${s.river>0?temp.toLocaleString('pt-BR')+' °C':'Rio seco'}</b></div>
+  <p class="fine">${crowd} Quando a água esquenta ou o rio fica raso, as famílias deixam as margens.</p>`
+ const visit=()=>{close();const {z}=swimmingSpots[0];world.focus(stream(z)-.35,z,1.96)}
  const detail=(w.loss>0?'A seca baixa o rio mesmo com as máquinas paradas. ':w.loss<0?'A chuva repõe água no rio. ':'')+
   (tap<0?'Sem reserva conectada.':(s.river<=50&&trend>0?'Captando de ':'Reserva · ')+sources[tap].name+' · '+Math.ceil(s.land.stock[tap])+'%.')
- panel('river','Hoje · '+w.name,'Água do vale','<p>'+info[4]+'</p><div class="step">Consumo <b>'+water(r.water/10)+' ponto/s</b></div><div class="step">Efeito do tempo <b>'+water(-w.loss/10)+' ponto/s</b></div><div class="step">Saldo da rede <b>'+water(-trend)+' ponto/s</b></div><p class="fine">'+detail+' Amanhã, '+weather(s.time,1).name.toLowerCase()+'.</p>',[['Fontes de água e terrenos',()=>land.map(),'primary'],['Ver previsão no celular',()=>ops.phone()],['Voltar ao vale',close]])
+ panel('river','Hoje · '+w.name,'Água do vale','<p>'+info[4]+'</p>'+waterInfo+'<div class="step">Consumo <b>'+water(r.water/10)+' ponto/s</b></div><div class="step">Efeito do tempo <b>'+water(-w.loss/10)+' ponto/s</b></div><div class="step">Saldo da rede <b>'+water(-trend)+' ponto/s</b></div><p class="fine">'+detail+' Amanhã, '+weather(s.time,1).name.toLowerCase()+'.</p>',[['Fontes de água e terrenos',()=>land.map(),'primary'],['Ver o poço do campus',visit],['Ver previsão no celular',()=>ops.phone()],['Voltar ao vale',close]])
 })
 click('r5',()=>{
  const r=rates(s)

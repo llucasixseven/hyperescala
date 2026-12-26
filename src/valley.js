@@ -2,7 +2,9 @@ import {propertyModel,farm} from './architecture.js'
 import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ,park} from './land.js'
 import {homes} from './district.js'
 import {sceneryVisibility,distantLots} from './visibility.js'
-import {terrain,stream,height} from './terrain.js'
+import {terrain,height} from './terrain.js'
+import {stream,halfWidth,byRiver,waterY} from './river.js'
+import {atPicnic,riverside} from './bathers.js'
 import {grove,uplandGround} from './uplands.js'
 import {shrub,pine,rock,silo,dome,pipe} from './shapes.js'
 import {batch} from './models.js'
@@ -15,6 +17,7 @@ export function valley(scene){
  const p=batch(),{b,cyl}=p,road='#58606a',steel='#425367',edge='#c3c5b1',paint='#fbf2c8',dark='#344356',stones=['#889590','#a0a99d','#748584']
  const river=stream,trees=batch()
  const {riverMesh,glints,guideMesh,turf}=terrain(scene,p,rand)
+ const swim=riverside(scene,p,rand)
  const models=new Map(),city=townscape(scene,p,models)
  // Historic square at the end of town, and farm plots on the far bank.
  p.at(62.66,0,0)
@@ -85,11 +88,11 @@ export function valley(scene){
  for(let i=start+.23;i<end;i+=.49)line(i,.034,pos,.235,.008,.024,paint)
  for(let i of [-1,1])line(midpoint,.034,pos+i*.263,end-start,.008,.013,paint)
  if(vertical||start>river(pos))return
- let mid=river(pos)
+ const mid=river(pos),span=2*halfWidth(pos)+1.22,n=Math.ceil(span/.28)
  for(const j of [-1,1]){
- line(mid,-.071,pos+j*.363,2.823,.164,.084,dark)
- line(mid,.141,pos+j*.363,2.823,.034,.044,'#ffeece')
- for(let n=-5;n<=5;n++)line(mid+n*.274,.088,pos+j*.363,.042,.153,.046,dark)
+ line(mid,-.071,pos+j*.363,span,.164,.084,dark)
+ line(mid,.141,pos+j*.363,span,.034,.044,'#ffeece')
+ for(let k=0;k<=n;k++)line(mid+span*(k/n-.5),.088,pos+j*.363,.042,.153,.046,dark)
  }
  }
  for(const z of roads)street(z)
@@ -144,7 +147,7 @@ export function valley(scene){
   if(q< -38)continue
   if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
   if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue
-  if(Math.abs(a-river(q))<1.21||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&a<roadEnd(z)&&Math.abs(q-z)<.74)||q>=roads[0]&&avenues.some(x=>q<avenueEnd(x)&&Math.abs(a-x)<.72))continue
+  if(byRiver(a,q)||atPicnic(a,q)||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&a<roadEnd(z)&&Math.abs(q-z)<.74)||q>=roads[0]&&avenues.some(x=>q<avenueEnd(x)&&Math.abs(a-x)<.72))continue
   const thick=.64+.29*Math.sin(a*.59+q*.173)+.264*Math.cos(q*.811-a*.42)
   if(rand()>thick)continue
   const cell=Math.floor(a)+'/'+Math.floor(q)
@@ -157,7 +160,7 @@ export function valley(scene){
  }
  // Plant on the actual upper meadow. Keep the riverbed and the bluff clear.
  function uplandTree(x,z,cluster){
-  if(Math.abs(x-river(z))<1.55||z> -38)return
+  if(byRiver(x,z)||z> -38)return
   const localX=x-park.x,localZ=z-park.z
   if(localZ> -5.58&&Math.abs(localX)<15)return
   const top=uplandGround(localX,localZ)
@@ -178,10 +181,13 @@ export function valley(scene){
    uplandTree(x+r*Math.cos(a),z+.72*r*Math.sin(a),true)
   }
  }
- for(let z=-3.32;z<6.41;z+=.317){
- const x=river(z)+.93
- if(x<-7.99&&rand()<.62)tree(x+rand()*.36,0,z,.69+rand()*.39)
- else if(x<-7.89)bush(x+.083,0,z,.29)
+ for(const z0 of [-2.18,.29,3.32,5.36]){
+  for(let i=0;i<6;i++){
+   const z=z0+rand()*1.57-.79,x=river(z)+halfWidth(z)+.14+rand()*.32
+   if(x> -7.82)continue
+   if(!i||i===3&&Math.abs(z-z0)>.48)tree(x,0,z,.61+rand()*.62)
+   else bush(x,0,z,.13+rand()*.29)
+  }
  }
  for(let j=0;j<80;j++){
  const x=rand()*20-7
@@ -245,9 +251,10 @@ export function valley(scene){
  city(s,camera,shadows,time)
  lots(camera)
  commute(time,camera)
- riverMesh.position.y=glints.position.y=-(100-s.river)*.00458
+ riverMesh.position.y=glints.position.y=waterY(s.river)-waterY(100)
  glints.position.z=Math.sin(time*1.37)*.074
  riverMesh.visible=glints.visible=s.river>0
+ swim(s,time,riverMesh)
  forest.scale.y=.78+s.planet*.0022
  }
  animate.parcels=parcels

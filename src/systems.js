@@ -17,6 +17,18 @@ export function weather(time,ahead=0){
  const [name,temp,title,story,heat,water,loss]=seasons[(day-1)%seasons.length]
  return {day,name,temp,title,story,heat,water,loss,next:day*DAY-14*HOUR}
 }
+// The shallow banks empty first. The main pool beside the campus is the
+// deepest and the last one to close during a drought or a heat wave.
+export const swimmingSpots=[
+ {z:1.55,minLevel:45,limit:30},
+ {z:-15.2,minLevel:56,limit:29},
+ {z:26.4,minLevel:68,limit:27.5}
+]
+export function riverStatus(s,climate=weather(s.time)){
+ const temp=Math.round((10+climate.temp*.5+(100-s.river)*.105+(s.boost?1.3:0))*10)/10
+ const open=swimmingSpots.map(spot=>s.river>spot.minLevel&&temp<spot.limit)
+ return {temp,open,count:open.filter(Boolean).length}
+}
 export const level=t=>t.level||1
 export const upgradeCost=(tile,base)=>Math.ceil(base*level(tile)*.8)
 const levels=[0,1,2].map(plus=>{

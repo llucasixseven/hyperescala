@@ -1,5 +1,5 @@
 import {buildings,rates,upgrade,setGrid,promote,clock,availability,enclose,enclosure} from './game.js'
-import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota} from './systems.js'
+import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota,riverStatus} from './systems.js'
 import {noisy,district} from './district.js'
 import {contracts} from './contracts.js'
 import {favored,museum,parkIndex} from './land.js'
@@ -46,8 +46,8 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   },'primary',s.cash<specs(t,lv).service])
   if(!max)buttons.push(['Melhorar · '+cash(cost),()=>{
    if(!upgrade(s,k))return
-   world.sync(s);close()
-   say(name+' · Nível '+a.level,1800)
+   world.sync(s)
+   inspect(k)
   },expired?'':'primary',s.cash<cost])
   if(special)buttons.push([special[0],()=>special[1]()])
   if(t===0){
@@ -161,9 +161,10 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    (power>0?'O sol anda pagando a conta. O bairro gosta dos painéis, mesmo que cada um entregue menos energia.':
     power<0?'A térmica é barata e dá conta do recado. A fumaça é que não respeita o muro. Os painéis solares custam mais, mas ganham a vizinhança.':'Sem fumaça nova na pauta de hoje. Fique de olho na demanda do fim da tarde.')+
    (s.era===0?' A solar chega no nível 2.':''),['newsGrid','Ajustar a rede'])
+  const bathing=riverStatus(s,w)
   const river=post('RI','Rádio Ribeirinha','Rio em '+Math.ceil(s.river)+'%',
-   s.river<=0?'O último peixe foi embora':r.water+w.loss<0?'O cais voltou a molhar os pés':'Quem bebeu a água da bica?',
-   (s.river<=0?'O leito virou uma estrada de poeira. O povo está perdendo a paciência. ':w.name==='Seca'?'O sol está bebendo do rio até de madrugada. ':w.name==='Onda de calor'?'As máquinas estão pedindo água extra, diz o barqueiro. ':'')+
+   s.river<=0?'O último peixe foi embora':!bathing.count?'As boias penduraram as chuteiras':bathing.count<3?'Todo mundo no poço do campus!':'A bola caiu no rio. De novo.',
+   (s.river<=0?'O leito virou uma estrada de poeira. O povo está perdendo a paciência. ':!bathing.count?(bathing.temp>=30?'O rio virou uma sopa. A turma levou as boias para casa. ':'O rio mal cobre o chinelo. Até o pessoal da boia foi embora. '):bathing.count<3?'A turma está espremida nos trechos mais fundos e frescos. ':'O jogo de bola na água só parou pra buscar o picolé. ')+
    'Torre de ar frio poupa água. E quando o overclock liga, os servidores bebem por dois. Quem mora na margem percebe.',
    ['newsRiver','Conferir o rio'])
   const science=post('LI','Laboratório Ipê','Modelo '+(1+s.nodes.length)+'.0',
