@@ -1,4 +1,5 @@
 import {farmland} from './land.js'
+import {batch} from './models.js'
 import {rock,pine,dome,ring} from './shapes.js'
 const stone='#d6c9ac',ivory='#fff3da',ink='#304559',wood='#a56b40',leaf='#599444'
 function generator(x,z){
@@ -291,6 +292,19 @@ export function drawProperty(q,a){
  if(a.kind==='trees')forest(p,a,rand)
  else if(['home','house','shop'].includes(a.kind))house(p,rand,a.kind==='shop',a.name)
  else landmark(p,a.kind,rand)
+}
+// Local coordinates let us scale a whole deed around its own centre.
+export function propertyModel(a,preview=false){
+ const q=batch()
+ if(preview){
+  q.b(0,-.109,0,a.w,.18,a.d,'#936546')
+  q.b(0,-.026,0,a.w,.05,a.d,'#88b955')
+ }
+ q.at(-a.cx,0,-a.cz)
+ drawProperty(q,a)
+ const item=q.done()
+ if(!preview)item.position.set(a.cx,0,a.cz)
+ return item
 }
 export function farm(q){
  const {b,cyl}=q,rand=generator(27,63)

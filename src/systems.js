@@ -1,4 +1,4 @@
-import {intercept} from './land.js'
+import {intercept,park,parkIndex} from './land.js'
 import {cash} from './money.js'
 // All durations use simulation seconds. The first day begins at 14:00.
 export const HOUR=10,DAY=24*HOUR
@@ -29,7 +29,7 @@ const levels=[0,1,2].map(plus=>{
   null,
   {capacity:120+80*plus,flow:6+3*plus},
   {level:plus+1},
-  {radius:2+plus,cut:40+15*plus,approval:(3+plus)/4,service:(35+10*plus)/4},
+  {radius:2+plus,cut:40+15*plus,approval:(3+plus)/4,service:(35+10*plus)/4,hp:18+12*plus},
   {guards:plus+1}
  ]
 })
@@ -93,9 +93,11 @@ export function serviceBarrier(s,k){
  if(s.cash<cost)return false
  s.cash-=cost
  tile.until=s.time+SERVICE_TIME
+ tile.hp=specs(8,level(tile)).hp
+ s.land.version++
  return true
 }
-export const approval=s=>Math.max(0,Math.min(100,Math.round(65+effects(s).approval+energyOpinion(s)+barrierBonus(s)-s.anger*.25-(s.tokens>=quota(s)?5:0))))
+export const approval=s=>Math.max(0,Math.min(100,Math.round(65+effects(s).approval+energyOpinion(s)+barrierBonus(s)-s.anger*.25-(s.tokens>=quota(s)?5:0)-(s.land.taps[parkIndex]?park.penalty:0))))
 export function guardCount(s){
  return Object.values(s.tiles).reduce((sum,t)=>sum+(t.t===9?specs(9,level(t)).guards:0),0)
 }
@@ -103,7 +105,7 @@ export function guardCount(s){
 export function patrols(s){
  if(!s.march.length)return []
  let free=guardCount(s)
- return s.march.map(p=>{
+ const teams=s.march.map(p=>{
   const guards=Math.min(free,p.required)
   free-=guards
   const dispersing=!p.large&&guards>=p.required
@@ -114,6 +116,12 @@ export function patrols(s){
   const remaining=dispersing?3-p.response:(1-p.progress)*duration+(hit?hit.edge.hp/damage:0)
   return {p,guards,dispersing,duration,remaining,hit,blocked,damage}
  })
+ for(const team of teams)if(team.blocked){
+  const force=teams.reduce((n,t)=>n+(t.blocked&&t.hit.edge===team.hit.edge?t.damage:0),0)
+  team.hold=team.hit.edge.hp/force
+  team.remaining=(1-team.p.progress)*team.duration+team.hold
+ }
+ return teams
 }
 export function studyPlan(s){
  const n=s.nodes.length

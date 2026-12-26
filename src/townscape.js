@@ -1,9 +1,10 @@
-import {drawProperty} from './architecture.js'
+import {drawProperty,propertyModel} from './architecture.js'
 import * as T from 'three'
 import {batch,release,chainLink} from './models.js'
 import {pine,rock} from './shapes.js'
-import {properties,districts,cleared,sources,tiers} from './land.js'
+import {properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
 import {sceneryVisibility} from './visibility.js'
+import {mountainPark} from './park.js'
 
 const clamp=n=>Math.max(0,Math.min(1,n))
 const asphalt='#343e48',steel='#667684'
@@ -127,6 +128,7 @@ function site(scene,p){
 }
 function waters(scene,p){
  return sources.map(({x,z},i)=>{
+  if(i===parkIndex)return mountainPark(scene)
   for(let j=0;j<3;j++)p.cyl(x,-.012+j*.026,z,3.88-j*.125,.071,['#749c46','#c3b778','#5b9180'][j])
   const lake=batch()
   lake.cyl(0,.087,0,3.481,.046,'#279fba')
@@ -148,8 +150,13 @@ function waters(scene,p){
   }
  })
 }
-export function townscape(scene,p){
+export function townscape(scene,p,models){
  const pools=waters(scene,p),works=new Map()
+ for(const a of properties){
+  if(a.civic||a.kind==='campus'||a.kind==='home')continue
+  const obj=propertyModel(a)
+  models.set(a.k,obj)
+ }
  let state,version=-1,blocks,front,fence,visibility,shape='',damage='',angle=-1
  function refresh(s){
   const jobs=properties.filter(a=>a.kind==='home'?s.lots[a.id].sold&&s.lots[a.id].progress<1:s.land.plots[a.k]&&!s.land.plots[a.k].done)
@@ -162,8 +169,9 @@ export function townscape(scene,p){
    for(const a of properties){
     const {x,z,k,kind}=a
     if(kind==='home'||kind==='campus'||kind==='farm')continue
+    const obj=models.get(k)
+    if(obj)obj.visible=!s.land.plots[k]
     if(s.land.plots[k]){
-
      for(const part of a.cells){
       const {x,z}=districts[part]
       q.round(x,.007,z,.988,.039,.988,cleared(s,a)?'#c5c18a':'#bc915d')
@@ -172,6 +180,10 @@ export function townscape(scene,p){
     }else{
      const pen=jobs.some(p=>Math.hypot(a.cx-p.cx,a.cz-p.cz)<1.94&&
       (a.cx-p.cx)*Math.sin(angle)+(a.cz-p.cz)*Math.cos(angle)>.35)?fade:q
+     if(obj){
+      if(pen===q)continue
+      obj.visible=false
+     }
      drawProperty(pen,a)
     }
    }
@@ -185,7 +197,7 @@ export function townscape(scene,p){
   if(fence)release(fence)
   for(const [k,part] of Object.entries(f.parts)){
    // A sound barrier and the perimeter can share the same physical span.
-   if(s.tiles[k]?.t===8)continue
+   if(s.tiles[k]?.t===8&&s.tiles[k].hp>0)continue
    chainLink(q,f.level,{...part,security:true,damaged:part.hp<tiers[f.level-1].hp*.5,broken:!part.hp})
   }
   fence=q.done();scene.add(fence)
@@ -211,11 +223,11 @@ export function townscape(scene,p){
    }
   }
  }
- return (s,camera,shadows)=>{
+ return (s,camera,shadows,time)=>{
   const forward=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,2)
   const a=Math.atan2(forward.x,forward.z)
   if(Math.abs(a-angle)>.01){angle=a;version=-1}
   sync(s);visibility(camera,shadows)
-  for(const update of pools)update(s)
+  for(const update of pools)update(s,camera,time)
  }
 }

@@ -104,16 +104,18 @@ O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 
 
 Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Toque nela para ver a fazenda inteira. Use **Terrenos → Voltar ao campus** para retornar à área inicial.
 
-O mapa tem 2.094 espaços em 66 propriedades. A fazenda e os espaços públicos ocupam 468 espaços protegidos. O gradil inicial tem 52 trechos e custa $260 mil.
+O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços públicos ocupam 711 espaços protegidos. O gradil inicial tem 52 trechos e custa $260 mil.
 
-Toque em uma casa, comércio ou área de mata para consultar o terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
+Passe o mouse sobre uma propriedade negociável para ver o contorno branco de todo o lote. Toque em uma casa, comércio ou área de mata para abrir a proposta com uma imagem do terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
 
 - Uma área de mata leva quatro segundos para limpar. A equipe de corte retira as árvores e a madeira.
 - Uma casa comum leva seis segundos para demolir. A compra inclui a mudança e acrescenta dois pontos de revolta. Demolir um comércio acrescenta cinco. A licença leva mais quatro segundos em lotes comuns, dez nas margens e vinte no museu.
 - Abra **Terrenos** e selecione a Lagoa Azul, o Lago das Garças ou a Represa do Cedro. O mapa destaca um caminho curto e o botão **Próximo lote** abre a compra ou negociação. Você também pode abrir um caminho próprio.
 - Compare os dois caminhos até a Lagoa Azul no início da partida. A rota direta atravessa o Museu da Lagoa e custa $13,131 mi em quatro lotes. A perda do acervo local acrescenta 22 pontos de revolta. O desvio preserva o museu e custa $6,695 mi por cinco lotes.
 - Toque na prefeitura ou abra **Terrenos → Prefeitura**. Um suborno de $250 mil aumenta a revolta em seis pontos. Por 180 segundos, as compras diretas custam 25% a menos, as multas caem 60% e o tempo de licença dessas compras é zerado. As famílias ainda negociam o valor e a prefeitura libera as licenças residenciais em seis segundos.
-- Ao liberar o terreno na margem, a captação é conectada. Cada lago contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
+- Nesses três lagos a rede se conecta assim que a obra na margem termina. Cada um contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
+- Em **Terrenos → Lago da Serra → Ver cachoeira**, conheça o parque ao norte. No início da partida o caminho sugerido exige a compra e a limpeza de sete lotes. Ao liberar a entrada, escolha **Avaliar captação** para decidir se quer instalar a bomba de $1,8 mi. É possível preservar o lago e voltar a decidir mais tarde.
+- A instalação é permanente e oferece 500 pontos de reserva. Ela acrescenta 25 pontos de revolta, desconta 12 pontos de aprovação além do efeito da revolta e antecipa o próximo protesto. Durante a retirada de água do parque, a revolta ganha mais 0,04 ponto por segundo.
 - Entre em **Terrenos → Gradil** para cercar as bordas dos lotes já limpos e comprados. O primeiro gradil custa $5 mil por trecho. A cada expansão, estenda a cerca nas novas bordas. Divisórias internas desaparecem. O reparo é cobrado pelo dano acumulado.
 - Cada marcha danifica o trecho que atingiu. Marchas pequenas causam um ou dois pontos de dano por segundo e grandes causam seis. O grupo segue em frente se o trecho ceder. Os níveis 1, 3, 6, 10 e 13 do vale liberam gradis com resistência de 22, 48, 84, 135 e 200 pontos por trecho.
 
@@ -121,7 +123,7 @@ Toque em uma casa, comércio ou área de mata para consultar o terreno. Uma comp
 
 A **barreira acústica** é um alambrado opcional. Na loja, escolha **Barreira** e toque nas linhas da grade para instalar trechos de $32,5 mil. O modo de construção continua ativo até tocar em **×**, pressionar **Esc**, atingir o limite ou ficar sem saldo. Cada trecho ocupa uma aresta, mantendo livres os dois espaços vizinhos. Ao mover, o trecho gira para acompanhar a linha escolhida.
 
-Para fechar um datacenter de uma vez, toque nele, abra **Melhorar** ou **Detalhes** e use **Cercar**. Quatro lados custam $130 mil. Arestas compartilhadas são cobradas uma vez. O limite de cada nível é quatro vezes a quantidade permitida de datacenters. O gradil de **Terrenos** continua responsável pela defesa contra manifestações.
+Para fechar um datacenter de uma vez, toque nele, abra **Melhorar** ou **Detalhes** e use **Cercar**. Quatro lados custam $130 mil. Arestas compartilhadas são cobradas uma vez. O limite de cada nível é quatro vezes a quantidade permitida de datacenters. O alambrado também segura marchas. Cada trecho resiste a 18, 30 ou 42 pontos de dano conforme o nível. O gradil de **Terrenos** recebe o impacto primeiro se os dois ocuparem a mesma aresta.
 
 As barreiras ativas reduzem o ruído das máquinas dentro do raio indicado no mapa. Se houver sobreposição, cada máquina usa a maior redução disponível. A aprovação de cada trecho ativo se soma à dos demais.
 
@@ -131,7 +133,9 @@ As barreiras ativas reduzem o ruído das máquinas dentro do raio indicado no ma
 | 2 | 3 lotes | 55% | +1 | $11,25 mil |
 | 3 | 4 lotes | 70% | +1,25 | $13,75 mil |
 
-Após três minutos de simulação, a barreira perde os dois benefícios até ser reparada. Toque em um trecho e em **Reparar** ou entre em **Bairro → Isolamento** para reparar todos os trechos vencidos. Cada reparo restaura os efeitos por mais três minutos. Ao carregar uma partida antiga, cada barreira quadrada vira um contorno com o nível e o prazo de manutenção anteriores.
+Após três minutos, a barreira perde os benefícios de ruído e aprovação. A tela segura as marchas até romper. Uma ruptura permite a manutenção imediata, que também recupera a resistência. Toque em um trecho e em **Reparar** ou entre em **Bairro → Isolamento** para reparar todos os trechos vencidos. Cada reparo restaura os efeitos por mais três minutos. Ao carregar uma partida antiga, cada barreira quadrada vira um contorno com o nível e o prazo de manutenção anteriores.
+
+As marchas podem vir de diferentes pontos do perímetro, com quatro formações, 3 a 6 pessoas nos grupos pequenos e 8 a 14 nos grandes. Ao tocar em uma cerca intacta, o grupo para. A faixa **Retida** mostra o tempo estimado até o rompimento. Se outro grupo pressionar o mesmo trecho, a resistência cai mais rápido.
 
 A **guarita** custa $320 mil e já traz um guarda. Melhorar a guarita acrescenta um guarda por nível, até três. Para ir além, construa outra guarita. As equipes atendem primeiro a marcha mais antiga. O painel **Revolta** mostra os guardas e o tempo até cada chegada ou dispersão.
 
@@ -222,6 +226,8 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/operations.js | Prédios, rede elétrica, marketing e jornal do celular |
 | src/land.js e src/expansion.js | Lotes, captação, gradil e mapa de expansão |
 | src/townscape.js e src/traffic.js | Cidade, máquinas, sinais de trânsito e ferrovia |
+| src/park.js | Lago, cachoeira e estação de captação do Parque da Serra |
+| src/crowd.js | Pessoas, formações e posicionamento das marchas diante do gradil |
 | src/money.js | Apresentação do caixa e das mensalidades |
 | src/main.js | Ações, HUD e simulação |
 | src/view.js | Câmera, seleção, renderização, qualidade e interação por toque |
@@ -246,7 +252,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os 76 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos três lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os 83 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |

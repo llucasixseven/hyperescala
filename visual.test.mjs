@@ -6,6 +6,35 @@ import {properties,buyLand,museum,cleared,railZ} from './src/land.js'
 import {drawProperty} from './src/architecture.js'
 import {valley} from './src/valley.js'
 import {fresh,tick} from './src/game.js'
+import {marchModel,positionMarch} from './src/crowd.js'
+import {mountainPark} from './src/park.js'
+import {park,parkIndex} from './src/land.js'
+test('As quatro formações param do lado de fora do painel, inclusive na aproximação diagonal',()=>{
+ for(let formation=0;formation<4;formation++)for(const sign of [-1,1])for(const vertical of [true,false]){
+  const origin=vertical?{x:sign*4,z:3}:{x:3,z:sign*4}
+  const p={origin,progress:.875,formation,count:14,seed:1893}
+  const edge=vertical?{x:sign*.5,z:0}:{x:0,z:sign*.5}
+  const model=marchModel(p)
+  positionMarch(model,{p,blocked:true,hit:{vertical,edge}},{x:0,z:0},1)
+  const box=new T.Box3().setFromObject(model)
+  const front=sign>0?box.min:box.max
+  assert.ok(sign*(vertical?front.x:front.z)>.5)
+  release(model)
+ }
+})
+test('A cachoeira continua em movimento e a margem recua conforme a reserva diminui',()=>{
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-14,14,12,-12,.1,100),s=fresh()
+ cam.position.set(park.x,20,park.z+20);cam.lookAt(park.x,0,park.z);cam.updateMatrixWorld()
+ const update=mountainPark(scene)
+ update(s,cam,0)
+ const falls=scene.getObjectByName('Cachoeira da Serra'),foam=falls.children[0]
+ const before=foam.instanceMatrix.array.slice()
+ assert.ok(falls.parent.visible)
+ s.land.taps[parkIndex]=true;s.land.stock[parkIndex]=50
+ update(s,cam,.37)
+ assert.notDeepEqual(foam.instanceMatrix.array,before)
+ assert.ok(falls.parent.children.some(o=>o.scale.x<1&&o.scale.x>0))
+})
 test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
  for(const t of [0,1,2,3,4,6,7,8,9])for(const lv of [1,2,3]){
  const group=model(t,false,false,lv)

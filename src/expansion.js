@@ -1,5 +1,6 @@
 import {cash} from './money.js'
-import {parcels,sources,cleared,adjacent,buyLand,route,fenceQuote,workFence,BRIBE,landQuote,favored,payCouncil,districts,properties,museum,hall,bounds} from './land.js'
+import {parcels,sources,cleared,adjacent,buyLand,route,fenceQuote,workFence,BRIBE,landQuote,
+ favored,payCouncil,districts,properties,museum,hall,bounds,park,parkIndex,connectPark,lakeAt} from './land.js'
 const $=id=>document.getElementById(id)
 export function expansion({get,world,panel,close,events,town,say}){
  let lake=2,preserve=false
@@ -57,8 +58,9 @@ export function expansion({get,world,panel,close,events,town,say}){
   const costs=`<div class="step">Terreno · ${p.w} × ${p.d} (${p.cells.length} espaços) <b>${cash(q.price)}</b></div>
    <div class="step">Multa ambiental <b>${cash(q.fine)}</b></div>
    <div class="step">Obra · ${p.duration} s <b>${q.wait?'Licença +'+q.wait+' s':'Liberação imediata'}</b></div>`
-  panel('parcel','Lote '+p.k+' · Caixa '+cash(s.cash),title,'<p>'+info+'</p>'+(!job?costs:'')+
-   (p.shore!=null?'<p class="fine">A liberação conecta a rede à fonte '+sources[p.shore].name+'.</p>':'')+
+  const photo=job?'':`<img class="lotPreview" src="${world.lotPreview(p)}" alt="Vista do lote · ${title}">`
+  panel('parcel','Lote '+p.k+' · Caixa '+cash(s.cash),title,photo+'<p>'+info+'</p>'+(!job?costs:'')+
+   (p.shore===parkIndex?'<p class="fine">Este terreno dá acesso ao lago. A instalação da bomba é opcional e provoca uma reação forte no bairro.</p>':p.shore!=null?'<p class="fine">A liberação conecta a rede à fonte '+sources[p.shore].name+'.</p>':'')+
    (!job&&ok&&s.cash<q.cost?'<p class="warn">Faltam '+cash(q.cost-s.cash)+'.</p>':''),buttons)
  }
  function fence(){
@@ -81,6 +83,22 @@ export function expansion({get,world,panel,close,events,town,say}){
    <p class="fine">Ao expandir, os trechos internos saem do mapa. Estenda o gradil pelas novas bordas. Melhorar renova todo o perímetro.</p>`
   panel('fence',status+' · '+cash(s.cash),'Gradil',text,[...buttons,['Voltar aos terrenos',map]])
  }
+ function intake(){
+  const s=get()
+  const message=`<p>A cachoeira abastece o lago onde as famílias nadam e pescam. A bomba reserva para o campus o equivalente a cinco lagos comuns.</p>
+   <div class="step">Revolta imediata <b>+${park.revolt} pontos</b></div>
+   <div class="step">Aprovação pela perda do parque <b>−${park.penalty} pontos</b></div>
+   <p class="warn">Uma marcha se organiza em até 8 s. Durante a captação, a revolta sobe mais 0,04 ponto por segundo. A instalação é permanente.</p>
+   ${s.anger+park.revolt>=100?'<p class="warn">Com a revolta atual, essa decisão encerra a partida.</p>':''}`
+  panel('intake','Parque da Serra · '+cash(s.cash),'Captar água do lago?',message,[
+   ['Instalar bomba · '+cash(park.price),()=>{
+    if(!connectPark(s))return
+    focus(park.x,park.z-1,world.parkZoom());events()
+    if(!s.end)say('Bomba instalada. Os moradores estão se mobilizando.',4500)
+   },'danger',s.cash<park.price],
+   ['Preservar o lago',()=>map(parkIndex),'primary']
+  ])
+ }
  function map(index){
   if(Number.isInteger(index))lake=index
   const s=get(),path=route(s,lake,preserve),next=path[0],goal=sources[lake]
@@ -89,10 +107,15 @@ export function expansion({get,world,panel,close,events,town,say}){
    const color=cleared(s,p)?'#bdf55f':s.land.plots[p.k]?'#ffc453':colors[p.kind]||'#bd8564'
    return `<rect x="${p.cx-p.w/2+.055}" y="${p.cz-p.d/2+.055}" width="${p.w-.11}" height="${p.d-.11}" fill="${color}"/>`
   }).join('')
-  const water=sources.map((a,i)=>`<circle cx="${a.x}" cy="${a.z}" r="1.44" fill="#4abcec" stroke="${i===lake?'white':'none'}" stroke-width=".18"/>`).join('')
+  const water=sources.map((a,i)=>`<ellipse cx="${a.x}" cy="${a.z}" rx="${a.rx||1.44}" ry="${a.rz||1.44}" fill="#4abcec" stroke="${i===lake?'white':'none'}" stroke-width=".45"/>`).join('')
   const trail=path.map(p=>`<circle cx="${p.cx}" cy="${p.cz}" r=".72" fill="#fff"/>`).join('')
   const lots=parcels.filter(p=>cleared(s,p)).length
-  const cards=sources.map((a,i)=>`<button id="lake${i}" class="${i===lake?'chosen':''}">${a.name}<small>${s.land.taps[i]?'Conectada · '+Math.ceil(s.land.stock[i])+'%':route(s,i,preserve).length+' terrenos até a margem'}</small></button>`).join('')
+  const atPark=lake===parkIndex,ready=atPark&&!next&&!s.land.taps[lake]
+  const cards=sources.map((a,i)=>{
+   const n=route(s,i,preserve).length
+   const desc=s.land.taps[i]?'Conectada · '+Math.ceil(s.land.stock[i])+'%':!n?'Acesso liberado':n===1?'1 terreno até a margem':n+' terrenos até a margem'
+   return `<button id="lake${i}" class="${i===lake?'chosen':''}">${a.name}${a===park?' · 5×':''}<small>${desc}</small></button>`
+  }).join('')
   const x=bounds.left-1,z=bounds.north-1,w=bounds.right-x+2,d=bounds.south-z+2
   const plot=`<svg id="townMap" viewBox="${x} ${z} ${w} ${d}" aria-label="Mapa de expansão, caminho em branco"><rect x="${x}" y="${z}" width="${w}" height="${d}" fill="#27394a"/>${tiles+water+trail}
    <g font-size="3.1" font-weight="800" text-anchor="middle" fill="#283523"><text x="3" y="-10">Fazenda</text><text x=".5" y="2.6">Campus</text></g></svg>`
@@ -100,7 +123,8 @@ export function expansion({get,world,panel,close,events,town,say}){
   const total=path.reduce((sum,p)=>sum+(s.land.plots[p.root]||p.kind==='home'?0:landQuote(s,p).cost),0)
   const content=`<div class="smallButtons landActions"><button id="openCouncil">Prefeitura${favored(s)?' · Acordo ativo':''}</button><button id="openFence">Gradil · ${s.land.fence.level?'Nível '+s.land.fence.level:'Instalar'}</button></div>
    <div class="landMap"><div>${plot}<small>Verde claro · área liberada<br>Branco · caminho sugerido</small></div><div>${cards}
-   <button id="nextLot" class="primary">${next?'Próximo lote ›':'Ver captação'}</button><button id="seeLake">Localizar lago</button></div></div>
+   <button id="nextLot" class="primary">${next?'Próximo lote ›':ready?'Avaliar captação':'Ver captação'}</button><button id="seeLake">${atPark?'Ver cachoeira':'Localizar lago'}</button></div></div>
+   ${atPark?`<p class="fine">Parque da Serra · A cachoeira alimenta uma reserva cinco vezes maior. ${s.land.taps[lake]?'Bomba instalada. A população perdeu parte da área de lazer.':'Bomba opcional de '+cash(park.price)+' · +'+park.revolt+' de revolta e −'+park.penalty+' de aprovação direta.'}</p>`:''}
    ${dilemma?`<p class="fine">${preserve?'Desvio pela mata':'Rota curta pelo Museu da Lagoa'} · ${cash(total)} em compras e multas.</p>
    <button id="detour">${preserve?'Comparar rota pelo museu':'Contornar o museu'}</button>`:''}
    <p class="fine">Toque no mapa para consultar um terreno. A rede usa as reservas conectadas quando o rio chega a 50%.</p>`
@@ -111,6 +135,8 @@ export function expansion({get,world,panel,close,events,town,say}){
   const svg=$('townMap')
   svg.onclick=e=>{
    const at=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+   const water=lakeAt(at.x,at.y)
+   if(water>=0)return map(water)
    const tile=districts[Math.round(at.x)+','+Math.round(at.y)]
    if(tile){
     if(cleared(s,tile))focus(tile.x,tile.z)
@@ -118,8 +144,9 @@ export function expansion({get,world,panel,close,events,town,say}){
    }
   }
   sources.forEach((p,i)=>$('lake'+i).onclick=()=>{lake=i;map()})
-  $('nextLot').onclick=()=>next?parcel(next):focus(goal.x,goal.z,.82)
-  $('seeLake').onclick=()=>focus(goal.x,goal.z,.82)
+  const locate=()=>focus(goal.x,goal.z-(atPark?1:0),atPark?world.parkZoom():.82)
+  $('nextLot').onclick=()=>next?parcel(next):ready?intake():locate()
+  $('seeLake').onclick=locate
  }
  return {map,parcel,fence,council}
 }

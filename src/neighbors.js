@@ -34,11 +34,11 @@ export function community({get,panel,close,world,events,choose,select,say}){
  html+=button('lot'+h.id,link(h.name,h.address+' · '+people(h.people),progress),'property'+(a.sold?' acquired':''))
  }
  }else if(tab===1){
- html='<p class="fine">Instale as barreiras nas linhas da grade ou use Cercar na melhoria do datacenter. Cada trecho funciona por 3 minutos. O isolador individual reduz o ruído em 78% de forma permanente.</p>'
+ html='<p class="fine">Use Cercar no datacenter ou coloque trechos na grade. A proteção acústica dura 3 minutos. A tela segura as marchas até romper. A manutenção restaura os dois efeitos.</p>'
  if(repair)html+=button('repairAll','Reparar todos os trechos · '+cash(repair),'primary')
  barriers.forEach(([,t],i)=>{
   const a=specs(8,level(t)),due=t.until<=s.time
-  html+=button('barrier'+i,link('Barreira '+(i+1)+' · Nv. '+level(t),due?'Inativa · Manutenção vencida':'−'+a.cut+'% de ruído · Manutenção em '+Math.ceil(t.until-s.time)+' s',due?'Reparar '+cash(a.service):'Localizar'),'property'+(due?' due':''))
+  html+=button('barrier'+i,link('Barreira '+(i+1)+' · Nv. '+level(t),!t.hp?'Trecho rompido':due?'Manutenção acústica vencida':'−'+a.cut+'% de ruído · Manutenção em '+Math.ceil(t.until-s.time)+' s',due?'Reparar '+cash(a.service):'Localizar'),'property'+(due?' due':''))
  })
  if(!sources.length)html+='<p>Sem máquinas barulhentas no vale.</p>'
  sources.forEach(([k,t],i)=>{
@@ -119,7 +119,8 @@ export function community({get,panel,close,world,events,choose,select,say}){
  on('locate',()=>focus(h));on('backHub',()=>hub(0));return
  }
  const asking=h.value+h.extra-(a.pressured?70:0)
- open(h.name,'<div class="minor">'+people(h.people)+' · Ruído local '+m.local[id]+'/100 · Valor de referência '+cash(h.value)+'<br>Terreno de '+size+'</div>'+
+ const photo=`<img class="lotPreview" src="${world.lotPreview(plot)}" alt="Casa de ${h.name}">`
+ open(h.name,photo+'<div class="minor">'+people(h.people)+' · Ruído local '+m.local[id]+'/100 · Valor de referência '+cash(h.value)+'<br>Terreno de '+size+'</div>'+
  '<blockquote>“'+(a.pressured?'Se o bairro vai mesmo acabar, é melhor vender agora. Mas para onde a gente vai?':h.quote)+'”</blockquote>'+
  '<label for="bid" class="bidbar">Sua oferta <b id="price"></b></label><input type="range" id="bid" min="'+(h.value-100)+'" max="'+(h.value+120)+'" step="10" value="'+(a.pressured?asking:h.value)+'">'+
  '<label class="move"><input type="checkbox" id="move">Custear a mudança no bairro (+'+cash(MOVING)+')</label>'+

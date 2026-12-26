@@ -1,4 +1,5 @@
 import {districts,cleared,key} from './land.js'
+import {level,specs} from './systems.js'
 
 // A segment is identified by its midpoint. Only its normal axis is half-integral.
 // This gives adjoining cells the same address for their shared boundary.
@@ -22,7 +23,9 @@ export function sides(x,z){
 }
 export function restoreBarriers(s){
  for(const [k,t] of Object.entries(s.tiles)){
-  if(t.t!==8||isEdge(t.x,t.z))continue
+  if(t.t!==8)continue
+  t.hp??=specs(8,level(t)).hp
+  if(isEdge(t.x,t.z))continue
   delete s.tiles[k]
   for(const {x,z} of sides(t.x,t.z)){
    const id=key(x,z),prior=s.tiles[id]

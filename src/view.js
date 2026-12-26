@@ -1,9 +1,11 @@
 import * as T from 'three'
-import {batch,model,release} from './models.js'
+import {model,release} from './models.js'
+import {marchModel,positionMarch} from './crowd.js'
 import {valley} from './valley.js'
 import {catalog,clock,invalid,key} from './game.js'
-import {specs,level} from './systems.js'
-import {districts,bounds,parcels} from './land.js'
+import {specs,level,patrols} from './systems.js'
+import {districts,bounds,parcels,forSale,deed} from './land.js'
+import {propertyModel} from './architecture.js'
 import {edgeRotation,snapEdge} from './barriers.js'
 export function view(canvas,api){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,230)
@@ -19,7 +21,7 @@ export function view(canvas,api){
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.008;sun.shadow.bias=-.00016
  scene.add(sun,sky,sun.target)
  const rim=new T.DirectionalLight(0xffeecc,.52);rim.position.set(1,3,-6);scene.add(rim)
- scene.fog=new T.Fog(0xd1e0e2,112,158)
+ scene.fog=new T.Fog(0xd1e0e2,183,236)
  renderer.shadowMap.autoUpdate=false
  scene.background=new T.Color('#b3d9ed')
  const update=valley(scene),start=new T.Vector3(-.72,0,-2.56),center=start.clone()
@@ -29,7 +31,7 @@ export function view(canvas,api){
  cam.left=-span/2;cam.right=span/2;cam.top=span*height/width/2;cam.bottom=-cam.top;cam.zoom=zoom
  const offset=(height>width?.11:.295)/zoom
  const aim=center.clone().add(new T.Vector3(Math.sin(angle)*offset,0,Math.cos(angle)*offset))
- cam.position.set(Math.sin(angle)*62,54.56,Math.cos(angle)*62).add(aim);cam.lookAt(aim)
+ cam.position.set(Math.sin(angle)*96,84.48,Math.cos(angle)*96).add(aim);cam.lookAt(aim)
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }
  function resize(){
@@ -56,6 +58,43 @@ export function view(canvas,api){
  const cursor=new T.Group(),ink=new T.MeshBasicMaterial({depthTest:false,toneMapped:false,transparent:true,opacity:.94}),line=new T.BoxGeometry()
  for(const j of [-1,1])for(const n of [-1,1]){const o=new T.Mesh(line,ink);o.position.set(j*.48,.048,0);o.scale.set(.041,.025,.995);o.renderOrder=8;if(n<0)o.rotation.y=Math.PI/2,o.position.set(0,.048,j*.48);cursor.add(o)}
  cursor.visible=false;scene.add(cursor)
+ const border=new T.Group(),white=new T.MeshBasicMaterial({color:0xffffff,depthTest:false,depthWrite:false,toneMapped:false,transparent:true})
+ for(let i=0;i<4;i++){
+  const part=new T.Mesh(line,white)
+  part.renderOrder=7;border.add(part)
+ }
+ border.visible=false;scene.add(border)
+ const scaling=new Set()
+ let mouse=null,over=null
+ function highlight(s,dt){
+  if(!api.canHover()){mouse=null;over=null}
+  if(mouse){
+   const p=cell(mouse.x,mouse.y,true)
+   over=districts[key(p.x,p.z)]
+   mouse=null
+  }
+  const lot=forSale(s,over)?deed(over):null
+  const selected=lot&&update.models.get(lot.k)
+  border.visible=!!selected?.visible
+  if(border.visible){
+   scaling.add(selected)
+   const stroke=clamp(2.6*span/(width*zoom),.014,.18)
+   border.position.set(lot.cx,.07,lot.cz)
+   border.children.forEach((part,i)=>{
+    const along=i<2,sign=i%2?1:-1
+    part.position.set(along?0:sign*lot.w/2,0,along?sign*lot.d/2:0)
+    part.scale.set(along?lot.w+stroke:stroke,.004,along?stroke:lot.d+stroke)
+   })
+  }
+  for(const item of scaling){
+   const goal=item===selected?1.014:1
+   const scale=T.MathUtils.damp(item.scale.x,goal,23,dt)
+   if(Math.abs(scale-goal)<.0001){
+    item.scale.setScalar(goal)
+    if(goal===1)scaling.delete(item)
+   }else item.scale.setScalar(scale)
+  }
+ }
  const edgeCursor=new T.Group()
  for(const y of [.075,.486]){
   const strip=new T.Mesh(line,ink)
@@ -70,13 +109,14 @@ export function view(canvas,api){
  function sync(s){
  update.sync(s)
  renderer.shadowMap.needsUpdate=true
- for(const [k,v] of tiles)if(v.t!==s.tiles[k]?.t||v.quiet!==s.tiles[k]?.quiet||v.level!==s.tiles[k]?.level){
+ for(const [k,v] of tiles)if(v.t!==s.tiles[k]?.t||v.quiet!==s.tiles[k]?.quiet||v.level!==s.tiles[k]?.level||v.broken!==(s.tiles[k]?.hp===0)){
  release(v.obj);tiles.delete(k)
  if(clouds.has(k)){for(const puff of clouds.get(k))scene.remove(puff);clouds.delete(k)}
  }
  for(const [k,tile] of Object.entries(s.tiles))if(!tiles.has(k)){
- const obj=model(tile.t,false,tile.quiet,tile.level);obj.position.set(tile.x,0,tile.z);obj.rotation.y=(tile.rotation||0)*Math.PI/2;scene.add(obj)
- tiles.set(k,{...tile,obj})
+ const broken=tile.hp===0,obj=model(tile.t,false,tile.quiet,tile.level,broken)
+ obj.position.set(tile.x,0,tile.z);obj.rotation.y=(tile.rotation||0)*Math.PI/2;scene.add(obj)
+ tiles.set(k,{...tile,obj,broken})
  if([1,3].includes(tile.t)){
  const arr=[]
  for(let i=0;i<10;i++){const m=new T.Mesh(puffGeo,puffMat);scene.add(m);arr.push(m)}
@@ -104,18 +144,24 @@ export function view(canvas,api){
  if(edgeMode())return snapEdge(a.x,a.z)
  if(hit){
  let dist=Infinity,which
- for(const v of [...tiles.values(),...update.parcels]){
+ for(const v of tiles.values()){
  if(!v.obj.visible)continue
  const d=v.t===8?hitsBarrier(v):ray.intersectObject(v.obj)[0]?.distance
  if(d<dist){dist=d;which=v}
  }
  // A tap on a roof or treetop projects behind its parcel on the ground plane.
+ for(const [k,obj] of update.models){
+  const lot=districts[k]
+  if(!obj.visible||Math.abs(a.x-lot.cx)>lot.w/2+3||Math.abs(a.z-lot.cz)>lot.d/2+3)continue
+  const d=ray.intersectObject(obj)[0]?.distance
+  if(d<dist){which=lot;dist=d}
+ }
  const box=new T.Box3(),point3=new T.Vector3()
  for(let x=Math.round(a.x)-2;x<=Math.round(a.x)+2;x++)for(let z=Math.round(a.z)-2;z<=Math.round(a.z)+2;z++){
   const lot=districts[key(x,z)]
-  if(!lot||lot.kind==='campus'||lot.kind==='home'||land?.plots[lot.root])continue
-  const r=lot.kind==='trees'?.29:.435
-  box.min.set(x-r,.04,z-r);box.max.set(x+r,lot.civic||lot.kind==='museum'?1.19:lot.kind==='trees'?.68:.61,z+r)
+  if(!lot?.civic)continue
+  const r=.435
+  box.min.set(x-r,.04,z-r);box.max.set(x+r,1.19,z+r)
   if(!ray.ray.intersectBox(box,point3))continue
   const d=ray.ray.origin.distanceTo(point3)
   if(d<dist){which=lot;dist=d}
@@ -132,8 +178,10 @@ export function view(canvas,api){
  // The map picks on pointerup. Suppress the follow-up tap on controls opened under that finger.
  canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
  let moved=false,prev=null,hover=null,drag=null
+ function clearHover(){hover=null;over=null;mouse=null}
  const dist=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
  canvas.onpointerdown=e=>{
+ clearHover()
  canvas.setPointerCapture(e.pointerId)
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
  drag=null
@@ -149,7 +197,11 @@ export function view(canvas,api){
  }
  canvas.onpointermove=e=>{
  const x=e.clientX,y=e.clientY,a=fingers.get(e.pointerId)
- if(!a){hover=cell(x,y,false);return}
+ if(!a){
+  if(api.tool()>=0)hover=cell(x,y,false)
+  else if(e.pointerType!=='touch'&&api.canHover())mouse={x,y}
+  return
+ }
  if(!moved&&Math.hypot(x-a.x,y-a.y)<6)return
  moved=true;hover=null;fingers.set(e.pointerId,{x,y})
  if(drag&&api.moving()){
@@ -174,12 +226,13 @@ export function view(canvas,api){
  }
  fingers.delete(e.pointerId);hover=null;drag=null
  }
- canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
- canvas.onpointerleave=()=>hover=null
- canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));hover=null}
- const overview=()=>Math.min(span/87,span*height/width/53)
+ canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true;clearHover()}
+ canvas.onpointerleave=clearHover
+ canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));clearHover()}
+ const overview=()=>Math.min(span/136,span*height/width/94)
+ const parkZoom=()=>Math.min(span/28,span*height/width/23)
  function magnify(f){goal=clamp(goal*f,overview(),3.5)}
- function reset(){goal=.81;center.copy(start);angle=.628;camera()}
+ function reset(){clearHover();goal=.81;center.copy(start);angle=.628;camera()}
  const crowd=new Map()
  const dayLight=new T.Color(0xffdfae),sunset=new T.Color(0xffad60),evening=new T.Color(0x91bcff)
  const dayFill=new T.Color(0xd1e9ff),nightFill=new T.Color(0x919de4)
@@ -234,6 +287,7 @@ export function view(canvas,api){
  if(count){fx.instanceMatrix.needsUpdate=true;fx.material.color.copy(tint)}
  }
  function frame(s,t,dt){
+ if(land!==s.land||revision!==s.land.version)sync(s)
  if(land!==s.land||revision!==s.land.version||Math.hypot(sun.target.position.x-center.x,sun.target.position.z-center.z)>3){
   land=s.land;revision=s.land.version
   sun.target.position.copy(center)
@@ -245,6 +299,7 @@ export function view(canvas,api){
  peakLighting(s,t)
  const moving=api.moving()
  update(t,s,api.tool()>=0||!!moving,cam,renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
+ highlight(s,dt)
  const tool=api.tool(),candidate=moving||(tool>=0?hover:api.selected())
  const c=tool===8&&candidate?snapEdge(candidate.x,candidate.z):candidate
  for(const g of Object.values(ghosts))g.visible=false
@@ -279,25 +334,19 @@ export function view(canvas,api){
  })
  }
  for(const [p,m] of crowd)if(!s.march.includes(p)){release(m);crowd.delete(p)}
- for(const p of s.march){
- if(!crowd.has(p)){
- const g=batch()
- for(let i=p.large?-3:-1;i<=(p.large?3:1);i++){
- g.cyl(i*.152,.106,0,.109,.179,i?'#f04924':'#ffdc19')
- g.round(i*.152,.24,0,.113,.101,.12,'#bc724b')
- g.cyl(i*.152,.294,0,.125,.043,darkCap)
- }
- g.b(0,.349,0,.03,.473,.023,'#8a552d');g.b(0,.548,0,.45,.208,.035,'#fff5c9')
- const m=g.done();m.traverse(n=>n.castShadow=false);crowd.set(p,m);scene.add(m)
- }
- const v=moving?.from===p.k?moving:s.tiles[p.k],u=p.progress,m=crowd.get(p)
- m.position.set(p.origin.x+(v.x-p.origin.x)*u,.043+.031*Math.abs(Math.sin(t*8)),p.origin.z+(v.z-p.origin.z)*u)
- p.screen=project(m.position.x,.842,m.position.z)
+ for(const team of patrols(s)){
+  const {p}=team
+  if(!crowd.has(p)){
+   const m=marchModel(p)
+   crowd.set(p,m);scene.add(m)
+  }
+  const m=crowd.get(p)
+  positionMarch(m,team,s.tiles[p.k],t)
+  p.screen=project(m.position.x,.88,m.position.z)
  }
  renderer.render(scene,cam)
  }
  function preview(tile,level){
-  const scene=new T.Scene(),target=new T.WebGLRenderTarget(320,256,{samples:4,colorSpace:T.SRGBColorSpace})
   const camera=new T.OrthographicCamera(-1.06,1.06,.848,-.848,.1,40)
   if(tile.t===8){
    camera.position.set(3,1.9,6);camera.lookAt(0,.24,0)
@@ -306,28 +355,53 @@ export function view(canvas,api){
    camera.position.set(4,4.5,6)
    camera.lookAt(0,tile.t===2?.29:.475,0)
   }
+  const item=model(tile.t,false,tile.quiet,level)
+  return renderPreview(item,camera,320,256)
+ }
+ let cachedLot,cachedImage
+ function lotPreview(p){
+  if(cachedLot===p)return cachedImage
+  const item=propertyModel(p,true)
+  const box=new T.Box3().setFromObject(item),height=box.max.y-box.min.y
+  const turn=p.kind==='trees'&&p.d>p.w?1:p.face
+  const azimuth=turn*Math.PI/2+.49,elevation=.59
+  const sin=Math.sin(azimuth),cos=Math.cos(azimuth)
+  const w=Math.abs(cos)*p.w+Math.abs(sin)*p.d
+  const d=Math.abs(sin)*p.w+Math.abs(cos)*p.d
+  const h=d*Math.sin(elevation)+height*Math.cos(elevation)
+  const half=Math.max(h,w/1.8)*.535
+  const camera=new T.OrthographicCamera(-half*1.8,half*1.8,half,-half,.1,50)
+  const y=(box.max.y+box.min.y)/2
+  camera.position.set(sin*17,y+17*Math.tan(elevation),cos*17)
+  camera.lookAt(0,y,0)
+  cachedImage=renderPreview(item,camera,648,360)
+  cachedLot=p
+  return cachedImage
+ }
+ function renderPreview(item,camera,w,h){
+  const scene=new T.Scene(),target=new T.WebGLRenderTarget(w,h,{samples:4,colorSpace:T.SRGBColorSpace})
   const light=new T.DirectionalLight(0xfff2df,2.9)
   light.position.set(-3,6,4)
-  const item=model(tile.t,false,tile.quiet,level)
   scene.add(item,light,new T.HemisphereLight(0xecf5ff,0xb8cadd,1.9))
-  const data=new Uint8Array(320*256*4)
+  const data=new Uint8Array(w*h*4)
   const previous=renderer.getRenderTarget()
   try{
    renderer.setRenderTarget(target)
    renderer.render(scene,camera)
-   renderer.readRenderTargetPixels(target,0,0,320,256,data)
+   renderer.readRenderTargetPixels(target,0,0,w,h,data)
   }finally{
    renderer.setRenderTarget(previous)
    release(item);target.dispose()
   }
   const image=document.createElement('canvas')
-  image.width=320;image.height=256
-  const ctx=image.getContext('2d'),pixels=ctx.createImageData(320,256)
-  for(let y=0;y<256;y++)pixels.data.set(data.subarray(y*1280,(y+1)*1280),(255-y)*1280)
+  image.width=w;image.height=h
+  const ctx=image.getContext('2d'),pixels=ctx.createImageData(w,h),stride=w*4
+  for(let y=0;y<h;y++)pixels.data.set(data.subarray(y*stride,(y+1)*stride),(h-1-y)*stride)
   ctx.putImageData(pixels,0,0)
   return image.toDataURL()
  }
  function focus(x,z,scale=1.6){
+ clearHover()
  center.set(x,0,z)
  if(scale===0){
   angle=.628
@@ -335,6 +409,5 @@ export function view(canvas,api){
  }else goal=scale
  camera()
  }
- return {sync,frame,reset,magnify,preset,project,preview,focus,quality:()=>quality,rotate(){angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
+ return {sync,frame,reset,magnify,preset,project,preview,lotPreview,focus,parkZoom,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }
-const darkCap='#323546'

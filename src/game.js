@@ -1,5 +1,5 @@
 import {newDistrict,homeAt,advancePermits} from './district.js'
-import {key,inside,districts,cleared,newLand,finishLand,waterSupply,routeTo} from './land.js'
+import {key,inside,districts,cleared,newLand,finishLand,waterSupply,routeTo,sources,parkIndex} from './land.js'
 import {cash} from './money.js'
 import {edgeRotation,usableEdge,sides} from './barriers.js'
 export {key,inside}
@@ -14,7 +14,7 @@ export const buildings=[
  ['Demolir',0,'Remove uma construção sem reembolso.'],
  ['Bateria',150,'Armazena 120 MJ e entrega até 6 MW. Toque em Energia para ajustar a rede.'],
  ['Laboratório',180,'Permite estudar novos atributos no painel Modelo de IA.'],
- ['Barreira',32.5,'Um trecho de alambrado por aresta. Reduz o ruído em 40% num raio de 2 lotes.'],
+ ['Barreira',32.5,'Segura manifestações e reduz o ruído em 40% num raio de 2 lotes. Repare trechos rompidos em Bairro.'],
  ['Guarita',320,'Acomoda um guarda por nível, até três. Dispersa marchas pequenas e atrasa as grandes.']
 ]
 export const eras=[
@@ -119,7 +119,8 @@ export function rates(s,requested=s.boost){
  const waived=(gross-unit)*factor*(active?1.6:1)*price
  const tokens=on?factor*(s.promo?.id===1?24:12):0
  const baseIncome=unit*normal.factor
- const strain=(need*factor+input)*.003+water*.09
+ const takingParkWater=s.river<=50&&water+climate.loss>0&&waterSupply(s)===parkIndex
+ const strain=(need*factor+input)*.003+water*.09+(takingParkWater?.04:0)
  const dry=s.river<=0&&waterSupply(s)<0&&water+climate.loss>=0
  const anger=compute*.009+strain-relief+(dry?.12:0)+fx.backlash*.002
  return {dc,on,need,power,compute,income:unit*factor*(active?1.6:1)*price,pollution:(coal*.055+compute*.004)/20,
@@ -198,7 +199,7 @@ export function build(s,x,z,t){
  }else{
   s.cash-=buildings[t][1];s.tiles[k]={x,z,t,off:0,level:1}
   if(t===8){
-   Object.assign(s.tiles[k],{until:s.time+SERVICE_TIME,rotation:edgeRotation(x)})
+   Object.assign(s.tiles[k],{until:s.time+SERVICE_TIME,rotation:edgeRotation(x),hp:specs(8,1).hp})
    s.land.version++
   }
  }
@@ -227,6 +228,7 @@ export function upgrade(s,k){
  if(s.cash<cost)return false
  s.cash-=cost
  tile.level=level(tile)+1
+ if(tile.t===8&&tile.hp>0)tile.hp+=specs(8,tile.level).hp-specs(8,tile.level-1).hp
  regulate(s)
  return true
 }
@@ -331,7 +333,8 @@ export function tick(s,dt,rng=Math.random){
  const supply=drain>0?waterSupply(s):-1
  const floor=supply<0?0:50
  const tap=supply>=0&&s.river<=floor
- if(tap)until=Math.min(until,s.time+s.land.stock[supply]/drain)
+ const draw=tap?drain/(sources[supply].capacity||1):0
+ if(tap)until=Math.min(until,s.time+s.land.stock[supply]/draw)
  else if(s.river>floor&&drain>0)until=Math.min(until,s.time+(s.river-floor)/drain)
  for(const job of Object.values(s.land.plots))if(!job.done)until=Math.min(until,job.until)
  if(s.contract)until=Math.min(until,s.contract.deadline)
@@ -358,7 +361,7 @@ export function tick(s,dt,rng=Math.random){
  if(c.peak)s.peakBonus+=step*(r.income-r.baseIncome)
  s.planet=clamp(s.planet-r.pollution*step)
  if(tap){
-  s.land.stock[supply]-=drain*step
+  s.land.stock[supply]-=draw*step
   if(s.land.stock[supply]<1e-8)s.land.stock[supply]=0
  }else s.river=clamp(s.river-drain*step)
  if(Math.abs(s.river-50)<1e-8)s.river=50
@@ -388,7 +391,11 @@ export function tick(s,dt,rng=Math.random){
  if(s.end)return
  for(const [edge,force] of blows){
   edge.hp-=force*step
-  if(edge.hp<=1e-7){edge.hp=0;s.land.version++;s.bulletin++}
+  if(edge.hp<=1e-7){
+   edge.hp=0
+   if(edge.t===8)edge.until=s.time
+   s.land.version++;s.bulletin++
+  }
  }
  for(const {p,duration,dispersing,remaining,blocked,hit} of teams){
   if(blocked)continue
@@ -406,7 +413,12 @@ export function tick(s,dt,rng=Math.random){
  if(list.length){
   const large=s.anger>=40
   const k=list[Math.floor(rng()*list.length)]
-  s.march.push({k,origin:routeTo(s.tiles[k]),start:s.time,progress:0,response:0,large,required:large?6:s.anger>=20?2:1})
+  const origin=routeTo(s.tiles[k],s,rng)
+  const formation=((s.lastMarch?.formation??-1)+1+Math.floor(rng()*(s.lastMarch?3:4)))%4
+  const count=large?8+Math.floor(rng()*7):3+Math.floor(rng()*4)
+  const seed=Math.floor(rng()*4294967296)
+  s.lastMarch={side:origin.side,formation}
+  s.march.push({k,origin,formation,count,seed,start:s.time,progress:0,response:0,large,required:large?6:s.anger>=20?2:1})
   s.bulletin++
  }
  s.next=Math.max(14,48-.29*s.anger-14*r.strain)

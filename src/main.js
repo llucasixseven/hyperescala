@@ -77,7 +77,7 @@ function pick(x,z){
  world.sync(s);choose(-1);hud();events()
 }
 try{
- world=view($('map'),{...site,pick})
+ world=view($('map'),{...site,pick,canHover:()=>!dialog&&!site.open()&&!site.moving()&&site.tool()<0})
  world.sync(s)
 }catch(error){
  window.bootError()
@@ -125,6 +125,13 @@ function modal(id,k,h,body,buttons){
 function panel(id,k,h,body,buttons=[]){
  modal(id,k,h,body,buttons)
  $('modal').dataset.area=id
+ const photo=$('modal').querySelector('.lotPreview')
+ if(photo){
+  const details=document.createElement('div')
+  details.className='lotDetails'
+  while(photo.nextSibling)details.append(photo.nextSibling)
+  $('modal').append(details)
+ }
  const dismiss=document.createElement('button')
  dismiss.className='dismiss';dismiss.setAttribute('aria-label','Fechar');dismiss.textContent='×'
  dismiss.onclick=close;$('modal').prepend(dismiss)
@@ -210,7 +217,7 @@ click('r4',()=>{
 click('r5',()=>{
  const r=rates(s)
  const teams=patrols(s)
- const list=teams.map(({p,guards,dispersing,remaining,blocked})=>`<div class="step"><span>${p.large?'Grande':'Pequena'} · ${guards} guarda${guards===1?'':'s'}</span><b>${dispersing?'Dispersão':blocked?'No gradil · chegada':'Chegada'} em ${Math.ceil(remaining)} s</b></div>`).join('')
+ const list=teams.map(({p,guards,dispersing,remaining,blocked,hold})=>`<div class="step"><span>${p.count?p.count+' pessoas':p.large?'Grande':'Pequena'} · ${guards} guarda${guards===1?'':'s'}</span><b>${dispersing?'Dispersão em':blocked?'Gradil resiste por':'Chegada em'} ${Math.ceil(blocked?hold:remaining)} s</b></div>`).join('')
  const team=`<div class="step"><span>Aprovação das barreiras</span><b>+${num(barrierBonus(s))} pts</b></div><div class="step"><span>Guardas no vale</span><b>${guardCount(s)}</b></div>${list}
  <p>As guaritas chegam no nível 3. Abaixo de 20% de revolta, um guarda dispersa a marcha. A partir de 20%, são dois. Com 40% ou mais, a marcha é grande. Cada guarda dá mais 4 s para negociar, até seis por marcha.</p>`
  panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><p>Energia e água acrescentam '+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+' ponto/s à revolta. Quanto maior a pressão, mais cedo a próxima marcha se organiza.</p>',[['Campanhas de marketing',ops.marketing,'primary'],['Abrir gradil',land.fence],['Ver o noticiário',()=>ops.phone()]])
@@ -236,10 +243,11 @@ function flags(){
  }
  const el=markers.get(a),pos=a.k?a.screen:world.project(a.x,.94,a.z)
  const team=a.k&&teams.find(t=>t.p===a)
- const label=team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':team.blocked?' · Gradil · $30 mil':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
+ const label=team?.blocked?'Retida · '+Math.ceil(team.hold)+'s · $30 mil':team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
  if(el.textContent!==label)el.textContent=label
  el.disabled=!!team?.dispersing
- el.style.left=Math.max(90,Math.min(innerWidth-90,pos[0]))+'px';el.style.top=Math.max(86,pos[1])+'px'
+ el.style.left=Math.max(90,Math.min(innerWidth-90,pos[0]))+'px'
+ el.style.top=Math.max(86,Math.min(innerHeight-84,pos[1]))+'px'
  }
 }
 document.onvisibilitychange=()=>last=performance.now()
@@ -263,7 +271,11 @@ function frame(now){
  }
  if(before.dispersed<s.dispersed)say('Os guardas dispersaram a marcha pequena.')
  if(s.land.taps.filter(Boolean).length>before.taps)say('Nova fonte conectada! A rede usará a reserva quando o rio chegar a 50%.',5000)
- if(before.bulletin!==s.bulletin&&s.march.every(p=>p.start<=before.time))say('O gradil cedeu. Repare os trechos em Terrenos.',4000)
+ if(before.bulletin!==s.bulletin&&s.march.every(p=>p.start<=before.time)){
+  const broken=Object.values(s.tiles).some(a=>a.t===8&&!a.hp&&a.until>before.time)
+  if(broken&&site.selected()?.t===8)site.select(site.selected())
+  say(broken?'O alambrado cedeu. Repare o trecho em Bairro.':'O gradil cedeu. Repare os trechos em Terrenos.',4000)
+ }
  const march=s.march.at(-1)
  if(march&&march.start>before.time){
   const team=patrols(s).at(-1)

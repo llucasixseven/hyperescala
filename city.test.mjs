@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,tick,build,rates,startStudy,upgrade,relocate,eras} from './src/game.js'
-import {studyPlan,patrols,neurons} from './src/systems.js'
-import {parcels,properties,districts,sources,route,buyLand,workFence,fenceQuote,cleared,intercept,landQuote,payCouncil,favored,BRIBE,museum,restoreLand,avenues,roads,railZ,campus,farmLot,hall} from './src/land.js'
+import {fresh,tick,build,rates,startStudy,upgrade,relocate,eras,enclose,negotiate} from './src/game.js'
+import {studyPlan,patrols,neurons,approval,serviceBarrier} from './src/systems.js'
+import {parcels,properties,districts,sources,route,buyLand,workFence,fenceQuote,cleared,intercept,landQuote,
+ payCouncil,favored,BRIBE,museum,restoreLand,avenues,roads,railZ,campus,farmLot,hall,park,parkIndex,parkAccess,connectPark,forSale} from './src/land.js'
 import {purchase,homes,district} from './src/district.js'
 import {trafficState,crossing,trainX,TRAIN_PERIOD} from './src/traffic.js'
 import {cash} from './src/money.js'
@@ -157,7 +158,7 @@ test('Terrenos exigem continuidade, saldo e conclusão das duas modalidades de o
  assert.equal(relocate(s,'0,0',q.x,q.z,2),'')
  assert.ok(!buyLand(s,'3,8'))
 })
-test('As três margens têm caminhos compráveis e reservatórios finitos sem captação antecipada',()=>{
+test('Todas as margens têm caminhos compráveis e reservatórios finitos sem captação antecipada',()=>{
  for(const i of sources.keys()){
   const s=city()
   const path=route(s,i)
@@ -165,6 +166,10 @@ test('As três margens têm caminhos compráveis e reservatórios finitos sem ca
   for(const p of path){
    assert.equal(s.land.taps[i],false)
    acquire(s,p)
+  }
+  if(i===parkIndex){
+   assert.equal(s.land.taps[i],false)
+   assert.ok(connectPark(s))
   }
   assert.ok(s.land.taps[i])
   assert.equal(route(s,i).length,0)
@@ -174,6 +179,49 @@ test('As três margens têm caminhos compráveis e reservatórios finitos sem ca
   assert.ok(s.river<50)
   assert.equal(s.land.stock[i],0)
  }
+})
+test('O parque tem captação opcional, alto custo social e reserva cinco vezes maior',()=>{
+ const s=city()
+ assert.ok(properties.length>=130&&parcels.length>4500)
+ assert.ok(!connectPark(s))
+ for(const p of route(s,parkIndex))acquire(s,p)
+ assert.ok(cleared(s,parkAccess))
+ const money=s.cash,anger=s.anger,before=approval(s),bulletin=s.bulletin
+ s.cash=park.price-1
+ assert.ok(!connectPark(s))
+ s.cash=money
+ assert.ok(connectPark(s)&&!connectPark(s))
+ assert.equal(s.cash,money-park.price)
+ assert.equal(s.anger,anger+park.revolt)
+ assert.ok(approval(s)<=before-park.penalty)
+ assert.equal(s.bulletin,bulletin+1)
+ s.river=50
+ const ordinary=structuredClone(s)
+ ordinary.land.taps[0]=true
+ tick(ordinary,5);tick(s,5)
+ assert.ok(Math.abs(100-ordinary.land.stock[0]-(100-s.land.stock[parkIndex])*5)<1e-7)
+ assert.ok(s.anger>ordinary.anger)
+ tick(s,3)
+ assert.equal(s.march.length,1)
+})
+test('A restauração adiciona o parque sem alterar os níveis das reservas antigas',()=>{
+ const s=city()
+ s.land.stock=[41,55,0];s.land.taps=[true,false,true]
+ restoreLand(s)
+ assert.deepEqual(s.land.stock,[41,55,0,100])
+ assert.deepEqual(s.land.taps,[true,false,true,false])
+})
+test('O destaque corresponde ao lote inteiro e desaparece logo após a compra',()=>{
+ const s=city()
+ const area=districts['9,-3']
+ assert.ok(area.cells.every(k=>forSale(s,districts[k])))
+ assert.ok(!forSale(s,farmLot)&&!forSale(s,hall)&&!forSale(s,districts['0,0']))
+ assert.ok(buyLand(s,area.k))
+ assert.ok(area.cells.every(k=>!forSale(s,districts[k])))
+ const house=districts[homes[0].key]
+ assert.ok(forSale(s,house))
+ acquire(s,house)
+ assert.ok(!forSale(s,house))
 })
 test('A troca de captação não perde água em quadros longos nem consome uma fonte desconectada',()=>{
  const a=city();a.river=50.1;a.land.taps=[true,false,true];a.land.stock[0]=.1
@@ -234,12 +282,62 @@ test('O trecho atingido sofre dano por tempo e porte. A marcha volta a andar se 
 test('Marchas no mesmo trecho somam forças sem depender da duração do quadro',()=>{
  const {s}=stopMarch(50)
  s.next=.1;tick(s,.1)
+ // Force a shared approach now that ordinary marches vary their starting point.
+ s.march[1].origin={...s.march[0].origin}
+ s.march[1].progress=s.march[0].progress
+ assert.ok(patrols(s).every(t=>t.blocked&&Math.abs(t.hold-t.hit.edge.hp/12)<1e-6))
  const copy=structuredClone(s)
  tick(s,17)
  for(let i=0;i<1700;i++)tick(copy,.01)
  assert.ok(Math.abs(copy.tiles['0,0'].off-s.tiles['0,0'].off)<1e-6)
  assert.equal(fenceQuote(copy).broken,1)
  assert.equal(s.bulletin,copy.bulletin)
+})
+test('A marcha encontra o perímetro antes da cerca manual e só rompe um trecho de cada vez',()=>{
+ const s=city()
+ workFence(s,'install');enclose(s,'0,0')
+ s.next=1;s.anger=55
+ tick(s,1)
+ const p=s.march[0]
+ p.origin={x:0,z:-4}
+ const outer=s.land.fence.parts['0,-3.5'],inner=s.tiles['0,-0.5']
+ assert.equal(intercept(s,p).edge,outer)
+ tick(s,3)
+ assert.equal(outer.hp,16)
+ assert.equal(inner.hp,18)
+ tick(s,14+22/6-3+1)
+ assert.equal(outer.hp,0)
+ assert.ok(Math.abs(inner.hp-12)<1e-6)
+ assert.equal(patrols(s)[0].hit.edge,inner)
+ const prev=p.progress
+ tick(s,1.99);assert.equal(prev,p.progress)
+ tick(s,.02);assert.ok(p.progress>prev)
+ assert.equal(inner.hp,0)
+ assert.ok(serviceBarrier(s,'0,-0.5'))
+ assert.equal(inner.hp,18)
+ assert.ok(!intercept(s,p))
+})
+test('Todas as aproximações encontram o alambrado do datacenter, mesmo sem gradil externo',()=>{
+ const s=city()
+ assert.ok(enclose(s,'0,0'))
+ let seed=11
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const styles=new Set(),sizes=new Set(),entry=new Set(),seeds=new Set()
+ let last
+ for(let i=0;i<50;i++){
+  s.next=.5;s.anger=i%2?50:5
+  tick(s,.5,random)
+  const p=s.march[0],hit=intercept(s,p)
+  assert.ok(hit&&hit.edge.t===8&&hit.u>0&&hit.u<1)
+  assert.notEqual(p.origin.side,last?.origin.side)
+  assert.notEqual(p.formation,last?.formation)
+  styles.add(p.formation);sizes.add(p.count);entry.add(p.origin.side);seeds.add(p.seed)
+  last=p
+  assert.ok(negotiate(s,p))
+ }
+ assert.equal(styles.size,4)
+ assert.equal(entry.size,4)
+ assert.ok(sizes.size>7&&seeds.size>40)
 })
 test('Expansões grandes exigem servidores melhorados ativos e preservam o estudo interrompido',()=>{
  const s=city()

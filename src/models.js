@@ -343,10 +343,10 @@ export function chainLink(p,level,{x=0,z=0,vertical=false,security=false,damaged
    damaged?'#ab725a':direction>0?'#c2ccca':'#75858b',direction*Math.atan(slope))
  }
 }
-export function model(t,ghost=false,quiet=false,level=1){
+export function model(t,ghost=false,quiet=false,level=1,broken=false){
  if(t===8){
   const p=batch()
-  chainLink(p,level)
+  chainLink(p,level,{broken})
   return p.done(ghost)
  }
  const p=batch();factory(p,t,level)

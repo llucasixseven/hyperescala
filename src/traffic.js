@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {batch} from './models.js'
-import {railZ,roadStart} from './land.js'
+import {railZ,roadStart,avenueEnd} from './land.js'
 
 export const TRAIN_PERIOD=116
 export const trainX=t=>(t%TRAIN_PERIOD)*2.1-23
@@ -10,9 +10,9 @@ export function green(t,x,z,vertical){
  return vertical?phase>=11&&phase<19:phase<8
 }
 export function trafficState(roads,avenues,count){
- // The two local streets end at the junction. Through traffic stays on the
- // three roads that cross the valley, or drives along the five avenues.
- const through=roads.filter(z=>roadStart(z)<0),lanes=through.concat(avenues)
+ // The local streets end at the junction. Through traffic stays on the
+ // roads crossing the valley or on the avenues south of the park.
+ const through=roads.filter(z=>roadStart(z)<-10),lanes=through.concat(avenues)
  const vehicles=Array.from({length:count},(_,i)=>{
   const lane=Math.floor(i/2)%lanes.length,vertical=lane>=through.length
   const sign=i%2?1:-1
@@ -23,7 +23,8 @@ export function trafficState(roads,avenues,count){
    const rail=vertical&&z===railZ-1
    return {x,z,rail,line:rail&&sign===-1?-railZ-.69:b*sign-.69}
   })
-  const lo=vertical?-35:sign>0?-30:-79,span=vertical?70:109
+  const end=Math.min(avenueEnd(a),60)
+  const lo=vertical?(sign>0?roads[0]:-end):sign>0?-49:-118,span=vertical?end-roads[0]:167
   let pos=lo+((i*13.81+6)%span)
   while(stops.some(stop=>Math.abs(pos-(vertical?stop.z:stop.x)*sign)<1.2||stop.rail&&Math.abs(pos-railZ*sign)<1))pos-=.5
   return {sign,vertical,lane,a,stops,pos,lo,span,speed:1.15}
@@ -100,8 +101,11 @@ export function traffic(scene,rail,cars,roads,avenues){
   if(time<last){sim=trafficState(roads,avenues,cars.length);last=0;pulse=-1}
   while(last+1/30<=time){last+=1/30;sim.step(last,1/30)}
   const tx=trainX(time)
-  rail.visible=tx<86;rail.position.x=tx
+  const distant=camera.right/camera.zoom>34
+  rail.visible=tx<128;rail.position.x=tx
   for(const {x,z,vertical,obj} of lamps){
+   obj.visible=!distant
+   if(distant)continue
    const go=green(time,x,z,vertical)&&!(vertical&&z===railZ-1&&crossing(time,x))
    obj.material.color.set(go?'#3bff86':'#ff341a')
    obj.position.y=go?.407:.479
@@ -116,6 +120,7 @@ export function traffic(scene,rail,cars,roads,avenues){
    }
   }
   cars.forEach((car,i)=>{
+   for(let j=1;j<car.children.length;j++)car.children[j].visible=!distant
    const {vertical,pos,sign,a}=sim.vehicles[i],along=pos*sign
    const y=vertical?.058*Math.max(0,1-Math.max(0,Math.abs(along-railZ)-.31)/.23):0
    if(vertical)car.position.set(a-sign*.136,y,along)

@@ -1,7 +1,7 @@
-import {drawProperty,farm} from './architecture.js'
-import {districts,bounds,roads,avenues,roadStart,railZ} from './land.js'
+import {propertyModel,farm} from './architecture.js'
+import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ} from './land.js'
 import {homes} from './district.js'
-import {sceneryVisibility} from './visibility.js'
+import {sceneryVisibility,distantLots} from './visibility.js'
 import {terrain,stream,height} from './terrain.js'
 import {shrub,pine,rock,silo,dome,pipe} from './shapes.js'
 import {batch} from './models.js'
@@ -14,9 +14,9 @@ export function valley(scene){
  const p=batch(),{b,cyl}=p,road='#58606a',steel='#425367',edge='#c3c5b1',paint='#fbf2c8',dark='#344356',stones=['#889590','#a0a99d','#748584']
  const river=stream,trees=batch()
  const {riverMesh,glints,guideMesh,turf}=terrain(scene,p,rand)
- const city=townscape(scene,p)
+ const models=new Map(),city=townscape(scene,p,models)
  // Historic square at the end of town, and farm plots on the far bank.
- p.at(40.66,0,0)
+ p.at(62.66,0,0)
  p.round(21.65,.008,0,3.66,.07,3.95,'#c6b791')
  b(20.781,.016,.722,2.17,.045,.319,'#ded0b0')
  p.round(21.47,.518,-.41,1.43,1,1.933,'#ffeac2')
@@ -78,7 +78,7 @@ export function valley(scene){
  }
  function street(pos,vertical=false){
  const line=(x,y,z,a,h,d,c)=>vertical?b(z,y+.004,x,d,h,a,c):b(x,y,z,a,h,d,c)
- const start=vertical?-88:roadStart(pos),end=vertical?88:103,midpoint=(start+end)/2
+ const start=vertical?roads[0]:roadStart(pos),end=vertical?avenueEnd(pos):roadEnd(pos),midpoint=(start+end)/2
  line(midpoint,-.014,pos,end-start,.065,.777,edge)
  line(midpoint,.022,pos,end-start,.018,.594,road)
  for(let i=start+.23;i<end;i+=.49)line(i,.034,pos,.235,.008,.024,paint)
@@ -110,9 +110,8 @@ export function valley(scene){
  }
  // Individual groups let a sold home leave the scene without removing its neighbors.
  const parcels=homes.map(h=>{
- const {x,z}=h,plot=batch(),pad=batch(),green=batch()
+ const {x,z}=h,pad=batch(),green=batch()
  const property=districts[h.key]
- drawProperty(plot,property)
  pad.b(property.cx,.002,property.cz,property.w-.09,.024,property.d-.09,'#c6bb8f')
  for(const k of property.cells){
   const cell=districts[k]
@@ -131,18 +130,20 @@ export function valley(scene){
  }
  green.b(x,.09,z,.42,.026,.089,'!#ceff45')
  green.b(x,.09,z,.089,.026,.42,'!#ceff45')
- const roof=plot.done(),lot=pad.done(),ready=green.done()
- lot.visible=ready.visible=false;scene.add(roof,lot,ready)
+ const roof=propertyModel(property),lot=pad.done(),ready=green.done()
+ models.set(property.k,roof)
+ lot.visible=ready.visible=false;scene.add(lot,ready)
  return {...h,obj:roof,lot,ready}
  })
 
  // Woodland clearings follow patches of land, independent of the parcel grid.
  const trunks=new Map()
- for(let i=0;i<7400;i++){
-  const a=rand()*101-27,q=rand()*63-31
-  if(a>bounds.left-.88&&a<bounds.right+.88&&q>bounds.north-.9&&q<bounds.south+.96)continue
-  if(Math.abs(q)<2.84&&a>59&&a<64.75)continue
-  if(Math.abs(a-river(q))<1.21||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&Math.abs(q-z)<.74)||avenues.some(x=>Math.abs(a-x)<.72))continue
+ for(let i=0;i<21500;i++){
+  const a=rand()*151-42,q=rand()*132-66
+  if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
+  if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue
+  if(q< -39&&q> -54&&a>1&&a<51)continue
+  if(Math.abs(a-river(q))<1.21||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&a<roadEnd(z)&&Math.abs(q-z)<.74)||q>=roads[0]&&avenues.some(x=>q<avenueEnd(x)&&Math.abs(a-x)<.72))continue
   const thick=.64+.29*Math.sin(a*.59+q*.173)+.264*Math.cos(q*.811-a*.42)
   if(rand()>thick)continue
   const cell=Math.floor(a)+'/'+Math.floor(q)
@@ -166,9 +167,9 @@ export function valley(scene){
  for(let j=-3;j<=3;j++){
  if(rand()<.64)tree(j+.26,0,7.48,.48+rand()*.32)
  }
- b(24,-.025,railZ,124,.129,.515,'#786b5e')
- for(let i=-223;i<506;i++)b(i*.17,.047,railZ,.064,.042,.444,'#583d30')
- for(let j of [-1,1])b(24,.081,railZ+j*.138,124,.041,.024,'#a4a6a3')
+ b(36,-.025,railZ,212,.129,.515,'#786b5e')
+ for(let i=-410;i<833;i++)b(i*.17,.047,railZ,.064,.042,.444,'#583d30')
+ for(let j of [-1,1])b(36,.081,railZ+j*.138,212,.041,.024,'#a4a6a3')
  for(const x of avenues){
   b(x,.07,railZ,.645,.044,.64,road)
   for(const d of [-1,1])b(x,.091,railZ+d*.138,.655,.014,.033,steel)
@@ -212,11 +213,13 @@ export function valley(scene){
  const land=p.done(),forest=trees.done(),rail=train.done()
  rail.traverse(o=>o.castShadow=false);scene.add(land,forest,rail)
  const updateVisibility=sceneryVisibility([land,forest,turf,glints])
+ const lots=distantLots(scene,models)
  const commute=traffic(scene,rail,cars,roads,avenues)
  const animate=(time,s,buildMode,camera,shadows)=>{
  updateVisibility(camera,shadows)
  guideMesh.visible=buildMode
- city(s,camera,shadows)
+ city(s,camera,shadows,time)
+ lots(camera)
  commute(time,camera)
  riverMesh.position.y=glints.position.y=-(100-s.river)*.00458
  glints.position.z=Math.sin(time*1.37)*.074
@@ -224,6 +227,7 @@ export function valley(scene){
  forest.scale.y=.78+s.planet*.0022
  }
  animate.parcels=parcels
+ animate.models=models
  animate.sync=s=>{
  for(const h of parcels){
  const a=s.lots[h.id],empty=a.sold&&!s.tiles[h.key]

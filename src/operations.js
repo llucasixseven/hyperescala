@@ -2,7 +2,7 @@ import {buildings,rates,upgrade,setGrid,promote,clock,availability,enclose,enclo
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota} from './systems.js'
 import {noisy,district} from './district.js'
 import {contracts} from './contracts.js'
-import {favored,museum} from './land.js'
+import {favored,museum,parkIndex} from './land.js'
 import {energyOpinion,studyPlan,neurons,qualified,qualifiedServers,effects,serviceBarrier,SERVICE_TIME,patrols,guardCount} from './systems.js'
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>{if($(id))$(id).onclick=fn}
@@ -18,7 +18,7 @@ function attributes(t,lv){
  if(t===3)return [['Servidores cobertos',a.cover],['Energia',a.mw+' MW']]
  if(t===4)return [['Redução de revolta',num(a.relief/100)+'/s'],['Desconto em campanhas',a.discount+'%']]
  if(t===6)return [['Capacidade',a.capacity+' MJ'],['Carga e descarga',a.flow+' MW']]
- if(t===8)return [['Redução de ruído',a.cut+'%'],['Raio',a.radius+' lotes'],['Aprovação','+'+num(a.approval)+' pts'],['Manutenção',cash(a.service)]]
+ if(t===8)return [['Resistência máxima',a.hp+' pts'],['Redução de ruído',a.cut+'%'],['Raio',a.radius+' lotes'],['Aprovação','+'+num(a.approval)+' pts'],['Manutenção',cash(a.service)]]
  if(t===9)return [['Guardas na guarita',a.guards+' / 3'],['Atraso em marchas grandes','+'+4*a.guards+' s']]
  return [['Estudos permitidos','Até nível '+lv]]
 }
@@ -35,7 +35,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const stats=attributes(t,lv).map(([label,v],i)=>`<div class="statDiff"><span>${label}</span><b>${v}</b>${max?'':`<i>→</i><strong>${after[i][1]}</strong>`}</div>`).join('')
   const body=`<div class="comparison">${figure(lv)}${max?'':'<span>→</span>'+figure(lv+1)}</div>
    <div class="upgradeStats">${stats}
-   ${t===8?(expired?'<p class="warn">Barreira inativa. Faça a manutenção para recuperar os benefícios.</p>':`<p class="minor">Manutenção em ${Math.ceil(a.until-s.time)} s. Em áreas sobrepostas, vale a barreira mais forte.</p>`):''}
+   ${t===8?`<p class="minor">Resistência atual · ${Math.ceil(a.hp)} pts. ${!a.hp?'Trecho rompido. Repare para conter as marchas.':expired?'Manutenção acústica vencida.':'Manutenção em '+Math.ceil(a.until-s.time)+' s.'}</p>`:''}
    ${t===9?`<p class="minor">Guardas no vale · ${guardCount(s)}. Um ou dois dispersam marchas pequenas. Contra as grandes, ganham tempo para negociar. Construa mais guaritas para ampliar a equipe.</p>`:''}
    ${a.off>s.time?`<p class="warn">Parado por mais ${Math.ceil(a.off-s.time)} s.</p>`:''}
    ${noisy(t)&&!max?'<p class="minor">O ruído aumenta em 12% da emissão original.</p>':''}
@@ -176,7 +176,8 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    ['newsModel','Explorar a teia'])
   const watch=post('GP','Plantão da Praça',guards===1?'1 guarda':guards+' guardas',
    teams.some(t=>t.p.large)?'A avenida ficou pequena!':guards?'De olho nas panelas':'Guarita procura terreno',
-   teams.map(({p,guards,dispersing})=>dispersing?'A turma é pequena e já está guardando os cartazes.':
+   teams.map(({p,guards,dispersing,blocked})=>dispersing?'A turma é pequena e já está guardando os cartazes.':
+    blocked?'A turma encostou no alambrado. A tela está segurando o tranco, mas já perdeu uns parafusos!':
     p.large?(guards?'Os guardas estão ganhando tempo, mas essa multidão só para com um acordo.':'Marcha grande sem guardas por perto. É hora de negociar!'):
     'A marcha é pequena, mas faltou gente na guarita. Ainda dá tempo de conversar.').join(' ')||
    (guards?'A equipe já dispersou '+s.dispersed+' manifestações pequenas. Cada guarita tem espaço para até três guardas, um por nível.':
@@ -204,7 +205,9 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    'A demolição do museu custou 22 pontos de revolta. O acervo está de mudança e os vizinhos querem saber quem vai guardar o dinossauro.'):''
   const deal=s.land.council.deals?post('FO','Folha do Ipê',favored(s)?'Acordo ativo':'Acordo encerrado','Carimbo da prefeitura bate recorde de velocidade',
    'O último envelope rendeu 6 pontos de revolta. '+(favored(s)?'Compras diretas saem 25% mais baratas e as multas caem 60%.':'O balcão voltou a cobrar o preço cheio.'),['newsCouncil','Visitar a prefeitura']):''
-  const body=`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${heritage+deal}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
+  const parkNews=s.land.taps[parkIndex]?post('PS','Voz da Serra','Parque','Até o pedalinho entrou em greve',
+   'A empresa puxou um cano até a cachoeira. Os banhistas trocaram as boias por cartazes e o clube de pesca agora se reúne na porta do datacenter.'):''
+  const body=`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${parkNews+heritage+deal}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
    <button id="topFeed">Voltar ao início ↑</button></section>`
   const data=`<div id="phoneData"><section><small>NÍVEL ${s.era+1}</small><h3>Vale do Ipê</h3>
    <b>${pop}%</b> aprovação<br><b>${region.mood}%</b> satisfação<br><b>${region.level}</b> ruído

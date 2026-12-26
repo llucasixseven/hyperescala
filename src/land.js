@@ -1,13 +1,18 @@
 // Public streets and the railway carry utility crossings. Neither is a saleable parcel.
-export const avenues=[14,32,40,50,60],roads=[-15,-10,-4,7,15],railZ=8
+export const avenues=[14,32,40,50,60,71,82],roads=[-24,-15,-10,-4,7,15,21,31,41],railZ=8
 export const streets=[...roads,railZ]
-export const roadStart=z=>z<-4?avenues[0]:-38
-export const bounds={left:-7,right:59,north:-18,south:20}
+export const roadStart=z=>z<-4?avenues[0]:z>15?-7.5:-70
+export const roadEnd=z=>z>=-4&&z<=15?142:avenues.at(-1)
+export const avenueEnd=x=>x===14||x===50?94:roads.at(-1)
+export const bounds={left:-7,right:81,north:-44,south:40}
 export const campus={x:-7,z:-3,w:16,d:10}
 export const farmland={x:-7,z:-18,w:21,d:14}
+export const park={name:'Lago da Serra',x:25,z:-33,rx:10,rz:6.5,capacity:5,price:1800,revolt:25,penalty:12}
 export const sources=[
- {name:'Lago das Garças',x:55,z:-17},{name:'Represa do Cedro',x:55,z:19},{name:'Lagoa Azul',x:19,z:19}
+ {name:'Lago das Garças',x:55,z:-17},{name:'Represa do Cedro',x:55,z:19},{name:'Lagoa Azul',x:19,z:19},park
 ]
+export const parkIndex=sources.indexOf(park)
+export const inPark=(x,z)=>z<roads[0]&&Math.abs(x-park.x)<15&&z>=bounds.north-4
 export const key=(x,z)=>x+','+z
 export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=campus.x&&x<campus.x+campus.w&&z>=campus.z&&z<campus.z+campus.d
 const roadAt=(x,z)=>avenues.includes(x)||streets.includes(z)&&x>=roadStart(z)
@@ -17,10 +22,10 @@ const yards=[
  [33,-3,7,5,3],[33,2,7,5,1]
 ]
 export const residences=yards.map(([x,z,w,d])=>({x:x+Math.floor(w/2),z:z+Math.floor(d/2)}))
-export const lakeAt=(x,z)=>sources.findIndex(p=>Math.hypot(x-p.x,z-p.z)<1.8)
+export const lakeAt=(x,z)=>inPark(x,z)?parkIndex:sources.findIndex(p=>Math.hypot(x-p.x,z-p.z)<1.8)
 export const districts={}
 const steps=[[1,0],[0,1],[-1,0],[0,-1]]
-for(let z=bounds.north;z<=bounds.south;z++)for(let x=bounds.left;x<=bounds.right;x++){
+for(let z=roads[0]+1;z<=bounds.south;z++)for(let x=bounds.left;x<=bounds.right;x++){
  if(roadAt(x,z)||lakeAt(x,z)>=0)continue
  const k=key(x,z)
  districts[k]={k,x,z,near:[]}
@@ -101,6 +106,62 @@ block(51,16,3,5,'trees')
 block(54,16,6,2,'trees')
 block(57,18,3,3,'trees')
 for(const [x,w] of [[15,8],[23,9],[33,7],[41,9],[51,3],[57,3]])block(x,-18,w,3,'trees')
+// The northern rim is protected. Only the lot across the road can host the intake.
+block(-7,-23,11,5,'trees')
+block(4,-23,10,5,'trees')
+block(15,-23,8,5,'trees')
+block(23,-23,9,5,'trees',2,'Entrada do Parque da Serra')
+export const parkAccess=districts[key(23,-23)]
+for(const k of parkAccess.cells)districts[k].shore=parkIndex
+block(33,-23,7,5,'shop',2,'Pousada da Cascata')
+block(41,-23,9,5,'trees')
+block(51,-23,5,5,'house',3)
+block(56,-23,4,5,'house',1)
+// Each row faces a street. Corner houses can also open onto an avenue.
+function frontage(x,z,d,face,...lots){
+ for(const [w,kind='house',name] of lots){
+  const side=avenues.includes(x-1)?3:avenues.includes(x+w)?1:face
+  block(x,z,w,d,kind,(x+z)%3===0||z===9?side:face,name)
+  x+=w
+ }
+}
+frontage(61,-23,8,0,[5,'trees'],[5])
+frontage(72,-23,8,0,[10,'trees'])
+frontage(61,-14,4,0,[6,'shop','Casa das Flores'],[4])
+frontage(72,-14,4,2,[4],[6,'trees'])
+frontage(61,-9,5,2,[5],[5,'park','Jardim dos Jasmins'])
+frontage(72,-9,5,0,[6,'shop','Empório da Colina'],[4])
+frontage(61,-3,5,2,[5],[5])
+frontage(61,2,5,0,[4],[6,'shop','Sorveteria da Praça'])
+frontage(72,-3,5,2,[10,'plaza','Praça do Relógio'])
+frontage(72,2,5,0,[5],[5,'chapel','Capela da Estação'])
+frontage(61,9,6,0,[6],[4,'shop','Garagem Central'])
+frontage(72,9,6,0,[5],[5])
+frontage(61,16,5,2,[5],[5,'court','Quadra do Bosque'])
+frontage(72,16,5,2,[10,'trees'])
+for(const z of [22,32]){
+ block(-7,z,9,9,'trees')
+ block(2,z,12,9,'trees')
+}
+frontage(15,22,5,2,[7,'trees'],[5],[5])
+frontage(15,27,4,0,[6,'trees'],[5,'shop','Café do Lago'],[6])
+frontage(33,22,9,3,[7,'park','Parque da Estação'])
+frontage(41,22,5,2,[4],[5,'shop','Casa do Pescador'])
+frontage(41,27,4,0,[5],[4])
+frontage(51,22,4,2,[4],[5])
+frontage(51,26,5,0,[5,'shop','Cinema Cedro'],[4])
+frontage(61,22,9,1,[10,'trees'])
+frontage(72,22,4,2,[5],[5,'shop','Mercearia da Vila'])
+frontage(72,26,5,0,[6,'skate','Pista do Cedro'],[4])
+frontage(15,32,9,2,[11,'trees'],[6,'trees'])
+frontage(33,32,5,2,[7,'shop','Chalé das Araucárias'])
+frontage(33,37,4,0,[7])
+frontage(41,32,4,2,[5],[4])
+frontage(41,36,5,0,[4],[5,'park','Jardim das Pedras'])
+frontage(51,32,9,1,[9,'trees'])
+frontage(61,32,5,2,[5,'shop','Armazém do Sul'],[5])
+frontage(61,37,4,0,[4],[6])
+frontage(72,32,9,0,[10,'trees'])
 if(parcels.some(p=>!p.root))throw Error('Área sem propriedade')
 for(const p of parcels)for(const [dx,dz] of steps){
  let x=p.x+dx,z=p.z+dz
@@ -120,6 +181,8 @@ export function newLand(){
 // Reassign old addresses to the new street plan, preserving the original
 // buildings, family permits, work in progress, protest targets and paid fence.
 export function restoreLand(s){
+ s.land.stock[parkIndex]??=100
+ s.land.taps[parkIndex]??=false
  if(s.land.layout===2)return s
  const previous=s.land.plots,wasTown=!!s.land.council
  const addresses=wasTown?[[-2,-4],[-4,-4],[-6,-4],[0,-4],[2,-4]]:[[-2,-4],[-1,-4],[0,-4],[1,-4],[2,-4]]
@@ -184,6 +247,10 @@ export function cleared(s,p){
  return s.land.plots[p.root]?.done===true
 }
 export const adjacent=(s,p)=>deed(p).links.some(q=>cleared(s,q))
+export function forSale(s,p){
+ if(!p||p.civic||p.kind==='campus')return false
+ return p.kind==='home'?!s.lots[p.id].sold:!s.land.plots[p.root]
+}
 export const favored=s=>s.land.council.until>s.time
 export const BRIBE=250
 export function payCouncil(s){
@@ -206,7 +273,7 @@ export function landQuote(s,p){
 }
 export function buyLand(s,k){
  const p=districts[k]
- if(!p||p.civic||p.kind==='home'||p.kind==='campus'||s.end||s.crisis||s.land.plots[p.root]||!adjacent(s,p))return false
+ if(!forSale(s,p)||p.kind==='home'||s.end||s.crisis||!adjacent(s,p))return false
  const quote=landQuote(s,p)
  if(s.cash<quote.cost)return false
  s.cash-=quote.cost
@@ -226,7 +293,7 @@ export function finishLand(s){
   if(job.done||job.until>s.time)continue
   job.done=true
   const p=districts[k]
-  if(p.shore!=null)s.land.taps[p.shore]=true
+  if(p.shore!=null&&p.shore!==parkIndex)s.land.taps[p.shore]=true
   trimFence(s)
   s.land.version++
  }
@@ -248,6 +315,16 @@ export function route(s,index,preserve=false){
   }
  }
  return []
+}
+export function connectPark(s){
+ if(s.end||s.crisis||!cleared(s,parkAccess)||s.land.taps[parkIndex]||s.cash<park.price)return false
+ s.cash-=park.price
+ s.land.taps[parkIndex]=true
+ s.anger=Math.min(100,s.anger+park.revolt)
+ s.next=Math.min(s.next,8)
+ s.bulletin++
+ if(s.anger>=100)s.end='revolucao'
+ return true
 }
 export const waterSupply=s=>s.land.stock.findIndex((n,i)=>s.land.taps[i]&&n>0)
 export const tiers=[
@@ -298,25 +375,55 @@ export function workFence(s,action){
  s.land.version++
  return true
 }
-// Only the perimeter of the target block can intercept this march.
-export function routeTo(tile){
+// Pick an approach on the boundary of the developed area, favouring streets
+// and routes where the crowd won't walk through another building.
+export function routeTo(tile,s,random=()=>.5){
  const {x,z}=tile
- const ax=avenues.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a)
- const az=roads.filter(v=>roadStart(v)<=x).reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a)
- return inside(x,z)?{x:campus.x+campus.w-.5,z:-4}:{x:ax,z:az}
+ if(!s)return {x,z:roads.reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a)}
+ const choices=[]
+ for(const edge of Object.values(perimeter(s))){
+  const dx=edge.x-x,dz=edge.z-z,axis=edge.vertical?dx:dz
+  if(Math.abs(axis)<.5)continue
+  const side=(edge.vertical?'x':'z')+Math.sign(axis)
+  const nx=edge.vertical?Math.sign(axis):0,nz=edge.vertical?0:Math.sign(axis)
+  const outX=edge.x+nx*.5,outZ=edge.z+nz*.5
+  if(cleared(s,districts[key(outX,outZ)])||lakeAt(outX,outZ)>=0)continue
+  const street=roadAt(outX,outZ)&&outZ!==railZ
+  const reach=street?.44:.24
+  const ox=edge.x+nx*reach,oz=edge.z+nz*reach
+  const n=Math.ceil(Math.hypot(dx,dz)*3)
+  let blocked=false,valid=true
+  for(let i=1;i<n;i++){
+   const k=key(Math.round(x+dx*i/n),Math.round(z+dz*i/n))
+   if(!cleared(s,districts[k])){valid=false;break}
+   if(s.tiles[k]&&s.tiles[k]!==tile)blocked=true
+  }
+  if(valid)choices.push({x:ox,z:oz,side,street,blocked})
+ }
+ const open=choices.filter(a=>!a.blocked)
+ const pool=open.length?open:choices
+ const other=pool.filter(a=>a.side!==s.lastMarch?.side)
+ const options=other.length?other:pool
+ const streets=options.filter(a=>a.street)
+ const prefer=streets.length&&random()<.74?streets:options
+ if(!prefer.length)return routeTo(tile)
+ const {x:ox,z:oz,side}=prefer[Math.floor(random()*prefer.length)]
+ return {x:ox,z:oz,side}
 }
 export function intercept(s,p){
- const f=s.land.fence
- if(!f.level)return null
  const tile=s.tiles[p.k],a=p.origin||routeTo(tile)
  const dx=tile.x-a.x,dz=tile.z-a.z
  let hit=null
- for(const edge of Object.values(f.parts)){
-  if(edge.hp<=0)continue
-  const u=edge.vertical?(edge.x-a.x)/dx:(edge.z-a.z)/dz
-  if(!(u>=p.progress-1e-7&&u<1)||hit&&hit.u>=u)continue
-  const off=edge.vertical?a.z+dz*u-edge.z:a.x+dx*u-edge.x
-  if(Math.abs(off)<=.50001)hit={edge,u}
+ function visit(edge){
+  if(!edge.hp)return
+  const vertical=!Number.isInteger(edge.x)
+  const u=vertical?(edge.x-a.x)/dx:(edge.z-a.z)/dz
+  if(!(u>=p.progress-1e-7&&u<1)||hit&&u>=hit.u)return
+  const off=vertical?a.z+dz*u-edge.z:a.x+dx*u-edge.x
+  if(Math.abs(off)<=.50001)hit={edge,u,vertical}
  }
+ // Both systems can cover one edge. The perimeter takes the first impact.
+ for(const edge of Object.values(s.land.fence.parts))visit(edge)
+ for(const tile of Object.values(s.tiles))if(tile.t===8)visit(tile)
  return hit
 }

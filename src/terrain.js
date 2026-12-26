@@ -1,25 +1,26 @@
 import * as T from 'three'
 import {batch} from './models.js'
 import {shrub,rock} from './shapes.js'
-import {avenues,roads,roadStart,railZ,campus,bounds} from './land.js'
+import {avenues,roads,roadStart,roadEnd,avenueEnd,railZ,campus,bounds} from './land.js'
 
 export const stream=z=>-9.26+.69*Math.sin(z*.7+.2)
 const half=z=>.79+.07*Math.sin(2.6*z+.7)+.027*Math.sin(5.8*z)
 export function height(x,z){
  const d=Math.max(0,-x-10.6,bounds.north-1.7-z,z-bounds.south-1.7,x-bounds.right-1.7)
- if(!d||x>59&&x<65&&Math.abs(z)<3.2)return -.012
+ if(!d||x>81&&x<87&&Math.abs(z)<3.2)return -.012
  let streets=Math.abs(z-railZ)
- for(const v of avenues)streets=Math.min(streets,Math.abs(x-v))
- for(const v of roads)if(x>=roadStart(v)-1)streets=Math.min(streets,Math.abs(z-v))
+ for(const v of avenues)if(z>=roads[0]-1&&z<=avenueEnd(v)+1)streets=Math.min(streets,Math.abs(x-v))
+ for(const v of roads)if(x>=roadStart(v)-1&&x<=roadEnd(v)+1)streets=Math.min(streets,Math.abs(z-v))
  // Leave enough flat ground for a full mesh cell beyond either road shoulder.
- return Math.min(1.72,d*.42)*(.8+.27*Math.sin(x*1.9+z)+.16*Math.cos(z*2.5-x))*Math.min(1,Math.max(0,(streets-1.15)/.58))*Math.min(1,Math.max(0,Math.abs(x-stream(z))-1.32))-.012
+ const ridge=Math.min(7.5,d*.42)*(.68+.28*Math.sin(x*.36+z*.15)+.26*Math.cos(z*.45-x*.19)+.115*Math.sin(x*1.9+z))
+ return ridge*Math.min(1,Math.max(0,(streets-1.15)/2))*Math.min(1,Math.max(0,Math.abs(x-stream(z))-1.32))-.012
 }
 function ribbon(scene,rows,cols,sample,water=false){
  const pos=[],colors=[],idx=[]
  const tmp=new T.Color()
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
- const t=j/rows*92-46
- const [x,y,z,c,brightness]=sample(i,t+Math.sign(t)*Math.max(0,Math.abs(t)-36)**2*.49)
+ const t=j/rows*124-62
+ const [x,y,z,c,brightness]=sample(i,t+Math.sign(t)*Math.max(0,Math.abs(t)-52)**2*.62)
  pos.push(x,y,z);tmp.set(c).multiplyScalar(brightness||1);colors.push(tmp.r,tmp.g,tmp.b)
  if(i<cols&&j<rows){const a=j*(cols+1)+i,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}
  }
@@ -38,15 +39,15 @@ export function terrain(scene,p,rand){
  const mix=(x,z)=>.55+.16*Math.sin(x*1.64)*Math.cos(z*1.48)+.07*Math.cos(x*6+z*1.8)+.1*rand()
  
  for(const side of [-1,1]){
- const n=side===1?172:56
- ribbon(scene,206,n+4,(i,z)=>{
+ const n=side===1?212:56
+ ribbon(scene,254,n+4,(i,z)=>{
  const k=side<0?n+4-i:i,margin=stream(z)+side*half(z)
  if(k<4){
  const x=margin+side*[-.3,-.125,-.059,0][k]
  return [x,[-.56,-.157,-.071,-.029][k],z,['#73644f','#c6a06e','#ead2a1','#b3bf61'][k],.86+rand()*.15]
  }
- const raw=margin+((side===1?87:-40)-margin)*(k-4)/n
- const x=raw+side*Math.max(0,Math.abs(raw-24)-54)**2*.26
+ const raw=margin+((side===1?111:-40)-margin)*(k-4)/n
+ const x=raw+side*Math.max(0,Math.abs(raw-37)-61)**2*.26
  const y=height(x,z)
  grass.copy(deep).lerp(light,mix(x,z)+(x>campus.x-.5&&x<campus.x+campus.w-.5&&z>campus.z-.5&&z<campus.z+campus.d-.5?.13:0))
  return [x,y,z,grass,1]

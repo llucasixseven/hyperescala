@@ -1,5 +1,58 @@
 import * as T from 'three'
 
+// At valley scale, doors, window frames and shrubs are smaller than a pixel.
+// Draw the larger pieces together, retaining each deed's transform for hover.
+export function distantLots(scene,models){
+ const close=new T.Group(),far=new T.Group(),groups=new Map()
+ scene.add(close,far)
+ for(const obj of models.values()){
+  close.add(obj)
+  for(const mesh of obj.children){
+   if(mesh.material.transparent)continue
+   const id=mesh.geometry.id+'-'+mesh.material.id
+   if(!groups.has(id))groups.set(id,{mesh,spans:[],size:0})
+   const g=groups.get(id),indices=[],m=mesh.instanceMatrix.array
+   for(let i=0;i<mesh.count;i++){
+    const j=i*16
+    const area=m[j]**2+m[j+1]**2+m[j+2]**2+m[j+4]**2+m[j+5]**2+m[j+6]**2+m[j+8]**2+m[j+9]**2+m[j+10]**2
+    if(area>.26)indices.push(i)
+   }
+   if(indices.length)g.spans.push({obj,mesh,indices,first:g.size})
+   g.size+=indices.length
+  }
+ }
+ const matrix=new T.Matrix4(),color=new T.Color()
+ for(const g of groups.values()){
+  if(!g.size)continue
+  const mesh=g.combined=new T.InstancedMesh(g.mesh.geometry,g.mesh.material,g.size)
+  mesh.frustumCulled=false;mesh.receiveShadow=mesh.castShadow=g.mesh.castShadow
+  for(const span of g.spans)span.indices.forEach((i,k)=>{
+   span.mesh.getColorAt(i,color)
+   mesh.setColorAt(span.first+k,color)
+  })
+  far.add(mesh)
+ }
+ return camera=>{
+  far.visible=camera.right/camera.zoom>23
+  close.visible=!far.visible
+  if(!far.visible)return
+  for(const {combined,spans} of groups.values())for(const span of spans){
+   const {obj,mesh,indices,first}=span
+   const scale=obj.visible?obj.scale.x:0
+   if(span.last===scale)continue
+   span.last=scale
+   obj.updateMatrix()
+   for(let k=0;k<indices.length;k++){
+    mesh.getMatrixAt(indices[k],matrix)
+    if(scale)matrix.premultiply(obj.matrix)
+    else matrix.makeScale(0,0,0)
+    combined.setMatrixAt(first+k,matrix)
+   }
+   combined.instanceMatrix.needsUpdate=true
+  }
+ }
+}
+
 // Static instances share one draw per material and geometry. Repack the visible
 // subset only when the orthographic projection changes, never during the simulation tick.
 export function sceneryVisibility(roots){
