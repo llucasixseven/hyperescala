@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {resident} from './crowd.js'
+import {resident,personScale} from './crowd.js'
 import {batch} from './models.js'
-import {avenues,roads,railZ} from './land.js'
+import {avenues,roads} from './land.js'
 import {fishingX,fishingZ,waterY} from './river.js'
 import {fishing,weather,PROTEST_MIN} from './systems.js'
 import {ring,pipe} from './shapes.js'
@@ -22,7 +22,7 @@ export function streetLife(scene){
   const length=end-start-1.24
   for(let i=0;i<Math.ceil(length/6);i++){
    const q=batch(),route={start:start+.62,length,vertical,axis:axis+(random()>.5?1:-1)*(.339+random()*.047),
-    offset:random()*2,speed:.34+.28*random(),scale:.8+random()*.24,parts:[]}
+    offset:random()*2,speed:.16+.094*random(),scale:personScale*(.88+random()*.18),parts:[]}
    resident(q,random,people.length%5)
    const model=q.done()
    for(const m of model.children){
@@ -41,7 +41,7 @@ export function streetLife(scene){
   }
  }
  for(const z of roads)for(let i=1;i<avenues.length;i++)sidewalk(avenues[i-1],avenues[i],z,false)
- for(const x of avenues)for(let i=1;i<roads.length;i++)sidewalk(roads[i-1]<=railZ&&roads[i]>railZ?railZ:roads[i-1],roads[i],x,true)
+ for(const x of avenues)for(let i=1;i<roads.length;i++)sidewalk(roads[i-1],roads[i],x,true)
  for(const [geometry,g] of groups){
   const mesh=g.mesh=new T.InstancedMesh(geometry,g.mat,g.count)
   mesh.frustumCulled=false
@@ -59,8 +59,8 @@ export function streetLife(scene){
    const x=a.vertical?a.axis:along,z=a.vertical?along:a.axis
    vec.set(x,.2,z).project(camera)
    if(Math.abs(vec.x)>1.1||Math.abs(vec.y)>1.2)continue
-   const step=Math.sin(time*a.speed*16+i)
-   body.position.set(x,.018+.014*Math.abs(step),z)
+   const step=Math.sin(time*a.speed*35+i)
+   body.position.set(x,.039+.008*Math.abs(step),z)
    body.scale.setScalar(a.scale)
    body.rotation.y=a.vertical?(dir===1?0:Math.PI):dir*Math.PI/2
    body.updateMatrix()
@@ -102,6 +102,7 @@ export function fishingPier(scene){
   const dude=batch(),z=(i-1)*.49,x=i===1?1.17:.88
   resident(dude,random,i===1?2:5)
   const man=dude.done()
+  man.scale.setScalar(personScale)
   man.position.set(x,.133,z);man.rotation.y=1.58-(i-1)*.57
   const line=batch(),rod=batch(),float=batch()
   pipe(rod,[[0,0,0],[0,.37,.382],[0,.465,.87]],.021,ink)
@@ -119,7 +120,9 @@ export function fishingPier(scene){
   const people=batch()
   resident(people,random,5)
   const obj=people.done()
+  obj.scale.setScalar(personScale)
   obj.position.set(-.048,.133,j*.31);obj.rotation.y=1.44
+  closed.at(0,.133*(1-personScale),j*.31*(1-personScale),personScale)
   closed.b(.041,.46,j*.31,.018,.4,.018,wood)
   closed.b(.041,.679,j*.31,.026,.234,.371,cream)
   for(const dir of [-1,1])closed.b(.059,.681,j*.31,.015,.034,.244,'#da3831',dir*.68)
@@ -136,7 +139,7 @@ export function fishingPier(scene){
   anglers.visible=stage!==2
   gear.forEach(({man,wire,bob},i)=>{
    man.visible=!stage||i===1
-   bob.position.set(0,waterY(s.river)-.314+.013*Math.sin(time*4+i),.87)
+   bob.position.set(0,(waterY(s.river)-.133+.013*Math.sin(time*4+i))/personScale-.181,.87)
    wire.scale.y=.465-bob.position.y
    bob.scale.setScalar(1+.2*Math.sin(time*3+i))
   })

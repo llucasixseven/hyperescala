@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {fresh,tick,build,rates,startStudy,upgrade,relocate,eras,enclose,negotiate} from './src/game.js'
 import {studyPlan,patrols,neurons,approval,serviceBarrier} from './src/systems.js'
 import {parcels,properties,districts,sources,route,buyLand,workFence,fenceQuote,cleared,intercept,landQuote,
- payCouncil,favored,BRIBE,museum,restoreLand,avenues,roads,railZ,campus,farmLot,hall,park,parkIndex,parkAccess,connectPark,forSale} from './src/land.js'
+ payCouncil,favored,BRIBE,museum,restoreLand,avenues,roads,campus,farmLot,hall,park,parkIndex,parkAccess,connectPark,forSale} from './src/land.js'
 import {purchase,homes,district} from './src/district.js'
-import {trafficState,crossing,trainX,TRAIN_PERIOD} from './src/traffic.js'
+import {trafficState,green} from './src/traffic.js'
 import {cash} from './src/money.js'
 import {pathPoint} from './src/navigation.js'
 const city=()=>Object.assign(fresh(),{cash:500000,next:10000})
@@ -21,7 +21,7 @@ function acquire(s,p){
  }
  assert.ok(cleared(s,p))
 }
-test('Cada propriedade tem uma matrícula. As fachadas dão para a rua e nunca para os trilhos',()=>{
+test('Cada propriedade tem uma matrícula. As fachadas dão para a rua',()=>{
  const cells=properties.flatMap(p=>p.cells)
  assert.equal(cells.length,parcels.length)
  assert.equal(new Set(cells).size,parcels.length)
@@ -44,7 +44,7 @@ test('O campus e a fazenda compartilham uma estrada rural distante das moradias 
  assert.ok(roads.includes(campus.z-1))
  assert.equal(farmLot.z+farmLot.d,campus.z-1)
  assert.ok(farmLot.x<=server.x&&server.x<farmLot.x+farmLot.w)
- assert.ok(!buyLand(s,farmLot.k))
+ assert.ok(forSale(s,farmLot))
  for(const p of properties.filter(p=>['house','home','shop'].includes(p.kind))){
   assert.ok(p.cells.length>=16,p.k)
   for(const k of p.cells){
@@ -216,13 +216,31 @@ test('O destaque corresponde ao lote inteiro e desaparece logo após a compra',(
  const s=city()
  const area=districts['9,-3']
  assert.ok(area.cells.every(k=>forSale(s,districts[k])))
- assert.ok(!forSale(s,farmLot)&&!forSale(s,hall)&&!forSale(s,districts['0,0']))
+ assert.ok(forSale(s,farmLot)&&!forSale(s,hall)&&!forSale(s,districts['0,0']))
  assert.ok(buyLand(s,area.k))
  assert.ok(area.cells.every(k=>!forSale(s,districts[k])))
  const house=districts[homes[0].key]
  assert.ok(forSale(s,house))
+ assert.equal(purchase(s,0,300),'inaccessible')
+ tick(s,area.duration+landQuote(s,area).wait)
+ acquire(s,districts['15,-3'])
  acquire(s,house)
  assert.ok(!forSale(s,house))
+})
+test('A fazenda e a capela só permitem obra após chegar pela divisa. O prédio administrativo permanece',()=>{
+ const s=city(),church=properties.find(p=>p.kind==='chapel')
+ assert.ok(!buyLand(s,hall.k))
+ assert.ok(!buyLand(s,church.k))
+ const before=s.cash
+ assert.ok(buyLand(s,farmLot.k))
+ assert.equal(before-s.cash,landQuote(s,farmLot).cost)
+ tick(s,12)
+ assert.ok(farmLot.cells.every(k=>cleared(s,districts[k])))
+ assert.equal(build(s,farmLot.cx,Math.round(farmLot.cz),0),'')
+ const neighbor=church.links.find(a=>a.kind==='house'||a.kind==='shop')
+ s.land.plots[neighbor.k]={done:true}
+ assert.ok(buyLand(s,church.k))
+ assert.ok(!buyLand(s,church.k))
 })
 test('A troca de captação não perde água em quadros longos nem consome uma fonte desconectada',()=>{
  const a=city();a.river=50.1;a.land.taps=[true,false,true];a.land.stock[0]=.1
@@ -410,24 +428,22 @@ test('Expansões grandes exigem servidores melhorados ativos e preservam o estud
  s.nodes=neurons.slice(0,14).map(n=>n.id)
  assert.equal(studyPlan(s).servers,14)
  assert.equal(studyPlan(s).serverLevel,3)
- assert.equal(eras.length,neurons.length+1)
+ assert.equal(eras.length,16)
+ assert.equal(neurons.length,30)
  assert.equal(cash(eras.at(-1)[1]),'$120 mi')
  assert.ok(rates(fresh()).pollution<.004)
 })
-test('Semáforos, paradas, cancelas e cruzamentos mantêm as faixas livres durante três ciclos',()=>{
+test('Carros respeitam semáforos sem paradas extras na avenida',()=>{
  const sim=trafficState(roads,avenues,48)
  let stopped=0,moving=0
- for(let i=0;i<TRAIN_PERIOD*90;i++){
+ for(let i=0;i<360*30;i++){
   const time=i/30
   sim.step(time,1/30)
   for(const v of sim.vehicles)if(v.vertical){
    const z=v.pos*v.sign
-   if(crossing(time,v.a)&&v.speed<.01&&Math.abs(z-railZ)<2)stopped++
-   if(Math.abs(z-railZ)<.41){
-    moving++
-    assert.ok(v.speed>.1)
-    assert.ok(trainX(time)<v.a-.65||trainX(time)>v.a+5.19)
-   }
+   if(v.speed<.01&&v.stops.some(b=>Math.abs(b.line-v.pos)<.01&&!green(time,b.x,b.z,true)))stopped++
+   if(Math.abs(z-8)<.32&&v.speed>.1)moving++
+   assert.ok(v.stops.every(b=>b.line===b.z*v.sign-.69))
    for(const w of sim.vehicles)if(!w.vertical&&Math.abs(w.a+w.sign*.137-z)<.32)
     assert.ok(Math.abs(w.pos*w.sign-v.a+v.sign*.136)>=.32)
   }

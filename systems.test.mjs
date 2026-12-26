@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {START,END,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
 import {DAY,approval,weather,studyPlan,campaigns,neurons,campaignCost,protestReport,quota,effects,graphNodes,missingPath,byId,restoreModel} from './src/systems.js'
-import {makeFibers,openingPulse} from './src/synapses.js'
+import {makeFibers,openingPulse,signal} from './src/synapses.js'
 import {newsTopics,hasNews} from './src/operations.js'
 import {district} from './src/district.js'
 import {headlines} from './src/press.js'
@@ -134,7 +134,7 @@ test('Estudos exigem caixa e laboratórios qualificados e param sem infraestrutu
  upgrade(s,'1,1');upgrade(s,'2,1')
  assert.ok(startStudy(s))
 })
-test('Os 15 neurônios são alcançáveis e alteram aprovação, renda, demanda e pressão',()=>{
+test('As 30 ferramentas são alcançáveis e alteram aprovação, renda, demanda e pressão',()=>{
  for(const n of neurons){
   const s=sandbox()
   build(s,3,2,1)
@@ -156,7 +156,7 @@ test('Os 15 neurônios são alcançáveis e alteram aprovação, renda, demanda 
 })
 test('Fios 3D contínuos e pulso adaptativo a partir do núcleo',()=>{
  const fibers=makeFibers(),s=fresh()
- assert.equal(fibers.length,316)
+ assert.equal(fibers.length,631)
  assert.equal(openingPulse(s,fibers).duration,0)
  s.nodes.push('arte')
  const first=openingPulse(s,fibers)
@@ -166,12 +166,37 @@ test('Fios 3D contínuos e pulso adaptativo a partir do núcleo',()=>{
   assert.ok(f.parent.point.distanceTo(f.line[0])<1e-6)
   assert.ok(f.point.distanceTo(f.line.at(-1))<1e-6)
   assert.ok(f.line.every(v=>Number.isFinite(v.length())))
+  for(const line of f.strands){
+   assert.ok(f.parent.point.distanceTo(line[0])<1e-6)
+   assert.ok(f.point.distanceTo(line.at(-1))<1e-6)
+  }
  }
  s.nodes=neurons.map(n=>n.id)
  s.upgrades=graphNodes.filter(n=>n.tool).map(n=>n.id)
  const full=openingPulse(s,fibers)
  assert.ok(full.duration>first.duration&&full.step<first.step)
  assert.ok(Math.max(...fibers.map(p=>p.depth*full.step))+65<=1000)
+})
+test('Só conexões ativas acendem, com avanço gradual e pulsos periódicos',()=>{
+ const f={active:false,depth:1,family:0,start:80,duration:220}
+ for(const t of [0,175,1500,6700])assert.deepEqual(signal(f,t),{progress:0,spark:-1})
+ f.active=true
+ assert.deepEqual(signal(f,190),{progress:.5,spark:.5})
+ assert.deepEqual(signal(f,480),{progress:1,spark:-1})
+ for(const t of [1540,6640])assert.deepEqual(signal(f,t),{progress:1,spark:.5})
+})
+test('Resumo altera a cota, Simulação acelera pesquisas e especializações mantêm a exigência da última era',()=>{
+ const s=fresh()
+ assert.equal(quota(s),1200)
+ s.nodes=['texto','dados','resumo','previsao','simulacao']
+ assert.equal(quota(s),1500)
+ assert.equal(effects(s).speed,10)
+ s.promo={id:1}
+ assert.equal(quota(s),3000)
+ s.nodes=neurons.slice(0,14).map(n=>n.id)
+ const final=studyPlan(s)
+ s.nodes=neurons.slice(0,29).map(n=>n.id)
+ assert.deepEqual(studyPlan(s),final)
 })
 test('Partidas antigas recebem só as conexões das ferramentas já aprendidas',()=>{
  const s=fresh()
@@ -188,10 +213,10 @@ test('Partidas antigas recebem só as conexões das ferramentas já aprendidas',
 })
 test('A rede inteira é alcançável e os ajustes custam caixa, sem consumir estudos',()=>{
  const s=sandbox()
- s.era=14
+ s.era=14;s.cash=1e6
  for(let i=0;i<18;i++)s.tiles['test'+i]={t:i<4?7:0,level:3,off:0}
- assert.equal(byId.size,316)
- assert.equal(graphNodes.length,316)
+ assert.equal(byId.size,631)
+ assert.equal(graphNodes.length,631)
  for(const n of graphNodes.slice(1)){
   if(!n.tool){
    assert.ok(startStudy(s))
@@ -202,8 +227,8 @@ test('A rede inteira é alcançável e os ajustes custam caixa, sem consumir est
   assert.equal(s.cash,before-(n.cost||0))
   assert.ok(!addNeuron(s,n.id))
  }
- assert.equal(s.nodes.length,15)
- assert.equal(s.upgrades.length,300)
+ assert.equal(s.nodes.length,30)
+ assert.equal(s.upgrades.length,600)
  assert.ok(effects(s).water>0&&effects(s).mw>0)
 })
 test('Refinamentos modificam o processamento, a pesquisa e o consumo do modelo',()=>{

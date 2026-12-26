@@ -4,10 +4,8 @@ import {cash} from './money.js'
 
 const $=id=>document.getElementById(id)
 const mint='#bdff67',ice='#a3f4ff'
+export const noAccess='<p class="noAccess">Sem acesso. Compre e libere os terrenos vizinhos até chegar a este lote.</p>'
 export const sheet=`<canvas id="townMap" aria-label="Planta de lotes. Arraste e aproxime com a roda ou dois dedos."></canvas>
- <section class="sheetTitle"><small>VALE DO IPÊ</small><strong>Terrenos</strong><div id="planInfo"></div></section>
- <div class="sheetTools"><button id="allLots">Cidade inteira</button><button id="goCampus">Campus</button><button id="openFence">Gradil</button></div>
- <div class="planLegend"><span>Área liberada</span><span>Lote vizinho</span></div>
  <section id="parcelInfo" hidden></section>`
 
 // All linework uses the same world units as the deeds. Only the labels and
@@ -15,25 +13,29 @@ export const sheet=`<canvas id="townMap" aria-label="Planta de lotes. Arraste e 
 export function cadastre(s,world,actions,index){
  const plan=world.survey,canvas=$('townMap'),ctx=canvas.getContext('2d')
  const info=$('parcelInfo'),areas=properties.map((p,i)=>({
-  p,number:String(i+1).padStart(3,'0'),owned:cleared(s,p),near:!p.civic&&adjacent(s,p)
+  p,number:String(i+1).padStart(3,'0'),owned:cleared(s,p),near:adjacent(s,p)
  }))
  let path=[],lake=-1,selected,hover,avoid=false,previous='',w,h,ratio
  const hits=[]
  const label=p=>p.name||({trees:'Mata',house:'Residência',home:'Casa de família',shop:'Comércio',museum:'Museu da Lagoa'})[p.kind]||'Terreno'
- $('planInfo').textContent=areas.length+' lotes · '+cash(s.cash)
  const invalidate=()=>{previous=''}
  function clear(){
-  selected=null;lake=-1;path=[];info.hidden=true;invalidate()
+  selected=null;lake=-1;path=[];info.hidden=true;info.replaceChildren();invalidate()
  }
  function showParcel(p){
   clear()
   selected=p
   plan.center(p.cx,p.cz,Math.max(13,2.05*Math.max(p.w,p.d)))
-  const own=cleared(s,p),n=areas.find(a=>a.p===p).number
-  const text=own?'Área liberada':s.land.plots[p.k]?'Em obras':p.civic?'Área pública':p.kind==='home'?'Negociação':adjacent(s,p)?cash(landQuote(s,p).cost):'Fora do perímetro'
+  const {owned:own,near,number:n}=areas.find(a=>a.p===p)
+  const works=s.land.plots[p.k]||p.kind==='home'&&s.lots[p.id].sold
+  const text=own?'Área liberada':works?'Em obras':p.kind==='hall'?'Área pública':p.kind==='home'?'Casa de família':cash(landQuote(s,p).cost)
+  const campus=p.kind==='campus'
   info.innerHTML=`<small>LOTE ${n} · ${p.w} × ${p.d}</small><strong>${label(p)}</strong><span>${text}</span>
-   <button id="checkLot" class="primary">${own?'Ver no vale':p.kind==='hall'?'Entrar na prefeitura':'Consultar terreno'} ›</button>`
+   ${!own&&!works&&!near&&p.kind!=='hall'?noAccess:''}
+   ${campus?`<button id="openFence" class="primary">${s.land.fence.level?'Gerenciar gradil':'Instalar gradil'}</button>`:''}
+   <button id="checkLot" class="${campus?'':'primary'}">${own?'Ver no vale':p.kind==='hall'?'Entrar na prefeitura':'Consultar terreno'} ›</button>`
   info.hidden=false
+  if(campus)$('openFence').onclick=actions.fence
   $('checkLot').onclick=()=>own?actions.focus(p.cx,p.cz,Math.min(1.4,8/Math.max(p.w,p.d))):actions.parcel(p)
  }
  function showWater(i){
@@ -61,9 +63,6 @@ export function cadastre(s,world,actions,index){
    plan.center(x+dx*.5,z+dz*.5,Math.max(dx,dz)+24)
   }else plan.center(a.x,a.z,big?36:17)
  }
- $('allLots').onclick=()=>{clear();plan.all()}
- $('goCampus').onclick=actions.home
- $('openFence').onclick=actions.fence
  plan.open()
  if(Number.isInteger(index)){avoid=actions.preserve;showWater(index)}
 
@@ -150,7 +149,8 @@ export function cadastre(s,world,actions,index){
    const x=X(p.cx-p.w/2),y=Y(p.cz-p.d/2),dx=unit*p.w,dy=unit*p.d
    if(x>w||y>h||x+dx<0||y+dy<0)continue
    const active=p===selected||p===hover
-   ctx.fillStyle=active?'#fff5':owned?'#baff5c5e':near?'#6de6ff36':p.civic?'#80aab22a':'#0a42631a'
+   ctx.fillStyle=owned?'#baff5c5e':near?'#6de6ff45':p.civic?'#80aab22a':'#0a42631a'
+   if(active){ctx.fillRect(x,y,dx,dy);ctx.fillStyle='#fff2'}
    ctx.fillRect(x,y,dx,dy)
    ctx.lineWidth=active?2:owned?1.7:near?1.35:.84
    ctx.strokeStyle=active?'white':owned?mint:near?ice:'#e1f3ffaa'
@@ -192,20 +192,11 @@ export function cadastre(s,world,actions,index){
   }
   for(const {p} of areas){
    const id=p.kind
-   if(p===selected||p===hover||['campus','farm','hall'].includes(id)||unit>14&&p.civic){
+   if(p===selected||p===hover||id==='campus'||!cleared(s,p)&&(['farm','hall'].includes(id)||unit>14&&p.civic)){
     const text=id==='campus'?'Campus':id==='farm'?'Fazenda':id==='hall'&&unit<15?'Prefeitura':label(p)
     tag(X(p.cx),Y(p.cz),text,id==='campus'?mint:'#fff',p)
    }
   }
-  // Scale in buildable cells, rather than geographic units.
-  const scale=[20,10,5,2,1].find(n=>n*unit<102)||1
-  const x=w-45,y=h<500?93:110
-  ctx.strokeStyle='#e3f6ff';ctx.lineWidth=1.5
-  ctx.shadowColor='#042037';ctx.shadowBlur=3
-  ctx.beginPath();ctx.moveTo(x-scale*unit,y-4);ctx.lineTo(x-scale*unit,y)
-  ctx.lineTo(x,y);ctx.lineTo(x,y-4);ctx.stroke()
-  ctx.fillStyle='#fff';ctx.font='bold 11px Inter,sans-serif'
-  ctx.fillText(scale+' '+(scale===1?'célula':'células'),x-scale*unit/2,y-12)
   ctx.restore()
  }
  return {paint,leave(){plan.close();if(selected)world.focus(selected.cx,selected.cz,Math.min(1.1,9/Math.max(selected.w,selected.d)))}}

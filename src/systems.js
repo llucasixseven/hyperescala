@@ -68,7 +68,7 @@ const levels=[0,1,2].map(plus=>{
 export const specs=(t,lv)=>levels[lv-1][t]
 // Each entry describes a permanent choice in the model. Water uses thousandths of a river point/s.
 export const neurons=[
- // id, parent, label, explanation, approval, MW, water, % revenue, position in graph
+ // id, parent, label, explanation, approval, MW, water, % revenue, tier, family position
  ['voz','core','Voz','Leia as respostas em voz alta sem cobrar dos usuários.',7,1,4,3,1,1],
  ['arte','core','Imagem','Gere ilustrações por 1 crédito por imagem.',-4,2,8,12,1,3,0,1],
  ['logica','core','Lógica','Resolva problemas com mais etapas. A mensalidade sobe $5.',-3,2,5,11,1,5,5],
@@ -83,7 +83,22 @@ export const neurons=[
  ['restauro','editor','Restauro','Restaure os álbuns de família do vale de graça.',8,2,7,5,3,2.5],
  ['cinema','video','Cinema','Gere filmes em alta definição por 8 créditos cada.',-8,5,18,25,3,3.5,0,8],
  ['agente','codigo','Agentes','Automatize tarefas das empresas por mais $8 na mensalidade.',-5,4,12,18,3,4.5,8],
- ['tutor','busca','Tutoria','Libere aulas personalizadas para as escolas públicas.',9,3,10,6,3,5.5]
+ ['tutor','busca','Tutoria','Libere aulas personalizadas para as escolas públicas.',9,3,10,6,3,5.5],
+ ['texto','core','Escrita','Revise textos e adapte o tom das respostas sem cobrar a mais.',5,1,3,4,1,4],
+ ['dados','core','Dados','Analise planilhas por mais $3 na mensalidade.',-2,2,6,8,1,2,3],
+ ['visao','core','Visão','Descreva cenas para pessoas com baixa visão.',6,1,5,3,1,6],
+ ['resumo','texto','Resumo','Comprima conversas e aumente a cota diária em 300 tokens.',5,2,6,5,2,3.5],
+ ['redacao','texto','Redação','Produza textos longos por 2 créditos cada.',-3,2,7,11,2,4.5,0,2],
+ ['graficos','dados','Gráficos','Converta dados brutos em gráficos interativos.',4,2,6,6,2,1.5],
+ ['previsao','dados','Previsão','Antecipe o clima de depois de amanhã no celular.',6,2,7,5,2,2.5],
+ ['leitura','visao','Leitura','Extraia texto de fotos e recibos gratuitamente.',5,1,5,4,2,5.5],
+ ['objetos','visao','Detecção','Identifique objetos em tempo real por 1 crédito.',-2,2,8,10,2,6.5,0,1],
+ ['atas','resumo','Atas','Converta reuniões em tarefas por mais $4 ao mês.',-3,3,10,12,3,3.5,4],
+ ['roteiros','redacao','Roteiros','Planeje cenas, diálogos e cortes por 3 créditos.',-4,3,9,14,3,4.5,0,3],
+ ['painel','graficos','Painéis','Crie painéis ao vivo e compare séries de dados.',4,3,8,7,3,1.5],
+ ['simulacao','previsao','Simulação','Teste hipóteses virtualmente. Estudos ficam 10% mais rápidos.',5,4,12,8,3,2.5],
+ ['arquivo','leitura','Arquivo','Catalogue de graça o acervo histórico do vale.',8,2,7,5,3,5.5],
+ ['mapas','objetos','Mapas','Reconstrua ambientes 3D por 5 créditos cada.',-5,4,14,19,3,6.5,0,5]
 ].map(([id,parent,label,text,approval,mw,water,revenue,col,row,fee=0,credits=0])=>({id,parent,label,text,approval,mw,water,revenue,col,row,fee,credits}))
 export const graphNodes=createNetwork(neurons)
 export const byId=new Map(graphNodes.map(n=>[n.id,n]))
@@ -108,7 +123,7 @@ export const campaigns=[
  ['Ferramentas grátis','Libere os recursos pagos sem descontar créditos.',85,25,12,2,9,25],
  ['Primeiro uso','Ofereça a primeira sessão por conta da casa.',45,20,6,1,3,8]
 ].map(([name,text,cost,duration,approval,mw,water,discount])=>({name,text,cost,duration,approval,mw,water,discount}))
-export const quota=s=>s.promo?.id===1?2400:1200
+export const quota=s=>(s.nodes.includes('resumo')?1500:1200)*(s.promo?.id===1?2:1)
 export function effects(s){
  const c=s.promo
  const out={...modifiers(s,byId),mw:0,water:0,monthly:20,backlash:0,credits:0}
@@ -121,6 +136,7 @@ export function effects(s){
   out.water+=n.water
   out.revenue+=n.revenue
  }
+ if(s.nodes.includes('simulacao'))out.speed+=10
  out.mw=out.mw*(1+out.efficiency/100)+(c?.mw||0)
  out.water=out.water*(1+out.cooling/100)+(c?.water||0)
  out.approval+=c?.approval||0
@@ -176,7 +192,8 @@ export function patrols(s){
  return teams
 }
 export function studyPlan(s){
- const n=s.nodes.length
+ // Keep optional specializations at the final campaign research tier.
+ const n=Math.min(s.nodes.length,14)
  const major=Math.max(0,n-2)
  return {labs:n===0?1:n<5?2:n<10?3:4,level:n<2?1:n<7?2:3,
   servers:major?2+major:0,serverLevel:n<3?1:n<8?2:3,

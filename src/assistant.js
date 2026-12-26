@@ -1,4 +1,3 @@
-import {audioOutput} from './traffic.js'
 // Pipê is a floating seed. The two leaf antennae and the lit visor are
 // also the symbol on the model control.
 export const badge=`<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M15 11Q5 11 5 2q10 0 10 9m2 0Q17 1 28 1q0 10-11 10M5 13Q16 10 27 13C33 15 32 28 25 29Q16 31 7 29C0 28-1 15 5 13"/><path d="M11 19v4m10-4v4" stroke="#c1fa52" stroke-width="3.5" stroke-linecap="round"/></svg>`
@@ -44,8 +43,17 @@ const steps=[
  ['train','Me ensina um truque?','Gire a rede, escolha uma habilidade e toque em Estudo para pesquisar. Os requisitos vermelhos mostram o caminho. Toque em mim no centro para subir de nível.']
 ]
 
-// A short, nonverbal FM chirp. Envelopes and pitch bends follow the facial
-// expression, sharing the user's gesture and audio context with the rail bell.
+let context
+function audioOutput(){
+ if(!globalThis.AudioContext)return
+ try{
+  context??=new AudioContext()
+  if(context.state==='suspended')context.resume().catch(()=>{})
+  return context
+ }catch{}
+}
+
+// A short nonverbal chirp follows the assistant's expression.
 function chirp(mood){
  const audio=audioOutput()
  if(!audio)return

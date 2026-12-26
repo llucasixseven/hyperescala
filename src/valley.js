@@ -2,14 +2,14 @@ import {suspension,approach} from './bridge.js'
 import {waterfront} from './waterfront.js'
 import {streetLife,fishingPier} from './residents.js'
 import {propertyModel,farm} from './architecture.js'
-import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ,park,depotX,depotLength} from './land.js'
+import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,walkwayZ,park} from './land.js'
 import {homes} from './district.js'
 import {sceneryVisibility,distantLots} from './visibility.js'
 import {terrain,height} from './terrain.js'
 import {stream,halfWidth,byRiver,waterY,bridgeX,bridgeZ,bridgeHalf,approachLength,quayX,quayZ} from './river.js'
 import {atPicnic,riverside} from './bathers.js'
 import {grove,uplandGround} from './uplands.js'
-import {shrub,pine,rock,silo,dome,pipe} from './shapes.js'
+import {shrub,pine,rock,silo,pipe} from './shapes.js'
 import {batch} from './models.js'
 import {townscape} from './townscape.js'
 import {traffic} from './traffic.js'
@@ -34,7 +34,7 @@ export function valley(scene){
  cyl(0,2.08,0,1.6,.219,'#23a6c4')
  b(0,2.57,0,1.78,.32,1.78,'#467384',0,0,0,pine)
  p.at()
- const fields=farm(p,scene),walk=streetLife(scene),fish=fishingPier(scene)
+ const walk=streetLife(scene),fish=fishingPier(scene)
  // A gravel entrance connects the initial buildings to the farm road.
  // Its surface sits below the placement grid, so all 160 spaces remain usable.
  b(0,-.004,-1.819,.52,.019,3.649,'#c3b99d')
@@ -93,8 +93,7 @@ export function valley(scene){
   return
  }
  asphalt(start,end)
- // The local streets end on the east bank. The station has a turning
- // circle and two short waterfront streets close the southern blocks.
+ // A turning circle finishes the campus road on the east bank.
  if(!vertical&&pos===7){
   cyl(start,.016,pos,1.17,.025,edge)
   cyl(start,.033,pos,1.06,.018,road)
@@ -169,7 +168,7 @@ export function valley(scene){
   if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
   if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue
   if(a>-8.94&&a<-7.36&&q>=6.3&&q<=41.56)continue
-  if(byRiver(a,q)||atPicnic(a,q)||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&a<roadEnd(z)&&Math.abs(q-z)<.74)||q>=roads[0]&&avenues.some(x=>q<avenueEnd(x)&&Math.abs(a-x)<.72))continue
+  if(byRiver(a,q)||atPicnic(a,q)||roads.some(z=>a>=roadStart(z)&&a<roadEnd(z)&&Math.abs(q-z)<.74)||q>=roads[0]&&avenues.some(x=>q<avenueEnd(x)&&Math.abs(a-x)<.72))continue
   const thick=.64+.29*Math.sin(a*.59+q*.173)+.264*Math.cos(q*.811-a*.42)
   if(rand()>thick)continue
   const cell=Math.floor(a)+'/'+Math.floor(q)
@@ -211,54 +210,16 @@ export function valley(scene){
    else bush(x,y,z,.13+rand()*.29)
   }
  }
- for(let j=0;j<80;j++){
- const x=rand()*20-7
- if(x>depotX+depotLength+.2)bush(x,0,7.457+rand()*.103,.095+rand()*.213)
- }
-
- for(let j=-3;j<=3;j++){
- if(j>=-1&&rand()<.64)tree(j+.26,0,7.48,.48+rand()*.32)
- }
- // A covered terminus fits the whole train before it departs east.
- const mid=depotX+depotLength/2,length=142-depotX
- b(depotX+length/2,-.025,railZ,length,.129,.515,'#786b5e')
- for(let i=Math.ceil(depotX/.17);i<833;i++)b(i*.17,.047,railZ,.064,.042,.444,'#583d30')
- for(const j of [-1,1]){
-  b(depotX+length/2,.081,railZ+j*.138,length,.041,.024,'#a4a6a3')
-  b(mid,.406,railZ+j*.364,depotLength,.816,.062,'#a8573d')
-  b(mid,.814,railZ+j*.213,depotLength+.08,.063,.475,steel,j*.28)
-  for(let i=0;i<10;i++){
-   const x=depotX+.316+i*.618
-   b(x,.482,railZ+j*.399,.429,.235,.027,'#a8d7d8')
-   b(x,.482,railZ+j*.416,.03,.235,.018,dark)
-   b(x-.269,.4,railZ+j*.401,.06,.8,.048,'#f4cf99')
+ // A shaded footpath between the southern lots and the campus road.
+ for(const end of avenues){
+  const start=end===avenues[0]?-7.55:avenues[avenues.indexOf(end)-1]+.45
+  const length=end-.45-start
+  b(start+length/2,.018,walkwayZ+.18,length,.024,.31,'#d2c5a3')
+  for(let x=start+.55;x<end-.84;x+=.8+rand()*1.83){
+   const z=walkwayZ-.18-rand()*.13
+   if(rand()<.48)tree(x,0,z,.54+rand()*.38)
+   else bush(x,0,z,.16+rand()*.19)
   }
- }
- b(depotX,.403,railZ,.08,.821,.78,'#964e39')
- b(mid,.886,railZ,depotLength+.114,.049,.07,'#aabfbd')
- for(const x of avenues){
-  b(x,.07,railZ,.645,.044,.64,road)
-  for(const d of [-1,1])b(x,.091,railZ+d*.138,.655,.014,.033,steel)
- }
- const train=batch()
- for(let j=0;j<6;j++){
- const x=-j*.903,c=['#f4b129','#28749c','#de6035','#e8b52a','#247686','#c74929'][j]
- train.b(x,.197,railZ,.882,.098,.398,dark)
- if(j===2||j===4){
- train.b(x,.419,railZ,.369,.741,.369,'#eee9cd',0,0,Math.PI/2,silo)
- for(const sign of [-1,1]){
- train.b(x+sign*.355,.419,railZ,.117,.367,.367,'#b2c1c7',0,0,0,dome)
- train.b(x+sign*.204,.419,railZ,.379,.039,.379,c,0,0,Math.PI/2,silo)
- }
- train.cyl(x,.619,railZ,.115,.052,dark)
- }else train.round(x,.393,railZ,.819,.325,.403,c)
- if(!j){
- train.b(x+.16,.539,railZ,.335,.164,.421,dark)
- train.b(x+.16,.646,railZ,.386,.059,.452,'#ffaf20')
- train.b(x-.194,.562,railZ,.284,.046,.298,road)
- }else if(j!==2&&j!==4)for(let k=-3;k<=3;k++)train.b(x+k*.099,.389,railZ,.022,.295,.423,c)
- for(let k of [-1,1])for(const dx of [-.066,.066])train.b(x+k*.285+dx,.153,railZ,.137,.424,.137,dark,Math.PI/2,0,0,silo)
- train.shadow(x,.091,railZ,1.33,.678)
  }
  const cars=[]
  for(let i=0;i<48;i++){
@@ -274,13 +235,16 @@ export function valley(scene){
  }
  a.b(-.028,.175,0,.025,.072,.158,c)
  a.shadow(0,.055,0,.544,.31)
- const car=a.done();car.traverse(o=>o.castShadow=false);cars.push(car);scene.add(car)
+ const car=a.done()
+ car.name='Veículo '+i
+ car.scale.set(1.46,.77,1.17)
+ car.traverse(o=>o.castShadow=false);cars.push(car);scene.add(car)
  }
- const land=p.done(),forest=trees.done(),highland=canopy.done(),rail=train.done()
- rail.traverse(o=>o.castShadow=false);scene.add(land,forest,highland,rail)
+ const land=p.done(),forest=trees.done(),highland=canopy.done()
+ scene.add(land,forest,highland)
  const updateVisibility=sceneryVisibility([land,forest,highland,turf,glints])
- const lots=distantLots(scene,models)
- const commute=traffic(scene,rail,cars,roads,avenues)
+ const lots=distantLots(scene,models),fields=farm(scene,models)
+ const commute=traffic(scene,cars,roads,avenues)
  const animate=(time,s,buildMode,camera,shadows,photo=false)=>{
  updateVisibility(camera,shadows)
  guideMesh.visible=buildMode

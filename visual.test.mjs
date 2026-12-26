@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {model,release,batch} from './src/models.js'
-import {properties,buyLand,museum,cleared,railZ} from './src/land.js'
+import {properties,buyLand,museum,cleared,walkwayZ} from './src/land.js'
 import {drawProperty} from './src/architecture.js'
 import {valley} from './src/valley.js'
 import {fresh,tick} from './src/game.js'
@@ -15,7 +15,7 @@ import {waterfront} from './src/waterfront.js'
 import {riverStatus,swimmingSpots} from './src/systems.js'
 import {park,parkIndex} from './src/land.js'
 import {pond,shores} from './src/ponds.js'
-import {roads,roadStart,depotX} from './src/land.js'
+import {roads,roadStart} from './src/land.js'
 import {suspension} from './src/bridge.js'
 test('As quatro formações param do lado de fora do painel, inclusive na aproximação diagonal',()=>{
  for(let formation=0;formation<4;formation++)for(const sign of [-1,1])for(const vertical of [true,false]){
@@ -119,9 +119,37 @@ test('O cais, as canoas e os barcos fecham em etapas, com movimento dos animais 
   assert.deepEqual(visible(),[n>=3,n>=2,n>=1])
  }
 })
-test('Um único tabuleiro plano cruza o rio e os trilhos começam na margem leste',()=>{
+test('Os carros são maiores que vacas e pedestres. O rebanho dorme à sombra e volta a pastar',()=>{
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-12,12,9,-9,.1,120),s=fresh()
+ cam.position.set(0,20,20);cam.lookAt(0,0,0);cam.updateMatrixWorld()
+ const draw=valley(scene)
+ draw(0,s,false,cam,false)
+ const cows=Array.from({length:5},(_,i)=>scene.getObjectByName('Vaca '+i))
+ const starting=cows.map(a=>a.position.clone())
+ const size=o=>new T.Box3().setFromObject(o).getSize(new T.Vector3())
+ const car=scene.getObjectByName('Veículo 1')
+ car.rotation.set(0,0,0)
+ const length=size(car).x
+ assert.ok(length>size(cows[0]).x&&length>size(cows[0]).y)
+ const march=marchModel({count:1,formation:0,seed:1})
+ assert.ok(size(march).y<length)
+ for(let t=1;t<=175;t++){
+  s.time=t;draw(t,s,false,cam,false)
+  for(const [i,a] of cows.entries()){
+   const {x,z}=a.position
+   assert.ok(x>8&&x<13.15&&z< -4.85&&z> -9.56)
+   for(const b of cows.slice(i+1))assert.ok(a.position.distanceTo(b.position)>=.379)
+   if(t===12)assert.ok(starting[i].distanceTo(a.position)>.05)
+   if(t===110){
+    assert.ok(z< -7.5&&x<11.1)
+    assert.ok(a.getObjectByName('Cabeça').position.y<.2)
+   }
+   if(t===175)assert.ok(a.getObjectByName('Cabeça').position.y>.24)
+  }
+ }
+})
+test('Um único tabuleiro plano cruza o rio',()=>{
  assert.deepEqual(roads.filter(z=>roadStart(z)<stream(z)+halfWidth(z)),[bridgeZ])
- assert.ok(depotX>stream(railZ)+halfWidth(railZ))
  const q=batch(),m=new T.Matrix4(),c=new T.Color()
  suspension(q)
  let count=0
@@ -206,7 +234,7 @@ test('O alambrado ocupa só uma aresta e é pouco mais alto que uma pessoa do jo
  for(const lv of [1,2,3]){
   const mesh=model(8,false,false,lv)
   const {min,max}=new T.Box3().setFromObject(mesh)
-  assert.ok(max.y>.42&&max.y<.53)
+  assert.ok(max.y>.25&&max.y<.33)
   assert.ok(max.x-min.x>.99&&max.z-min.z<.06)
   release(mesh)
  }
@@ -223,13 +251,13 @@ test('A animação do vale mantém os valores da simulação, inclusive ao secar
  assert.deepEqual(s,before)
  }
 })
-test('Casas, lojas e espaços públicos ficam fora do gabarito dos vagões',()=>{
+test('Casas, lojas e espaços públicos deixam o passeio arborizado livre',()=>{
  for(const p of properties){
   if(['trees','campus','farm'].includes(p.kind))continue
   const shapes=batch()
   drawProperty(shapes,p)
   const group=shapes.done(),box=new T.Box3().setFromObject(group)
-  assert.ok(!box.isEmpty()&&(box.min.z>railZ+.36||box.max.z<railZ-.36),p.k)
+  assert.ok(!box.isEmpty()&&(box.min.z>walkwayZ+.36||box.max.z<walkwayZ-.36),p.k)
   release(group)
  }
 })

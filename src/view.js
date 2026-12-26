@@ -144,7 +144,7 @@ export function view(canvas,api){
   }
  }
  const edgeCursor=new T.Group()
- for(const y of [.075,.486]){
+ for(const y of [.054,.29]){
   const strip=new T.Mesh(line,ink)
   strip.scale.set(1,.022,.038);strip.position.y=y;strip.renderOrder=8
   edgeCursor.add(strip)
@@ -177,7 +177,7 @@ export function view(canvas,api){
  function hitsBarrier(v){
   const vertical=edgeRotation(v.x),dx=vertical?.079:.5,dz=vertical?.5:.079
   segmentBox.min.set(v.x-dx,0,v.z-dz)
-  segmentBox.max.set(v.x+dx,.5,v.z+dz)
+  segmentBox.max.set(v.x+dx,.31,v.z+dz)
   if(!ray.ray.intersectBox(segmentBox,segmentHit))return Infinity
   return ray.ray.origin.distanceTo(segmentHit)
  }
@@ -202,16 +202,6 @@ export function view(canvas,api){
   const lot=districts[k]
   if(!obj.visible||Math.abs(a.x-lot.cx)>lot.w/2+3||Math.abs(a.z-lot.cz)>lot.d/2+3)continue
   const d=ray.intersectObject(obj)[0]?.distance
-  if(d<dist){which=lot;dist=d}
- }
- const box=new T.Box3(),point3=new T.Vector3()
- for(let x=Math.round(a.x)-2;x<=Math.round(a.x)+2;x++)for(let z=Math.round(a.z)-2;z<=Math.round(a.z)+2;z++){
-  const lot=districts[key(x,z)]
-  if(lot?.kind!=='farm')continue
-  const r=.435
-  box.min.set(x-r,.04,z-r);box.max.set(x+r,1.19,z+r)
-  if(!ray.ray.intersectBox(box,point3))continue
-  const d=ray.ray.origin.distanceTo(point3)
   if(d<dist){which=lot;dist=d}
  }
  if(which)return {x:which.x,z:which.z}

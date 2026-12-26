@@ -4,6 +4,13 @@ import {fresh,build,tick,setBoost,invalid,rates} from './src/game.js'
 import {district,homes,pressure,purchase,insulate,terms} from './src/district.js'
 import {valley} from './src/valley.js'
 import * as T from 'three'
+
+// The negotiation tests start with access along the northern road.
+function connectedDistrict(){
+ const s=fresh()
+ for(const k of ['9,-3','15,-3','15,-9','15,-14','21,-14'])s.land.plots[k]={done:true}
+ return s
+}
 test('O bairro recebe ruído por distância e carga. Barreiras reduzem o prazo de licença.',()=>{
  const s=fresh(),before=district(s)
  assert.ok(before.local[0]>before.local[7])
@@ -16,7 +23,7 @@ test('O bairro recebe ruído por distância e carga. Barreiras reduzem o prazo d
  build(s,0,0,5);build(s,0,0,0);assert.equal(district(s).level,before.level)
 })
 test('Recusa, saldo e tentativas repetidas não permitem compras indevidas',()=>{
- const s=fresh()
+ const s=connectedDistrict()
  assert.equal(purchase(s,1,180),'refused')
  assert.equal(purchase(s,1,1e6),'funds')
  assert.equal(purchase(s,1,NaN),'invalid')
@@ -28,7 +35,7 @@ test('Recusa, saldo e tentativas repetidas não permitem compras indevidas',()=>
  assert.equal(district(s).people,1)
 })
 test('Três desfechos da mesma família têm custos, revolta e prazo diferentes',()=>{
- const cases=[fresh(),fresh(),fresh()]
+ const cases=[connectedDistrict(),connectedDistrict(),connectedDistrict()]
  pressure(cases[2],0)
  for(const [i,s] of cases.entries()){
  assert.equal(purchase(s,0,i===2?150:220,i===0),'sold')
@@ -41,7 +48,7 @@ test('Três desfechos da mesma família têm custos, revolta e prazo diferentes'
  }
 })
 test('Licença em andamento responde ao isolamento. A crise pausa os pedidos.',()=>{
- const a=fresh(),b=fresh()
+ const a=connectedDistrict(),b=connectedDistrict()
  for(const s of [a,b]){purchase(s,0,220);tick(s,2)}
  insulate(a,'-1,-1');tick(a,4);tick(b,4)
  assert.ok(a.lots[0].progress>b.lots[0].progress)
@@ -49,7 +56,7 @@ test('Licença em andamento responde ao isolamento. A crise pausa os pedidos.',(
  a.crisis=true;tick(a,50);assert.equal(a.lots[0].progress,before)
 })
 test('Uma casa comprada precisa de licença e só admite datacenters. A fibra combina com o pico.',()=>{
- const s=fresh()
+ const s=connectedDistrict()
  assert.ok(build(s,homes[0].x,homes[0].z,0));purchase(s,0,220)
  assert.ok(build(s,homes[0].x,homes[0].z,0));tick(s,18);assert.ok(build(s,homes[0].x,homes[0].z,2))
  assert.equal(build(s,homes[0].x,homes[0].z,0),'');assert.equal(rates(s).income,15.75)
@@ -59,12 +66,16 @@ test('Uma casa comprada precisa de licença e só admite datacenters. A fibra co
  assert.equal(build(s,homes[0].x,homes[0].z,0),'')
 })
 test('As nove casas passam a lote vazio e datacenter sem ocupar a rua',()=>{
- const s=fresh(),animate=valley(new T.Scene());s.cash=5000;s.era=4
+ const s=connectedDistrict(),animate=valley(new T.Scene());s.cash=5000;s.era=4
  assert.equal(animate.parcels.length,9)
- for(const h of homes)assert.equal(purchase(s,h.id,h.value+h.extra,true),'sold')
+ for(const h of homes){
+  assert.equal(purchase(s,h.id,h.value+h.extra,true),'sold')
+  animate.sync(s)
+  const parcel=animate.parcels[h.id]
+  assert.ok(!parcel.obj.visible&&parcel.lot.visible&&!parcel.ready.visible)
+  tick(s,40)
+ }
  animate.sync(s)
- assert.ok(animate.parcels.every(h=>!h.obj.visible&&h.lot.visible&&!h.ready.visible))
- tick(s,40);animate.sync(s)
  assert.ok(animate.parcels.every(h=>h.ready.visible))
  for(const h of homes)assert.equal(build(s,h.x,h.z,0),'')
  animate.sync(s)
@@ -79,7 +90,7 @@ test('A pressão pode causar a revolução e o encerramento bloqueia as demais t
 })
 test('Os vizinhos ainda residentes relatam o barulho e reagem ao isolamento',async()=>{
  const {complaintsNow}=await import('./src/district.js')
- const s=fresh()
+ const s=connectedDistrict()
  assert.equal(complaintsNow(s).length,0)
  purchase(s,0,220);tick(s,18)
  assert.equal(build(s,homes[0].x,homes[0].z,0),'')

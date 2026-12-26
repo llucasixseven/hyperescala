@@ -145,7 +145,7 @@ export function townscape(scene,p,models){
    const q=batch(),fade=batch()
    for(const a of properties){
     const {x,z,k,kind}=a
-    if(kind==='home'||kind==='campus'||kind==='farm')continue
+    if(kind==='home'||kind==='campus'||kind==='farm'&&!s.land.plots[k])continue
     const obj=models.get(k)
     if(obj)obj.visible=!s.land.plots[k]
     if(s.land.plots[k]){

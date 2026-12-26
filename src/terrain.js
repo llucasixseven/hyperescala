@@ -1,14 +1,14 @@
 import * as T from 'three'
 import {batch} from './models.js'
 import {shrub,rock} from './shapes.js'
-import {avenues,roads,roadStart,roadEnd,avenueEnd,railZ,campus,bounds} from './land.js'
+import {avenues,roads,roadStart,roadEnd,avenueEnd,campus,bounds} from './land.js'
 
 import {stream,halfWidth,shallows,bankHeight,bridgeHeight,waterY} from './river.js'
 export function height(x,z){
  const ground=bankHeight(x,z)-.012
  const d=Math.max(0,Math.min(-x-10.6,stream(z)-halfWidth(z)-x-1.6),bounds.north-1.7-z,z-bounds.south-1.7,x-bounds.right-1.7)
  if(!d||x>81&&x<87&&Math.abs(z)<3.2)return ground
- let streets=Math.abs(z-railZ)
+ let streets=Infinity
  for(const v of avenues)if(z>=roads[0]-1&&z<=avenueEnd(v)+1)streets=Math.min(streets,Math.abs(x-v))
  for(const v of roads)if(x>=roadStart(v)-1&&x<=roadEnd(v)+1)streets=Math.min(streets,Math.abs(z-v))
  // Leave enough flat ground for a full mesh cell beyond either road shoulder.

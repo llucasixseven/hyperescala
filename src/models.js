@@ -248,12 +248,14 @@ function factory(p,t,lv){
  for(let j=-2;j<=2;j++)b(.043+.137*j,.34,.13,.064,.054,.056,'#db3f36')
  for(let j=0;j<lv;j++){
   const px=(j-(lv-1)/2)*.214
+  p.at(px*.36,.036,.329*.36,.64)
   for(const i of [-1,1])b(px+.029*i,.158,.329,.044,.125,.058,dark)
   round(px,.239,.329,.132,.127,.095,blue)
   b(px,.249,.38,.127,.029,.008,'!#f5ff73')
   cyl(px,.337,.329,.102,.094,['#ba7850','#f3b581','#754335'][j])
   cyl(px,.396,.329,.13,.044,dark)
   b(px,.383,.383,.118,.017,.067,dark)
+  p.at()
  }
  }else{
  b(0,.225,0,.81,.18,.56,dark)
@@ -311,15 +313,15 @@ function additions(p,t,lv){
   }
  }
 }
-// A post is just taller than a guard (~0.42 units). Both fence systems use
+// A post rises just above the pedestrians. Both fence systems use
 // the same one-unit profile, with the wires clipped to the post centres.
 export function chainLink(p,level,{x=0,z=0,vertical=false,security=false,damaged=false,broken=false}={}){
- const h=.458+.011*(level-1),a=vertical?Math.PI/2:0
+ const h=.272+.009*(level-1),a=vertical?Math.PI/2:0
  const rail=(u,y,length,height,depth,color,tilt=0,g)=>p.b(x+(vertical?0:u),y,z-(vertical?u:0),length,height,depth,color,0,a,tilt,g)
  const metal=damaged?'#bd6445':security?['#536675','#2d5561','#2b695e','#554d6b','#384555'][level-1]:['#85949b','#397e83','#475665'][level-1]
  const trim=damaged?'#ff9d58':security?'#b6c5d0':['#dae3e4','#74e1d6','#f0bc46'][level-1]
- const bottom=.062,top=h-.014,r=.481
- rail(0,.026,1,.064,.051,security?'#777e81':'#a49d8b')
+ const bottom=.037,top=h-.014,r=.481
+ rail(0,.02,1,.044,.045,security?'#777e81':'#a49d8b')
  for(const u of [-r,r]){
   const post=broken?.091:h
   rail(u,post/2,.033,post,.033,metal,0,drum)

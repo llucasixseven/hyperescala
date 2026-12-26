@@ -81,6 +81,7 @@ test('Protesto, paralisação e energia insuficiente reduzem o trabalho entregue
 
 test('A tarifa de pico e a fibra do bairro aumentam a renda sem gerar PF extras',()=>{
  const s=fresh(),h=homes[0]
+ for(const k of ['9,-3','15,-3'])s.land.plots[k]={done:true}
  assert.equal(purchase(s,h.id,h.value,true),'sold')
  tick(s,START)
  assert.equal(build(s,h.x,h.z,0),'')

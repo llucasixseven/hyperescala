@@ -37,6 +37,7 @@ function swimmer(parent,index,x,z,facing,role){
  wake.b(0,.012,0,.63,.32,.51,'!#a0ede8',0,0,0,ring)
  const ripple=wake.done()
  group.add(q.done(),ripple)
+ group.scale.setScalar(.55)
  const arms=[]
  for(const side of [-1,1]){
   const parts=batch()
@@ -51,7 +52,7 @@ function swimmer(parent,index,x,z,facing,role){
   const stroke=t*(role==='float'?1.28:4.4)+index*2.21
   group.position.set(x*width+.036*Math.cos(stroke*.38),.013*Math.sin(stroke)+.028*reach,z+.052*Math.cos(stroke*.57))
   group.rotation.y=facing+.13*Math.sin(stroke*.37)
-  ripple.position.y=-group.position.y
+  ripple.position.y=-group.position.y/group.scale.y
   ripple.scale.setScalar(.72+.23*Math.sin(stroke-.84))
   for(let i=0;i<2;i++){
    const side=i?1:-1

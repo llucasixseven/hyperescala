@@ -10,13 +10,15 @@ Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove eta
 
 ## Modelo de IA
 
-Arraste a rede para girar e use a roda do mouse ou dois dedos para aproximar. Selecione um ponto para ver os efeitos e toque nos requisitos em vermelho para resolver o que falta. Cada estudo libera uma das 15 ferramentas. Os 300 ajustes menores usam o caixa e exigem laboratórios, mas preservam o estudo disponível.
+Arraste a rede para girar e use a roda do mouse ou dois dedos para aproximar. Selecione um ponto para ver os efeitos e toque nos requisitos em vermelho para resolver o que falta. A rede tem 30 ferramentas e 600 ajustes. Cada estudo libera uma ferramenta. Os ajustes menores usam o caixa e exigem laboratórios, preservando o estudo disponível.
+
+Os ícones ficam dentro de esferas translúcidas. Quando duas esferas se alinham, o toque seleciona a mais próxima. A ficha abre à esquerda. Cada conexão começa cinza e ganha a cor do ramo, filamentos e pulsos ao ser ativada. Resumo aumenta a cota diária em 300 tokens, Previsão mostra o clima de depois de amanhã no celular e Simulação acrescenta 10% à velocidade dos estudos.
 
 Toque no Pipê no centro da rede para avançar de nível. Um toque no fundo fecha a ficha e outro volta ao vale. A tecla **Esc** fecha a rede.
 
 ## Terrenos
 
-Abra **Terrenos** para ver a cidade de cima. Arraste a planta, use a roda ou faça uma pinça para mudar a escala. Toque em um lote para centralizá-lo e em **Consultar terreno** para abrir a ficha. As gotas indicam fontes de água. Toque em uma delas para ver o caminho desde a área liberada. **Cidade inteira** restaura a visão geral.
+Abra **Terrenos** para ver a cidade de cima. Arraste a planta, use a roda ou faça uma pinça para mudar a escala. Toque em um lote para centralizá-lo e em **Consultar terreno** para abrir a ficha. As gotas indicam fontes de água. Toque em uma delas para ver o caminho desde a área liberada. Afaste a câmera para recuperar a visão geral. Selecione o campus para instalar ou gerenciar o gradil de todo o perímetro.
 
 ## Executar localmente
 
@@ -51,10 +53,10 @@ A tabela mostra os cinco primeiros níveis. Os limites continuam aumentando até
 
 ## Primeiro estudo
 
-1. Construa um **Laboratório** por $180 mil e mais um **Datacenter** por $100 mil. Toque em **Modelo de IA** no rodapé e escolha **Estudar por $120 mil**.
+1. Construa um **Laboratório** por $180 mil e mais um **Datacenter** por $100 mil. Toque em **Modelo de IA** no rodapé e selecione uma das seis esferas ligadas ao centro. Toque em **Estudo** e confirme o investimento de $120 mil.
 2. Aguarde 12 segundos de simulação com energia suficiente. Cada laboratório exigido pelo estudo consome 2 MW e 0,0008 ponto de água por segundo durante o processamento em condições normais. A falta de energia desacelera o estudo. Sem servidores ativos ou sem laboratórios qualificados, ele pausa e mantém o progresso.
-3. Quando a barra dentro do botão verde encher, abra **Modelo de IA** e escolha um ponto disponível. Compare os efeitos e confirme a adição. Cada estudo libera uma escolha permanente. Os ramos de Voz, Imagem e Lógica têm 15 atributos ao todo. Verde indica um recurso ativo, lilás indica uma opção disponível e cinza indica que falta o atributo anterior. Os ramos partem do centro em várias direções. Toque em **Ipê** no centro da teia para consultar o conjunto.
-4. No mesmo painel, com um atributo, dois datacenters e $350 mil, avance para Startup. A campanha tem 15 avanços até AGI. Cada avanço exige mais um atributo, datacenters e o investimento da etapa. Os três últimos avanços exigem 20, 23 e 27 datacenters. Para chegar à AGI, reúna os 15 atributos e $120 mi.
+3. Quando a barra dentro do botão verde encher, abra **Modelo de IA** e escolha um ponto disponível. Compare os efeitos e toque em **Melhorar**. Cada estudo libera uma escolha permanente. Os seis ramos iniciais são Voz, Dados, Imagem, Escrita, Lógica e Visão.
+4. Toque no Pipê no centro. Com uma ferramenta, dois datacenters e $350 mil, avance para Startup. A campanha tem 15 avanços até AGI. Cada avanço exige mais um atributo, datacenters e o investimento da etapa. Os três últimos avanços exigem 20, 23 e 27 datacenters. Para chegar à AGI, reúna 15 das 30 ferramentas e $120 mi.
 
 | Estudo | Laboratórios qualificados | Nível mínimo de cada um |
 | --- | --- | --- |
@@ -63,9 +65,9 @@ A tabela mostra os cinco primeiros níveis. Os limites continuam aumentando até
 | 3º ao 5º | 2 | 2 |
 | 6º e 7º | 3 | 2 |
 | 8º ao 10º | 3 | 3 |
-| 11º ao 15º | 4 | 3 |
+| 11º ao 30º | 4 | 3 |
 
-Os três primeiros estudos funcionam com qualquer datacenter ativo. O quarto exige três servidores ativos de nível 2. Cada novo estudo exige mais um. A partir do nono, esses servidores precisam ser de nível 3. O último exige 14. Se faltarem servidores ou laboratórios qualificados durante a pesquisa, o progresso fica guardado até a equipe recuperar a capacidade. A duração sobe de 12 s a 658 s com a rede em plena carga. Os atributos somam percentuais à receita e alteram a aprovação, a demanda elétrica e a retirada de água. O modelo começa com mensalidade de $20. Reajustes e cobranças em créditos já estão refletidos no percentual de receita de cada ponto.
+Os três primeiros estudos funcionam com qualquer datacenter ativo. O quarto exige três servidores ativos de nível 2. Até o 15º estudo, cada novo projeto exige mais um. A partir do nono, esses servidores precisam ser de nível 3. Do 15º ao 30º estudo a exigência permanece em 14 datacenters de nível 3. Se faltarem servidores ou laboratórios qualificados durante a pesquisa, o progresso fica guardado até a equipe recuperar a capacidade. A duração sobe de 12 s a 658 s com a rede em plena carga. Os atributos somam percentuais à receita e alteram a aprovação, a demanda elétrica e a retirada de água. O modelo começa com mensalidade de $20. Reajustes e cobranças em créditos já estão refletidos no percentual de receita de cada ponto.
 
 ## Melhorias e baterias
 
@@ -124,13 +126,13 @@ A aprovação combina a resposta aos atributos, as fontes de energia, as barreir
 
 O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 160 espaços, 158 estão livres no início da partida. Uma faixa de mata separa o campus dos bairros. A prefeitura fica no centro urbano, mais de 40 espaços a leste do datacenter. Cada lote residencial ou comercial tem de 16 a 42 espaços.
 
-Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Os campos secam em ritmos diferentes com o calor e a redução da vazão. As vacas caminham e pastam. Toque na propriedade para ver a situação dos seis campos. Use **Terrenos → Voltar ao campus** para retornar à área inicial.
+Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Os campos secam em ritmos diferentes com o calor e a redução da vazão. Cada vaca escolhe onde pastar, desvia dos obstáculos e procura a sombra à noite. Toque na propriedade para ver os seis campos e o preço do terreno. Para retornar à área inicial, toque em **Terrenos → Campus → Ver no vale**.
 
-O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços públicos ocupam 711 espaços protegidos. O gradil inicial tem 52 trechos e custa $260 mil.
+O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços comunitários podem ser comprados. A prefeitura permanece como sede dos acordos municipais. O gradil inicial tem 52 trechos e custa $260 mil.
 
 Os lagos menores têm margens próprias. Procure as garças, a barragem de pedra e o mirante de madeira junto ao museu.
 
-Passe o mouse sobre uma propriedade negociável ou espaço público, como as pistas de skate, para ver o contorno branco do lote. Toque em uma casa, comércio ou área de mata para abrir a proposta com uma imagem do terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
+Passe o mouse sobre uma propriedade negociável ou espaço público, como as pistas de skate, para ver o contorno branco do lote. Toque em uma casa, comércio ou área de mata para abrir a proposta com uma imagem do terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar ruas e o passeio arborizado. A planta e a vista 3/4 mostram um aviso vermelho se faltar acesso. Nesse caso o botão de compra aparece em cinza com o preço. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
 
 - Uma área de mata leva quatro segundos para limpar. A equipe de corte retira as árvores e a madeira.
 - Uma casa comum leva seis segundos para demolir. A compra inclui a mudança e acrescenta dois pontos de revolta. Demolir um comércio acrescenta cinco. A licença leva mais quatro segundos em lotes comuns, dez nas margens e vinte no museu.
@@ -140,7 +142,7 @@ Passe o mouse sobre uma propriedade negociável ou espaço público, como as pis
 - Nesses três lagos a rede se conecta assim que a obra na margem termina. Cada um contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
 - Em **Terrenos → Lago da Serra → Ver cachoeira**, conheça o parque ao norte. No início da partida o caminho sugerido exige a compra e a limpeza de sete lotes. Ao liberar a entrada, escolha **Avaliar captação** para decidir se quer instalar a bomba de $1,8 mi. É possível preservar o lago e voltar a decidir mais tarde.
 - A instalação é permanente e oferece 500 pontos de reserva. Ela acrescenta 25 pontos de revolta, desconta 12 pontos de aprovação além do efeito da revolta e antecipa o próximo protesto. Durante a retirada de água do parque, a revolta ganha mais 0,04 ponto por segundo.
-- Entre em **Terrenos → Gradil** para cercar as bordas dos lotes já limpos e comprados. O primeiro gradil custa $5 mil por trecho. A cada expansão, estenda a cerca nas novas bordas. Divisórias internas desaparecem. O reparo é cobrado pelo dano acumulado.
+- Entre em **Terrenos → Campus → Instalar gradil** para cercar as bordas dos lotes já limpos e comprados. O primeiro gradil custa $5 mil por trecho. A cada expansão, estenda a cerca nas novas bordas. Divisórias internas desaparecem. O reparo é cobrado pelo dano acumulado.
 - Cada marcha danifica o trecho que atingiu. Marchas pequenas causam um ou dois pontos de dano por segundo e grandes causam seis. O grupo segue em frente se o trecho ceder. Os níveis 1, 3, 6, 10 e 13 do vale liberam gradis com resistência de 22, 48, 84, 135 e 200 pontos por trecho.
 
 ## Barreiras acústicas e guaritas
@@ -184,7 +186,7 @@ As metas, os bônus e as cauções das novas propostas acompanham o número de d
 
 ## Negociar uma casa
 
-1. Entre em **Bairro → Casas** ou toque em uma das cinco casas da Rua do Ipê ao norte e quatro da Rua da Estação a leste. As demais casas são cenário.
+1. Entre em **Bairro → Casas** ou toque em uma das cinco casas da Rua do Ipê ao norte e quatro da Rua da Estação a leste. As outras casas têm compra direta.
 2. Leia o relato da família, ajuste sua proposta e decida se vai pagar $80 mil de apoio à mudança. Cada família tem um preço mínimo. Se a proposta for recusada, ela informa quanto pede. A recusa não custa dinheiro.
 3. O botão de pressão abre uma confirmação. Na ficção do jogo a empresa inventa que o bairro vai ser abandonado. A ação custa $25 mil e reduz o preço mínimo em $70 mil. A satisfação perde 5 pontos e a revolta sobe 6 mesmo se você desistir da compra. Cada casa só pode sofrer essa ação uma vez.
 4. Uma venda aceita substitui a casa por um lote em análise. A licença é solicitada automaticamente. Feche o painel e acompanhe o prazo no botão Bairro.
@@ -229,11 +231,11 @@ Para testar, construa mais um datacenter, outra térmica e um prédio de ar frio
 Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e Three.js estão incorporados. No iPhone, o visualizador de anexos pode bloquear JavaScript. Para testar em uma rede local, sirva somente a pasta que contém o HTML com um servidor HTTP de sua escolha e abra a página no Safari. Abra as configurações com **Esc** no mapa ou pela engrenagem **Ajustes** no celular. Use **Salvar partida** antes de fechar e **Retomar partida** para voltar. Ao retomar um jogo do mapa anterior, as compras são agrupadas por propriedade e os endereços que conflitam com o novo traçado são realocados. O salvamento é manual, com uma vaga local por navegador e origem. Se o navegador bloquear armazenamento em arquivos locais, o jogo avisa.
 
 - Escolha uma construção e toque em um terreno livre. Para remover, toque no prédio, escolha **Mover → Demolir** e confirme. A demolição não dá reembolso.
-- Arraste para deslocar a câmera. Aproxime e afaste com a pinça ou a roda do mouse. Abra **Terrenos → Ver cidade inteira** para localizar o vale.
+- Arraste para deslocar a câmera. Aproxime e afaste com a pinça ou a roda do mouse. Abra **Terrenos** para localizar o vale.
 - Use a aba Índices no celular para consultar as regras. PF significa petaflops. O valor de energia indica a sobra ou o déficit de potência em MW.
 - Construa um laboratório e mais um datacenter. Conclua o primeiro estudo, escolha um atributo e junte $350 mil para passar de Garagem para Startup.
 - Toque na placa vermelha antes que a marcha chegue para negociar. Se um servidor parar, ele volta após dez segundos de simulação.
-- Abra **Ajustes** para ver as etapas, viajar a Marte, salvar a partida, ajustar a qualidade ou silenciar o sino da passagem de nível.
+- Abra **Ajustes** para ver as etapas, viajar a Marte, salvar a partida, ajustar a qualidade ou silenciar a voz de Pipê.
 - Se gastar tudo e ficar sem geração de energia ou sem datacenters, pode ser necessário reiniciar em **Ajustes**.
 
 ## Arquivos
@@ -245,11 +247,12 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/overclock.js | Relógio, alertas, comparação de receitas e botão de overclock |
 | src/contracts.js | Painel de propostas, ritmo de entrega e resultado dos contratos |
 | src/systems.js | Clima, atributos, requisitos de pesquisa, campanhas e risco de protesto |
-| src/network.js | Teia neural, pesquisa e avanço de era |
+| src/network.js, src/brain.js e src/neural-scene.js | Teia neural em 3D, pesquisa e avanço de era |
+| src/pasture.js | Deslocamento, pastoreio e descanso das vacas |
 | src/construction.js | Loja horizontal, seleção, movimento, rotação e demolição |
 | src/operations.js | Prédios, rede elétrica, marketing e jornal do celular |
 | src/land.js e src/expansion.js | Lotes, captação, gradil e mapa de expansão |
-| src/townscape.js e src/traffic.js | Cidade, máquinas, sinais de trânsito e ferrovia |
+| src/townscape.js e src/traffic.js | Cidade, máquinas, veículos e sinais de trânsito |
 | src/park.js | Lago, cachoeira e estação de captação do Parque da Serra |
 | src/river.js e src/bathers.js | Traçado do rio, margens e animação dos banhistas |
 | src/uplands.js | Rio acima da cachoeira, encosta e distribuição de árvores na serra |
@@ -283,7 +286,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os 95 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |
@@ -294,7 +297,7 @@ Dados de referência coletados antes dos últimos ajustes de texto e do painel d
 
 ## Escopo
 
-A ferrovia e o tráfego compõem o cenário. O trem circula a cada 116 segundos de animação. Os carros respeitam os semáforos e as cancelas. O sino toca nas passagens visíveis após a primeira interação e pode ser silenciado em **Ajustes**. A validação em aparelhos físicos continua pendente.
+Os carros respeitam os semáforos e mantêm distância dos veículos à frente. O passeio arborizado liga os quarteirões ao sul do campus. A validação em aparelhos físicos continua pendente.
 
 ## Abertura no celular
 A prévia de um arquivo pode bloquear a execução de JavaScript. Abra o HTML completo em um navegador ou visualizador que execute JavaScript com WebGL 2. As miniaturas foram renderizadas a partir dos modelos do jogo e estão em src/thumbs.json. A abertura usa qualidade média em telas com lado menor abaixo de 760 pixels, inclusive em modo paisagem. O parâmetro ?leve=1 inicia na qualidade baixa, com antialiasing desligado. A opção Baixa do menu também reduz resolução e sombras em uma partida em andamento.

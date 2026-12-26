@@ -1,5 +1,5 @@
 import {effects,level as buildingLevel,specs,activeBarriers} from './systems.js'
-import {residences,trimFence,favored} from './land.js'
+import {residences,trimFence,favored,adjacent,districts} from './land.js'
 // Fictional household stories and game units. The noise index is not a physical measurement.
 const residents=[
  ['Célia e Davi',3,220,0,'Meu filho vai a pé pra escola. A gente teria que mudar a rotina toda.','Davi manteve a escola e ainda joga bola com os amigos da rua.','Davi agora passa 40 minutos no ônibus para chegar à escola.','Sem vaga perto da casa nova, Davi perdeu um mês de aula.'],
@@ -79,6 +79,7 @@ export function terms(s,id,offer,move){
 export function purchase(s,id,offer,move=false){
  const h=homes[id],a=s.lots[id]
  if(!h||!a||s.end||s.crisis||a.sold||!Number.isInteger(offer)||offer<0||typeof move!=='boolean')return 'invalid'
+ if(!adjacent(s,districts[h.key]))return 'inaccessible'
  const contract=terms(s,id,offer,move)
  if(!contract.accepted)return 'refused'
  if(s.cash<contract.price)return 'funds'

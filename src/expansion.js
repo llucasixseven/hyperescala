@@ -1,6 +1,6 @@
 import {office} from './office.js'
 import {cropStress} from './systems.js'
-import {cadastre,sheet} from './cadastre.js'
+import {cadastre,sheet,noAccess} from './cadastre.js'
 import {cash} from './money.js'
 import {adjacent,buyLand,fenceQuote,workFence,BRIBE,landQuote,
  favored,payCouncil,park,parkIndex,connectPark,sources} from './land.js'
@@ -8,7 +8,6 @@ const $=id=>document.getElementById(id)
 export function expansion({get,world,panel,close,events,town,say}){
  let plan,preserve=false
  function focus(x,z,scale=1.35){close();world.focus(x,z,scale)}
- function goHome(){close();world.reset()}
  function council(rain=false){
   const s=get(),c=s.land.council,active=favored(s)
   const info=office(active,rain===true)+`<section class="deal">
@@ -28,19 +27,6 @@ export function expansion({get,world,panel,close,events,town,say}){
   const s=get()
   if(p.kind==='home')return town.house(p.id)
   if(p.kind==='hall')return council()
-  if(p.kind==='farm'){
-   const stress=cropStress(s)
-   const fields=stress.map(n=>`<i style="background:hsl(${90-68*n} 45% 51%)"></i>`).join('')
-   return panel('farm','Zona rural · '+p.w+' × '+p.d,p.name,
-    `<img class="lotPreview" alt="Vista da fazenda" src="${world.photo(s,3,-11.4,25,.3,.23,.81)}">
-    <div class="step">Campos secos <b>${stress.filter(n=>n>=.5).length} de 6</b></div><div class="fields">${fields}</div>
-    <p class="fine">Calor e pouca água secam a lavoura. A chuva ajuda na recuperação.</p>`,
-    [['Ver fazenda',()=>focus(p.cx,p.cz,.45),'primary']])
-  }
-  if(p.civic){
-   const detail={plaza:'O monumento homenageia as famílias que fundaram o vale.',park:'A vizinhança se encontra à sombra das árvores e junto ao chafariz.',court:'A quadra recebe o campeonato de basquete do bairro.',skate:'A antiga área ferroviária virou uma pista de skate.',chapel:'A capela é ponto de encontro da comunidade.'}[p.kind]
-   return panel('civic','Patrimônio protegido',p.name,`<img class="lotPreview" src="${world.lotPreview(p)}" alt="${p.name}"><p>${detail}</p>`,[['Ver no vale',()=>focus(p.cx,p.cz),'primary']])
-  }
   const job=s.land.plots[p.root],ok=adjacent(s,p),q=landQuote(s,p)
   const title=p.name||(p.kind==='house'?'Casa de bairro':'Área de mata')
   const text={
@@ -49,21 +35,35 @@ export function expansion({get,world,panel,close,events,town,say}){
    museum:'Perda do acervo · +22 de revolta.',
    trees:'Desmatamento · multa e dano ao planeta.'
   }[p.kind]
-  const info=job?(s.time<job.start+p.duration?'Máquinas no terreno. ':'Aguardando licença. ')+'Faltam '+Math.ceil(job.until-s.time)+' s para liberar o lote.':!ok?'Conecte um lote vizinho ao campus.':text
+  const info=job?(s.time<job.start+p.duration?'Máquinas no terreno. ':'Aguardando licença. ')+'Faltam '+Math.ceil(job.until-s.time)+' s para liberar o lote.':text
   const buttons=[]
-  if(!job&&ok)buttons.push(['Comprar e '+(p.kind==='trees'?'limpar':'demolir')+' · '+cash(q.cost),()=>{
+  if(!job)buttons.push(['Comprar e '+(p.kind==='trees'?'limpar':'demolir')+' · '+cash(q.cost),()=>{
    if(buyLand(s,p.k)){
     focus(p.cx,p.cz,1.24);events()
     if(!s.end)say('Obra e liberação · '+(p.duration+q.wait)+' s')
    }
-  },'primary',s.cash<q.cost])
+  },ok?'primary':'unreachable',!ok||s.cash<q.cost])
   if(p.kind==='museum'&&!job)buttons.push(['Preservar e ver o desvio',()=>{preserve=true;map(2)}])
-  buttons.push(['Ver no vale',()=>focus(p.cx,p.cz,1.72)])
+  const rural=p.kind==='farm'
+  buttons.push([rural?'Ver fazenda':'Ver no vale',()=>focus(p.cx,p.cz,rural?.45:1.72)])
+  if(p.civic&&!job){
+   const detail={plaza:'Monumento às famílias fundadoras.',park:'Praça com chafariz.',court:'Sede do campeonato de basquete.',skate:'Pista de skate do bairro.',chapel:'Ponto de encontro da comunidade.'}[p.kind]
+   let body
+   if(rural){
+    const stress=cropStress(s)
+    const fields=stress.map(n=>`<i style="background:hsl(${90-68*n} 45% 51%)"></i>`).join('')
+    body=`<img class="lotPreview" alt="Vista da fazenda" src="${world.photo(s,3,-11.4,25,.3,.23,.81)}">
+     <div class="step">Campos secos <b>${stress.filter(n=>n>=.5).length} de 6</b></div><div class="fields">${fields}</div>`
+   }else body=`<img class="lotPreview" src="${world.lotPreview(p)}" alt="${p.name}"><p>${detail}</p>`
+   const warning=!ok?noAccess:s.cash<q.cost?'<p class="warn">Faltam '+cash(q.cost-s.cash)+'.</p>':''
+   return panel(rural?'farm':'civic',(rural?'Zona rural':'Espaço comunitário')+' · '+p.w+' × '+p.d,p.name,
+    body+'<p class="fine">Demolição · +2 de revolta</p>'+warning,buttons)
+  }
   const costs=`<div class="step">Terreno · ${p.w} × ${p.d} (${p.cells.length} espaços) <b>${cash(q.price)}</b></div>
    <div class="step">Multa ambiental <b>${cash(q.fine)}</b></div>
    <div class="step">Obra · ${p.duration} s <b>${q.wait?'Licença +'+q.wait+' s':'Liberação imediata'}</b></div>`
   const photo=job?'':`<img class="lotPreview" src="${world.lotPreview(p)}" alt="Vista do lote · ${title}">`
-  panel('parcel','Lote '+p.k+' · Caixa '+cash(s.cash),title,photo+'<p>'+info+'</p>'+(!job?costs:'')+
+  panel('parcel','Lote '+p.k+' · Caixa '+cash(s.cash),title,photo+(!ok&&!job?noAccess:'<p>'+info+'</p>')+(!job?costs:'')+
    (p.shore===parkIndex?'<p class="fine">Este terreno dá acesso ao lago. A instalação da bomba é opcional e provoca uma reação forte no bairro.</p>':p.shore!=null?'<p class="fine">A liberação conecta a rede à fonte '+sources[p.shore].name+'.</p>':'')+
    (!job&&ok&&s.cash<q.cost?'<p class="warn">Faltam '+cash(q.cost-s.cash)+'.</p>':''),buttons)
  }
@@ -105,8 +105,8 @@ export function expansion({get,world,panel,close,events,town,say}){
  }
  function map(index){
   panel('land','','Planta do vale',sheet)
-  plan=cadastre(get(),world,{focus,home:goHome,fence,parcel,intake,preserve},index)
+  plan=cadastre(get(),world,{focus,fence,parcel,intake,preserve},index)
  }
  function leave(){plan?.leave();plan=null}
- return {map,parcel,fence,council,leave,paint:()=>plan?.paint()}
+ return {map,parcel,council,leave,paint:()=>plan?.paint()}
 }

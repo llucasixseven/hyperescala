@@ -16,9 +16,7 @@ import {clock,eras,endings,key,fresh,build,tick,mars,rates,negotiate,decide} fro
 import {view} from './view.js'
 import {expansion} from './expansion.js'
 import {districts,cleared,lakeAt,waterSupply,sources,restoreLand} from './land.js'
-import {armBell,bellEnabled,toggleBell} from './traffic.js'
 import {cash} from './money.js'
-document.addEventListener('pointerdown',armBell)
 const $=id=>document.getElementById(id), click=(id,fn)=>$(id).onclick=fn
 const paths={
  shop:'M3 11v10h18V11M2 10l2-7h16l2 7M2 10a3.3 3 0 0 0 6.6 0 3.4 3 0 0 0 6.8 0 3.3 3 0 0 0 6.6 0M9 21v-6h6v6',
@@ -243,7 +241,6 @@ function menu(){
   <div class="kicker">Qualidade gráfica</div><div class="row" id="quality"></div>`
  modal('menu','Hyperescala · Pausa','Configurações',body,[
   ['Continuar',close,'primary'],
-  ['Sino ferroviário · '+(bellEnabled()?'Ligado':'Desligado'),()=>{toggleBell();menu()}],
   ['Ver eras e viagem a Marte',progress],
   ['Reiniciar partida',()=>modal('reset','Reiniciar','Começar de novo?','<p>O progresso sem salvar será perdido.</p>',[['Cancelar',menu,'primary'],['Reiniciar',restart,'danger']]),'danger']
  ])
@@ -290,7 +287,7 @@ click('r5',()=>{
  <div class="step">Pescadores <b>${-fishing(s).penalty} de aprovação</b></div>
  <div class="step">20% de revolta <b>1 guarda dispersa</b></div><div class="step">30% <b>2 guardas dispersam</b></div>
  <div class="step">40% · marcha grande <b>+4 s por guarda</b></div>`
- panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><div class="step">Consumo extra <b>+'+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+'/s</b></div>',[['Campanhas de marketing',ops.marketing,'primary'],['Abrir gradil',land.fence],['Ver o noticiário',()=>ops.phone()]])
+ panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><div class="step">Consumo extra <b>+'+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+'/s</b></div>',[['Campanhas de marketing',ops.marketing,'primary'],['Ver o noticiário',()=>ops.phone()]])
 })
 document.onkeydown=e=>{
  if(guide.active()){
@@ -357,7 +354,7 @@ function frame(now){
  if(before.bulletin!==s.bulletin&&s.march.every(p=>p.start<=before.time)){
   const broken=Object.values(s.tiles).some(a=>a.t===8&&!a.hp&&a.until>before.time)
   if(broken&&site.selected()?.t===8)site.select(site.selected())
-  say(broken?'O alambrado cedeu. Repare o trecho em Bairro.':'O gradil cedeu. Repare os trechos em Terrenos.',4000)
+  say(broken?'O alambrado cedeu. Repare o trecho em Bairro.':'O gradil cedeu. Repare em Terrenos → Campus.',4000)
  }
  const march=s.march.at(-1)
  if(march&&march.start>before.time){

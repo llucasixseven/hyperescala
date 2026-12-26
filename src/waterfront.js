@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {batch} from './models.js'
-import {resident} from './crowd.js'
+import {resident,personScale} from './crowd.js'
 import {stream,quayZ,quayX,waterY} from './river.js'
 import {riverStatus} from './systems.js'
 import {roadStart} from './land.js'
@@ -12,7 +12,7 @@ function visitor(parent,i,x,y,z,angle,scale=.87){
  const q=batch()
  resident(q,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),i%6)
  const obj=q.done()
- obj.position.set(x,y,z);obj.rotation.y=angle;obj.scale.setScalar(scale)
+ obj.position.set(x,y,z);obj.rotation.y=angle;obj.scale.setScalar(scale*personScale)
  obj.traverse(o=>o.castShadow=false)
  parent.add(obj)
  return obj

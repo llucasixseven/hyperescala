@@ -3,7 +3,8 @@ import {build,buildings,availability} from './game.js'
 import {specs,level,serviceBarrier} from './systems.js'
 const $=id=>document.getElementById(id)
 import {cash} from './money.js'
-import {districts} from './land.js'
+import {adjacent,districts} from './land.js'
+import {noAccess} from './cadastre.js'
 const signed=n=>(n>0?'+':'')+n
 const labels=['Mudança amparada','Mudança sem apoio','Deslocamento forçado']
 const people=n=>n===1?'1 pessoa':n+' pessoas'
@@ -120,6 +121,10 @@ export function community({get,panel,close,world,events,choose,select,say}){
  }
  const asking=h.value+h.extra-(a.pressured?70:0)
  const photo=`<img class="lotPreview" src="${world.lotPreview(plot)}" alt="Casa de ${h.name}">`
+ if(!adjacent(s,plot)){
+  open(h.name,photo+noAccess+'<button class="unreachable" disabled>Fazer proposta · '+cash(a.pressured?asking:h.value)+'</button>'+button('locate','Ver no mapa')+button('backHub','Voltar ao bairro'),h.address+' · '+size)
+  on('locate',()=>focus(h));on('backHub',()=>hub(0));return
+ }
  open(h.name,photo+'<div class="minor">'+people(h.people)+' · Ruído local '+m.local[id]+'/100 · Valor de referência '+cash(h.value)+'<br>Terreno de '+size+'</div>'+
  '<blockquote>“'+(a.pressured?'Se o bairro vai mesmo acabar, é melhor vender agora. Mas para onde a gente vai?':h.quote)+'”</blockquote>'+
  '<label for="bid" class="bidbar">Sua oferta <b id="price"></b></label><input type="range" id="bid" min="'+(h.value-100)+'" max="'+(h.value+120)+'" step="10" value="'+(a.pressured?asking:h.value)+'">'+

@@ -16,6 +16,10 @@ export function formationSlot(style,i,n){
  return {x:x*.19+(style===3?row%2*.084-.042:0),z:-.16-row*.223-stagger}
 }
 
+// A person stands about 0.20 cells tall. The same scale applies to
+// accessories such as signs, fishing rods and hats.
+export const personScale=.54
+
 // Both pedestrians and marchers use this silhouette and wardrobe.
 export function resident(q,random,style=-1){
  const pick=a=>a[Math.floor(random()*a.length)]
@@ -58,7 +62,7 @@ export function marchModel(p){
  for(let i=0;i<count;i++){
   const q=batch(),pos=formationSlot(style,i,count)
   steps.push({q,pos})
-  const size=.84+random()*.22
+  const size=(.9+random()*.16)*personScale
   q.at((random()-.5)*.022,0,-random()*.03,size)
   resident(q,random)
   if(i===lead||i===lead+6||i===lead+11){
@@ -88,7 +92,7 @@ export function positionMarch(model,team,target,time){
    const {x,z}=person.userData.slot
    const at=pathPoint(path,p.progress+z*(1-path.base)/path.length)
    const offset=x*.76
-   person.position.set(at.x-front.x+Math.cos(at.angle)*offset,.023*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),at.z-front.z-Math.sin(at.angle)*offset)
+   person.position.set(at.x-front.x+Math.cos(at.angle)*offset,.012*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),at.z-front.z-Math.sin(at.angle)*offset)
    person.rotation.y=at.angle
   })
   return
@@ -113,6 +117,6 @@ export function positionMarch(model,team,target,time){
  model.children.forEach((row,i)=>{
   const {x,z}=row.userData.slot
   row.rotation.y=0
-  row.position.set(x,(blocked?.009:.028)*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),z)
+  row.position.set(x,(blocked?.005:.013)*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),z)
  })
 }

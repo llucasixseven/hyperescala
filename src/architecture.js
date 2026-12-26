@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {cropStress} from './systems.js'
-import {farmland} from './land.js'
+import {pasture,trees} from './pasture.js'
+import {farmland,farmLot} from './land.js'
 import {batch} from './models.js'
 import {rock,pine,dome,ring} from './shapes.js'
 const stone='#d6c9ac',ivory='#fff3da',ink='#304559',wood='#a56b40',leaf='#599444'
@@ -35,9 +36,9 @@ function gable(b,x,y,z,w,d,color){
  b(x,y+.217*w,z,.06,.055,d+.02,color)
 }
 function bench(b,x,z){
- for(const i of [-1,1])b(x+i*.158,.115,z,.039,.17,.105,ink)
- b(x,.187,z,.46,.034,.147,wood)
- b(x,.248,z-.071,.46,.11,.026,wood)
+ for(const i of [-1,1])b(x+i*.118,.081,z,.027,.094,.076,ink)
+ b(x,.117,z,.308,.022,.098,wood)
+ b(x,.157,z-.045,.308,.076,.019,wood)
 }
 function forest(p,a,rand){
  const {w,d,b}=p
@@ -53,6 +54,16 @@ function forest(p,a,rand){
   b((rand()-.5)*(w-.37),.086,(rand()-.5)*(d-.4),r,.62*r,r*1.21,rand()<.76?'#83af3f':'#a49f87',rand(),rock)
  }
 }
+function parkedCar(b,x,z,paint){
+ b(x,.144,z,.198,.086,.486,paint)
+ b(x,.185,z-.018,.175,.075,.293,ink)
+ b(x,.228,z-.028,.168,.019,.216,paint)
+ for(const side of [-1,1]){
+  for(const axle of [-1,1])b(x+side*.092,.111,z+axle*.15,.026,.085,.088,'#242638')
+  b(x+side*.062,.145,z+.245,.046,.026,.012,ivory)
+  b(x+side*.062,.144,z-.245,.052,.025,.012,'#dd5438')
+ }
+}
 function backyard(p,rand,shop,trim){
  const {w,d,b,cyl}=p
  const back=-d*.5+.764,kind=Math.floor(rand()*3)
@@ -64,17 +75,15 @@ function backyard(p,rand,shop,trim){
    b(.43*i,.07,back,.024,.013,.75,ivory)
    if(i===3||rand()<.42)continue
    const x=i*.43+.211
-   b(x,.161,back,.263,.175,.536,i%2?ivory:trim)
-   b(x,.275,back,.234,.094,.317,ink)
-   b(x,.336,back,.239,.038,.195,i%2?ivory:trim)
+   parkedCar(b,x,back,i%2?ivory:trim)
   }
   for(const i of [-1,1])sapling(p,i*(w/2-.489),back,.85+rand()*.48,rand)
   b(0,.124,-d/2+.066,w-.1,.209,.118,leaf)
  }else{
   b(0,.131,-d/2+.062,w-.12,.209,.101,leaf)
-  b(w*.385,.317,back,.739,.547,.927,'#e1c399')
-  b(w*.385,.61,back,.79,.065,.986,'#795245')
-  b(w*.385,.305,back+.47,.594,.445,.034,'#634f47')
+  b(w*.385,.266,back,.739,.442,.927,'#e1c399')
+  b(w*.385,.505,back,.79,.056,.986,'#795245')
+  b(w*.385,.235,back+.47,.54,.362,.034,'#634f47')
   sapling(p,-w*.365,d*.011,.93+rand()*.55,rand)
   if(kind===0){
    b(-.15,.064,back,1.4,.078,.944,ivory)
@@ -99,7 +108,7 @@ function house(p,rand,shop,name){
  const trim=['#166670','#3278ad','#d54939','#44885d','#96568d'][Math.floor(rand()*5)]
  const width=Math.min(w*.69,shop?2.31:1.58)*(.8+.2*rand())
  const depth=Math.min(d*.59,.98+.35*rand())
- const low=d<1.5,h=(low?.405:.59)+(rand()<.35?.394:0)+rand()*.08
+ const low=d<1.5,h=(low?.36:shop?.48:.411)+(rand()<.35?.36:0)+rand()*.044
  const x=shop?0:(rand()-.5)*(w-width)*.31,z=low?-.049:d*.5-depth*.5-.664-rand()*.321
  const front=z+depth*.5
  b(0,.014,0,w-.041,.038,d-.04,shop?'#bcb7a6':rand()>.47?'#aec775':'#98b764')
@@ -109,14 +118,14 @@ function house(p,rand,shop,name){
  if(!low)backyard(p,rand,shop,trim)
  b(x,h/2+.034,z,width,h,depth,paint)
  b(x,.093,z,width+.022,.105,depth+.019,'#98755a')
- b(x,.221,front+.006,.171,.318,.048,trim)
- b(x,.238,front+.035,.113,.185,.009,ink)
+ b(x,.185,front+.006,.151,.27,.042,trim)
+ b(x,.221,front+.031,.095,.139,.009,ink)
  for(const i of [-1,1]){
   for(let j=0;j<(h>.72?2:1);j++){
-   const y=.304+j*.383
-   b(x+i*width*.315,y,front+.01,width*.254,.217,.032,ivory)
-   b(x+i*width*.315,y,front+.029,width*.201,.172,.014,'#3d6074')
-   b(x+i*width*.315,y,front+.041,.016,.176,.011,ivory)
+   const y=.246+j*.354
+   b(x+i*width*.315,y,front+.01,width*.254,.177,.032,ivory)
+   b(x+i*width*.315,y,front+.029,width*.201,.139,.014,'#3d6074')
+   b(x+i*width*.315,y,front+.041,.016,.141,.011,ivory)
    b(x+width*.5*i,y,z,.022,.171,depth*.34,ink)
    b(x+width*.252*i,y,z-depth*.5,width*.197,.158,.022,ivory)
    b(x+width*.252*i,y,z-depth*.5-.015,width*.152,.134,.016,ink)
@@ -144,10 +153,10 @@ function house(p,rand,shop,name){
   if(name.startsWith('Café')){
    for(const i of [-1,1]){
     const pos=i*w*.362
-    cyl(pos,.205,d/2-.286,.04,.331,ink)
-    cyl(pos,.243,d/2-.286,.297,.046,wood)
-    b(pos,.55,d/2-.286,.496,.171,.496,'#ffbd41',0,dome)
-    cyl(pos,.39,d/2-.286,.024,.251,ink)
+    cyl(pos,.113,d/2-.286,.025,.124,ink)
+    cyl(pos,.164,d/2-.286,.225,.028,wood)
+    b(pos,.392,d/2-.286,.423,.127,.423,'#ffbd41',0,dome)
+    cyl(pos,.28,d/2-.286,.017,.228,ink)
    }
   }else if(name.startsWith('Floricultura')){
    for(const side of [-1,1])for(let i=0;i<3;i++){
@@ -171,19 +180,15 @@ function house(p,rand,shop,name){
    cyl(x+.12,h+.211,z-.12,.187,.159,'#4287b2')
   }
   if(!low&&w>1){
-   b(x,.399,front+.117,width*.65,.043,.298,roof)
-   for(const i of [-1,1])cyl(x+i*width*.26,.21,front+.211,.031,.355,ivory)
+   b(x,.355,front+.117,width*.65,.043,.298,roof)
+   for(const i of [-1,1])cyl(x+i*width*.26,.19,front+.211,.031,.32,ivory)
    if(rand()<.54){
     b(x,.246,z-depth*.61,width*.7,.43,.375,paint)
     b(x,.472,z-depth*.634,width*.797,.058,.439,roof)
    }
    sapling(p,-w*.328,-d*.32,.66+rand()*.45,rand)
    b(w*.385,.044,.059,.48,.027,d-.195,'#bbba99')
-   if(rand()<.71){
-    b(w*.385,.146,d*.138,.193,.151,.389,trim)
-    b(w*.385,.237,d*.138,.167,.082,.228,ink)
-    b(w*.385,.29,d*.138,.165,.026,.164,trim)
-   }
+   if(rand()<.71)parkedCar(b,w*.385,d*.138,trim)
   }
   for(const i of [-1,1])b(i*(w*.5-.044),.122,0,.067,.195,d-.17,rand()<.5?leaf:wood)
   for(const i of [-1,1])b(i*w*.262,.144,d*.5-.191,w*.117,.163,.121,leaf,0,rock)
@@ -252,7 +257,8 @@ function landmark(p,kind,rand){
   b(.323,1.355,.426,.193,.35,.028,ink)
   b(.323,1.918,.214,.761,.566,.761,'#3f715f',0,pine)
   b(.323,2.252,.219,.039,.318,.039,ink);b(.323,2.281,.219,.222,.029,.035,ink)
-  b(-.124,.326,.35,.333,.569,.076,wood)
+  b(-.124,.238,.35,.296,.387,.076,wood)
+  b(-.124,.238,.392,.014,.379,.014,ink)
   b(-.124,.049,.621,.34,.042,.791,stone)
   sapling(p,-.985,.381,1.078,rand)
  }else{
@@ -308,14 +314,20 @@ export function propertyModel(a,preview=false){
  if(!preview)item.position.set(a.cx,0,a.cz)
  return item
 }
-export function farm(q,scene){
+export function farm(world,models){
+ const root=new T.Group(),scene=new T.Group(),q=batch()
+ root.position.set(farmLot.cx,0,farmLot.cz)
+ scene.position.copy(root.position).negate()
+ root.add(scene)
+ world.add(root)
+ models.set(farmLot.k,root)
  const plots=[]
  const {b,cyl}=q,rand=generator(27,63)
  const left=farmland.x-.39,right=left+farmland.w-.22,top=farmland.z-.39,bottom=top+farmland.d-.22
  const fence=(x,z,len,along)=>{
   const n=Math.ceil(len/.53)
-  for(let i=0;i<=n;i++)b(x+(along?len*i/n:0),.173,z+(along?0:len*i/n),.047,.34,.047,wood)
-  for(const y of [.133,.265])b(x+(along?len/2:0),y,z+(along?0:len/2),along?len:.036,.038,along?.036:len,wood)
+  for(let i=0;i<=n;i++)b(x+(along?len*i/n:0),.119,z+(along?0:len*i/n),.041,.234,.041,wood)
+  for(const y of [.095,.191])b(x+(along?len/2:0),y,z+(along?0:len/2),along?len:.036,.038,along?.036:len,wood)
  }
  b((left+right)/2,.003,(top+bottom)/2,right-left,.023,bottom-top,'#afb957')
  fence(left,top,right-left,true);fence(left,bottom,-2-left,true);fence(-.59,bottom,right+.59,true)
@@ -371,15 +383,19 @@ export function farm(q,scene){
  fence(7.876,-9.72,5.05,false)
  b(10.542,.028,-7.261,5.15,.022,4.73,'#90b346')
  const yard=local(q,{cx:0,cz:0,w:21,d:14,face:0})
- for(const [x,z] of [[8.45,-9.11],[11.39,-8.68],[12.66,-7.46],[12.83,-9.05],[-2.76,-5.31],[1.598,-5.58],[-6.85,-9.71]]){
+ for(const [x,z] of [...trees,[-2.76,-5.31],[1.598,-5.58],[-6.85,-9.71]]){
   sapling(yard,x,z,1.15+rand()*.42,rand)
  }
- b(8.46,.137,-6.97,.28,.212,.795,'#7d6445')
- b(8.46,.248,-6.97,.21,.027,.734,'#6bbdce')
- const cows=[[9.17,-5.76,1],[10.85,-6.38,-1],[9.65,-8.45,-1],[11.91,-5.53,1],[11.58,-7.69,1]].map(([x,z,dir],i)=>{
+ b(8.46,.088,-6.97,.28,.106,.795,'#7d6445')
+ b(8.46,.144,-6.97,.21,.015,.734,'#6bbdce')
+ const herd=pasture(generator)
+ const cows=herd(0,0).map((a,i)=>{
   const cow=new T.Group(),neck=new T.Group(),torso=batch(),head=batch(),legs=[]
   cow.name='Vaca '+i;neck.name='Cabeça'
-  torso.shadow(0,.039,0,.764,.434)
+  cow.scale.setScalar(.49)
+  const shadow=batch()
+  shadow.shadow(0,.039,0,.764,.434)
+  cow.add(shadow.done())
   torso.round(0,.282,0,.421,.214,.217,ivory)
   torso.b(-.062,.31,0,.173,.154,.221,'#463832')
   torso.b(-.226,.226,0,.026,.214,.027,ink,0,0,-.13)
@@ -399,16 +415,23 @@ export function farm(q,scene){
    }
   }
   neck.position.set(.172,.3,0);neck.add(head.done())
-  cow.add(torso.done(),neck);cow.traverse(m=>m.castShadow=false);scene.add(cow)
+  const body=torso.done()
+  cow.add(body,neck);cow.traverse(m=>m.castShadow=false);scene.add(cow)
   return t=>{
-   const phase=(t+i*3.42)%(12+i*.82),step=Math.min(1,phase/4.7)
-   const theta=Math.PI*2*step
-   const graze=T.MathUtils.smoothstep(phase,4,5.7)*(1-T.MathUtils.smoothstep(phase,10+i*.82,12+i*.82))
-   cow.position.set(x+dir*.371*Math.sin(theta),.012,z+.254*Math.cos(theta))
-   cow.rotation.y=Math.atan2(Math.sin(theta)*.254,dir*Math.cos(theta)*.371)
-   neck.rotation.z=-.075-graze*(.99+.113*Math.cos(t*3+i))
-   neck.rotation.y=.12*Math.cos(t*1.4+i)
-   legs.forEach((leg,j)=>leg.rotation.z=(j===0||j===3?1:-1)*.356*Math.sin(theta*5))
+   const {x,z,yaw,walk,stride,graze,rest}=a
+   const breath=Math.cos(t*(1.6+i*.06)+i*3)
+   const lift=walk*.009*Math.cos(2*stride)+breath*.004-rest*.129
+   cow.position.set(x,.022,z)
+   cow.rotation.y=yaw
+   body.position.y=lift
+   body.rotation.x=walk*.035*Math.sin(stride)
+   neck.position.y=.3+lift-.024*graze
+   neck.rotation.z=-.075-graze*(.99+.113*Math.cos(t*3+i))-.31*rest+.049*breath
+   neck.rotation.y=.13*Math.cos(t*1.4+i)+rest*(i%2?-1:1)*1.3
+   legs.forEach((leg,j)=>{
+    leg.position.y=.239+lift
+    leg.rotation.z=(j===0||j===3?1:-1)*.356*walk*Math.sin(stride)+(j%2?1:-1)*rest*1.39
+   })
   }
  })
  // A farmhouse faces the gravel driveway. The barn and silos sit behind it.
@@ -445,8 +468,12 @@ export function farm(q,scene){
   b(tractor+i*.199,.05+r/2,-6.911+j*.225,r,.111,r,'#253543',0,0,Math.PI/2,rock)
   b(tractor+i*.216,.05+r/2,-6.911+j*.225,.087,r*.61,r*.61,'#ffd965')
  }
+ scene.add(q.done())
  return (s,t)=>{
+  root.visible=!s.land.plots[farmLot.k]
+  if(!root.visible)return
   cropStress(s).forEach((stress,i)=>plots[i](stress))
+  herd(s.time,t)
   for(const cow of cows)cow(t)
  }
 }

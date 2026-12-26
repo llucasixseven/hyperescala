@@ -5,7 +5,7 @@ import {buildings,rates,upgrade,setGrid,promote,clock,availability,enclose,enclo
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota,riverStatus} from './systems.js'
 import {noisy,district} from './district.js'
 import {contracts} from './contracts.js'
-import {favored,museum,parkIndex} from './land.js'
+import {favored,museum,parkIndex,farmLot} from './land.js'
 import {energyOpinion,studyPlan,neurons,qualified,qualifiedServers,effects,serviceBarrier,SERVICE_TIME,patrols,guardCount} from './systems.js'
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>{if($(id))$(id).onclick=fn}
@@ -17,7 +17,7 @@ export function newsTopics(s,r){
  const repairs=tiles.some(t=>t.t===8&&t.until<=s.time)
  return {
   streets:s.anger>=20?Math.floor(s.anger/20):0,
-  fish:fishing(s).stage,crops:cropStress(s).filter(n=>n>=.5).length,
+  fish:fishing(s).stage,crops:s.land.plots[farmLot.k]?0:cropStress(s).filter(n=>n>=.5).length,
   noise:repairs?2:district(s).level>=30?1:0,
   energy:r.power<r.need?3:energyOpinion(s)>0?2:r.active||r.dc>1?1:0,
   river:s.river<90||water.temp>=28?1:0,port:3-water.count,
@@ -174,10 +174,12 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    <div class="postMeta"><i>${icon}</i><b>${author}</b><small>${tag}</small></div>
    ${media(icon,author)}<h3>${title}</h3><p>${text}</p>${extra}
    ${link?`<button id="${link[0]}">${link[1]} <span>›</span></button>`:''}</article>`
+  const later=s.nodes.includes('previsao')?weather(s.time,2):null
   const today=`<article class="frontPage storyPost" data-weather="${w.name}">
    <div class="postMeta"><b>Tempo no Ipê</b><small>Hoje</small></div>
    ${media('weather','Tempo no vale')}
-   <h3>${w.title}</h3><p>${w.story}</p><div class="tomorrow">Amanhã · ${next.name} · ${next.temp}°</div></article>`
+   <h3>${w.title}</h3><p>${w.story}</p><div class="tomorrow">Amanhã · ${next.name} · ${next.temp}°
+   ${later?`<br>Depois de amanhã · ${later.name} · ${later.temp}°`:''}</div></article>`
   const issues=s.issues||[]
   const extra=issues.map((issue,i)=>{
    const story=article(issue)

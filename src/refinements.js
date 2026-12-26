@@ -14,7 +14,22 @@ const specialities={
  restauro:['Cor','Arranhões','Detalhes','Retratos','Granulação'],
  cinema:['Direção','Roteiro','Montagem','Lentes','Iluminação'],
  agente:['Planejamento','Agenda','Delegação','Revisão','Relatórios'],
- tutor:['Didática','Exercícios','Avaliação','Revisão','Exemplos']
+ tutor:['Didática','Exercícios','Avaliação','Revisão','Exemplos'],
+ texto:['Gramática','Concisão','Estilo','Vocabulário','Pontuação'],
+ dados:['Tabelas','Escalas','Tendências','Amostragem','Limpeza'],
+ visao:['Contornos','Caracteres','Rastreamento','Foco','Exposição'],
+ resumo:['Síntese','Pautas','Citações','Hierarquia','Recortes'],
+ redacao:['Estrutura','Narrativa','Coesão','Rascunhos','Reescrita'],
+ graficos:['Eixos','Indicadores','Rótulos','Séries','Legendas'],
+ previsao:['Projeções','Cenários','Sazonalidade','Tolerância','Calibração'],
+ leitura:['Alfabeto','Indexação','Caligrafia','Digitalização','Colunas'],
+ objetos:['Regiões','Profundidade','Categorias','Silhuetas','Trajetórias'],
+ atas:['Transcrição','Decisões','Prazos','Pessoas','Tarefas'],
+ roteiros:['Arcos','Elenco','Planos','Cenas','Diálogos'],
+ painel:['Métricas','Painéis ao vivo','Filtros','Alertas','Exportação'],
+ simulacao:['Amostras','Hipóteses','Variáveis','Precisão','Experimentos'],
+ arquivo:['Metadados','Catálogo','Pesquisa','Preservação','Coleções'],
+ mapas:['Relevo','Distâncias','Rotas','Pontos de interesse','Texturas']
 }
 const gains={
  discount:['Custo dos estudos',-.5],speed:['Velocidade de pesquisa',.5],
