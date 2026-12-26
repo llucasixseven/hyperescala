@@ -1,10 +1,10 @@
 /* Map controls and the pocket dashboard */
 body header{inset:var(--top) var(--right) auto var(--edge);display:flex;flex-flow:row nowrap;height:54px;gap:12px;align-items:center}
-#wallet{height:100%;margin-right:auto}
-#wallet #r0{height:100%;padding:5px 16px;gap:10px;text-align:left;border-radius:inherit}
+#wallet{height:100%;width:188px;flex:none;margin-right:auto}
+#wallet #r0{width:100%;height:100%;padding:5px 16px;gap:10px;justify-content:flex-start;text-align:left;border-radius:inherit}
 #wallet svg{width:25px;height:25px;color:var(--lime)}
 #wallet small{display:none}
-#wallet strong{font-size:18px;line-height:1.1;letter-spacing:-.5px}
+#wallet strong{font-size:18px;line-height:1.1;letter-spacing:-.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #wallet em{display:block;font-size:11px;font-style:normal;letter-spacing:0;color:var(--lime);margin-top:3px}
 body #phone{order:2;position:relative;display:grid;place-items:center;background:#0c1523;box-shadow:0 0 0 1px #acbfd5,0 3px 5px #0f243677;width:36px;height:58px;padding:3px;min-width:0;border-radius:9px}
 #phone .screen{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:13px 5px 10px;align-content:center;width:100%;height:100%;border-radius:6px;background:linear-gradient(142deg,#235bc4,#7453d3 44%,#56dccd)}
@@ -62,6 +62,7 @@ body[data-mode=shop] #territory{display:none}
 #modal[data-area=phone] #phoneData section>button{padding:8px 4px;margin:5px 0}
 @media(max-height:560px),(max-width:700px){
  body header{height:43px;gap:9px}
+ #wallet{width:148px}
  #wallet #r0{padding:4px 9px;gap:7px}
  #wallet svg{width:19px}
  #wallet strong{font-size:15px}
@@ -113,7 +114,7 @@ body[data-mode=shop] #territory{display:none}
 body header{justify-content:start;gap:8px}
 #market{height:100%;padding:3px 12px 3px 6px;gap:8px;font-variant-numeric:tabular-nums}
 #market>svg{width:39px;height:39px}
-#market>span{display:grid;gap:2px;text-align:left;font-size:16px;letter-spacing:-.4px}
+#market>span{display:grid;width:49px;gap:2px;text-align:left;font-size:16px;letter-spacing:-.4px}
 #market #tariff{margin:0;color:#acd1df;font-size:9px}
 #market[data-peak=yes] #tariff{color:#ffc450}
 #quick{position:absolute;top:calc(var(--top) + 63px);left:var(--edge);display:grid;gap:9px}
@@ -157,7 +158,7 @@ body #notice{left:55%;max-width:40vw}
 @media(max-height:560px),(max-width:700px){
  #market{padding:3px 8px 3px 4px;gap:5px}
  #market>svg{width:32px;height:32px}
- #market>span{font-size:14px}
+ #market>span{width:44px;font-size:14px}
  #quick{top:calc(var(--top) + 50px);gap:6px}
  #quick button{width:41px;height:41px;border-radius:13px}
  #quick svg{width:19px;height:19px}
@@ -184,6 +185,7 @@ body #notice{left:55%;max-width:40vw}
  #phoneScroll #stats button{min-height:37px}
 }
 @media(max-width:360px){
+ #wallet{width:112px}
  #wallet svg{display:none}
  #wallet #r0{padding-inline:7px}
  #wallet strong{font-size:13px}
