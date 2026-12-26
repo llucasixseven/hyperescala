@@ -3,10 +3,9 @@ import {restoreBarriers} from './barriers.js'
 import {community} from './neighbors.js'
 import {homeAt,district} from './district.js'
 import {operations} from './operations.js'
-import {modelPanel} from './network.js'
-import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots} from './systems.js'
+import {modelPanel,stopBrain} from './network.js'
+import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots,fishing,restoreModel} from './systems.js'
 import {stream,fishingX,fishingZ,bridgeX,quayX,quayZ} from './river.js'
-import {fishing} from './systems.js'
 import {article} from './press.js'
 import {issuePhoto} from './photos.js'
 import {panelMotion} from './motion.js'
@@ -101,7 +100,7 @@ function advise(text,mood){
  else say('')
 }
 const ops=operations({get:()=>s,openPaper,fishingPanel,panel,close,world,choose,say,town,neural,settings:menu})
-function neural(){modelPanel({get:()=>s,panel,close,choose,say,events,inspect:ops.inspect})}
+function neural(){modelPanel({get:()=>s,panel,close,choose,say,events,inspect:ops.inspect,grid:ops.grid})}
 const num=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1})
 function put(id,v){if($(id).innerHTML!==v)$(id).innerHTML=v}
 function hud(){
@@ -125,11 +124,13 @@ function hud(){
  if(!r.on&&s.cash<100&&!r.dc&&!dialog&&!$('notice').className)say('Sem servidores e sem caixa. Reinicie em Ajustes no celular.',7000)
 }
 function close(toPhone=false){
+ stopBrain()
  ops.stopPhotos()
  motion.hide(toPhone===true)
  dialog='';last=performance.now();hud()
 }
 function modal(id,k,h,body,buttons){
+ stopBrain()
  guide.dismiss()
  ops.stopPhotos()
  motion.show(id,id===dialog)
@@ -146,6 +147,7 @@ function modal(id,k,h,body,buttons){
 function panel(id,k,h,body,buttons=[]){
  modal(id,k,h,body,buttons)
  $('modal').dataset.area=id
+ if(id==='network')return
  const photo=$('modal').querySelector('.lotPreview')
  if(photo){
   const details=document.createElement('div')
@@ -209,7 +211,7 @@ const saveKey='hyperescala.vale.v5'
 function readSave(){
  try{
   const slot=JSON.parse(localStorage.getItem(saveKey))
-  if(slot?.version===1&&slot.game?.land&&Array.isArray(slot.game.nodes)&&slot.game.era<eras.length-1)return restoreBarriers(restoreLand(slot.game))
+  if(slot?.version===1&&slot.game?.land&&Array.isArray(slot.game.nodes)&&slot.game.era<eras.length-1)return restoreModel(restoreBarriers(restoreLand(slot.game)))
  }catch{}
  return null
 }
@@ -359,7 +361,7 @@ function frame(now){
  }
  }
  if(now-frameStep>160){hud();frameStep=now}
- world.frame(s,t,dt);flags();site.position()
+ if(dialog!=='network'){world.frame(s,t,dt);flags();site.position()}
  if(!guide.active()&&!dialog&&$('overlay').hidden&&!site.open()&&!site.moving()&&site.tool()<0&&!s.end&&!s.crisis){
   const pending=s.issues?.find(i=>!i.delivered)
   if(pending){say('');openPaper(pending)}

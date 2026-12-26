@@ -41,7 +41,7 @@ const steps=[
  ['territory','O rio é de todo mundo','Compre lotes vizinhos para chegar aos lagos. Se o rio esquentar ou baixar, a feira fecha e os pescadores reclamam.'],
  ['town','Ouvi panelas?','Com 20% de revolta podem surgir marchas. Use isolamento e feche as brechas do gradil. Toque na faixa vermelha para negociar.'],
  ['contracts','Trabalho extra','Aceite contratos se tiver capacidade de sobra. A entrega no prazo rende um bônus.'],
- ['train','Me ensina um truque?','Construa um laboratório. Na teia, financie o estudo e escolha minha nova habilidade quando a pesquisa terminar.']
+ ['train','Me ensina um truque?','Gire a rede, escolha uma habilidade e toque em Estudo para pesquisar. Os requisitos vermelhos mostram o caminho. Toque em mim no centro para subir de nível.']
 ]
 
 // A short, nonverbal FM chirp. Envelopes and pitch bends follow the facial

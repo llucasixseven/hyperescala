@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fresh,rates,key,build,tick,train,decide,mars,negotiate,eras,startStudy,addNeuron,upgrade} from './src/game.js'
-import {studyPlan,upgradeCost,neurons} from './src/systems.js'
+import {studyPlan,upgradeCost,neurons,missingPath,byId} from './src/systems.js'
 import {buildings} from './src/game.js'
 import {parcels,properties,landQuote,cleared,adjacent,buyLand} from './src/land.js'
 test('Caixa, terrenos ocupados, limites e demolição',()=>{
@@ -76,7 +76,11 @@ test('Uma partida completa atravessa as 15 etapas até AGI sem dinheiro extra',(
   ensure(3,Math.ceil(n/7),3)
   if(!s.era)ensure(1,2,1)
   else ensure(2,Math.ceil((rates(s).need+plan.labs*2+6-18)/11),3)
-  wait(plan.cost)
+  for(const p of missingPath(s,byId.get(neurons[s.era].id)).slice(0,-1)){
+   wait(p.cost)
+   assert.ok(addNeuron(s,p.id))
+  }
+  wait(studyPlan(s).cost)
   assert.ok(startStudy(s))
   while(!s.study.ready)run()
   assert.ok(addNeuron(s,neurons[s.era].id))

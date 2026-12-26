@@ -1,5 +1,6 @@
 import {intercept,marchPath,park,parkIndex} from './land.js'
 import {cash} from './money.js'
+import {createNetwork,modifiers,owned} from './refinements.js'
 // All durations use simulation seconds. The first day begins at 14:00.
 export const HOUR=10,DAY=24*HOUR
 const seasons=[
@@ -84,6 +85,23 @@ export const neurons=[
  ['agente','codigo','Agentes','Automatize tarefas das empresas por mais $8 na mensalidade.',-5,4,12,18,3,4.5,8],
  ['tutor','busca','Tutoria','Libere aulas personalizadas para as escolas públicas.',9,3,10,6,3,5.5]
 ].map(([id,parent,label,text,approval,mw,water,revenue,col,row,fee=0,credits=0])=>({id,parent,label,text,approval,mw,water,revenue,col,row,fee,credits}))
+export const graphNodes=createNetwork(neurons)
+export const byId=new Map(graphNodes.map(n=>[n.id,n]))
+export function missingPath(s,n){
+ const path=[]
+ for(let p=n;p&&!owned(s,p);p=byId.get(p.from))path.unshift(p)
+ return path
+}
+export function restoreModel(s){
+ if(Array.isArray(s.upgrades))return s
+ // Saves from before refinements already own the research between their abilities.
+ s.upgrades=[]
+ for(const id of s.nodes){
+  const parent=byId.get(byId.get(id)?.from)
+  for(const p of missingPath(s,parent))if(p.tool)s.upgrades.push(p.id)
+ }
+ return s
+}
 export const campaigns=[
  ['Redefinir limites','Zere o uso acumulado de todo mundo. As cotas voltam cheias.',55,18,8,1,4,10],
  ['Dobro de tokens','Dobre a cota de tokens de todos os planos.',100,30,15,3,12,20],
@@ -93,7 +111,7 @@ export const campaigns=[
 export const quota=s=>s.promo?.id===1?2400:1200
 export function effects(s){
  const c=s.promo
- const out={approval:c?.approval||0,mw:c?.mw||0,water:c?.water||0,revenue:0,monthly:20,backlash:0,credits:0}
+ const out={...modifiers(s,byId),mw:0,water:0,monthly:20,backlash:0,credits:0}
  for(const n of neurons)if(s.nodes.includes(n.id)){
   out.approval+=n.approval
   out.monthly+=n.fee
@@ -103,6 +121,9 @@ export function effects(s){
   out.water+=n.water
   out.revenue+=n.revenue
  }
+ out.mw=out.mw*(1+out.efficiency/100)+(c?.mw||0)
+ out.water=out.water*(1+out.cooling/100)+(c?.water||0)
+ out.approval+=c?.approval||0
  return out
 }
 export function energyOpinion(s){
@@ -159,7 +180,7 @@ export function studyPlan(s){
  const major=Math.max(0,n-2)
  return {labs:n===0?1:n<5?2:n<10?3:4,level:n<2?1:n<7?2:3,
   servers:major?2+major:0,serverLevel:n<3?1:n<8?2:3,
-  cost:120+n*90+major*major*65,duration:12+5*n+major*major*4}
+  cost:(120+n*90+major*major*65)*(1+modifiers(s,byId).discount/100),duration:12+5*n+major*major*4}
 }
 export function qualifiedServers(s,plan){
  return Object.values(s.tiles).filter(t=>t.t===0&&level(t)>=plan.serverLevel&&t.off<=s.time).length
@@ -177,7 +198,8 @@ export function studyError(s){
  return ''
 }
 export function connected(s,n){
- return !s.nodes.includes(n.id)&&(n.parent==='core'||s.nodes.includes(n.parent))
+ const point=byId.get(n.id)
+ return !!point?.from&&!owned(s,point)&&owned(s,byId.get(point.from))
 }
 export function campaignCost(s,id){
  const best=Math.max(0,...Object.values(s.tiles).filter(t=>t.t===4).map(level))

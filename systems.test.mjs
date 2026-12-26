@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {START,END,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
-import {DAY,approval,weather,studyPlan,campaigns,neurons,campaignCost,protestReport,quota,effects} from './src/systems.js'
+import {DAY,approval,weather,studyPlan,campaigns,neurons,campaignCost,protestReport,quota,effects,graphNodes,missingPath,byId,restoreModel} from './src/systems.js'
+import {makeFibers,openingPulse} from './src/synapses.js'
 import {district} from './src/district.js'
 import {headlines} from './src/press.js'
 import {fishing,cropStress} from './src/systems.js'
@@ -123,6 +124,9 @@ test('Estudos exigem caixa e laboratórios qualificados e param sem infraestrutu
  build(s,2,1,7)
  assert.ok(startStudy(s));tick(s,40)
  assert.ok(!addNeuron(s,'arte'))
+ assert.ok(!addNeuron(s,'video'))
+ for(const n of missingPath(s,byId.get('video')).slice(0,-1))assert.ok(addNeuron(s,n.id))
+ assert.ok(s.study.ready)
  assert.ok(addNeuron(s,'video'))
  assert.equal(studyPlan(s).level,2)
  assert.ok(!startStudy(s))
@@ -136,6 +140,7 @@ test('Os 15 neurônios são alcançáveis e alteram aprovação, renda, demanda 
   let p=n.parent
   while(p!=='core'){s.nodes.unshift(p);p=neurons.find(a=>a.id===p).parent}
   for(let x=1;x<4;x++){build(s,x,1,7);upgrade(s,x+',1');upgrade(s,x+',1')}
+  for(const a of missingPath(s,byId.get(n.id)).slice(0,-1))assert.ok(addNeuron(s,a.id))
   assert.ok(startStudy(s))
   tick(s,s.study.duration)
   const before=rates(s),pop=approval(s)
@@ -147,6 +152,75 @@ test('Os 15 neurônios são alcançáveis e alteram aprovação, renda, demanda 
   assert.ok(after.income>before.income)
   assert.ok(after.strain>before.strain)
  }
+})
+test('Fios 3D contínuos e pulso adaptativo a partir do núcleo',()=>{
+ const fibers=makeFibers(),s=fresh()
+ assert.equal(fibers.length,316)
+ assert.equal(openingPulse(s,fibers).duration,0)
+ s.nodes.push('arte')
+ const first=openingPulse(s,fibers)
+ assert.ok(first.duration>0&&first.duration<300)
+ for(const f of fibers.slice(1)){
+  assert.equal(f.parent.n.id,f.n.from)
+  assert.ok(f.parent.point.distanceTo(f.line[0])<1e-6)
+  assert.ok(f.point.distanceTo(f.line.at(-1))<1e-6)
+  assert.ok(f.line.every(v=>Number.isFinite(v.length())))
+ }
+ s.nodes=neurons.map(n=>n.id)
+ s.upgrades=graphNodes.filter(n=>n.tool).map(n=>n.id)
+ const full=openingPulse(s,fibers)
+ assert.ok(full.duration>first.duration&&full.step<first.step)
+ assert.ok(Math.max(...fibers.map(p=>p.depth*full.step))+65<=1000)
+})
+test('Partidas antigas recebem só as conexões das ferramentas já aprendidas',()=>{
+ const s=fresh()
+ delete s.upgrades
+ s.nodes=['voz','traducao','narrador','radio']
+ const study=s.study={progress:8,ready:false}
+ restoreModel(s)
+ assert.equal(s.upgrades.length,20)
+ assert.equal(new Set(s.upgrades).size,20)
+ assert.equal(s.study,study)
+ assert.deepEqual(missingPath(s,byId.get('narrador-8')),[])
+ assert.deepEqual(missingPath(s,byId.get('voz-13')).map(n=>n.id),['voz-13'])
+ assert.equal(restoreModel(s).upgrades.length,20)
+})
+test('A rede inteira é alcançável e os ajustes custam caixa, sem consumir estudos',()=>{
+ const s=sandbox()
+ s.era=14
+ for(let i=0;i<18;i++)s.tiles['test'+i]={t:i<4?7:0,level:3,off:0}
+ assert.equal(byId.size,316)
+ assert.equal(graphNodes.length,316)
+ for(const n of graphNodes.slice(1)){
+  if(!n.tool){
+   assert.ok(startStudy(s))
+   s.study.ready=true
+  }
+  const before=s.cash
+  assert.ok(addNeuron(s,n.id),n.id)
+  assert.equal(s.cash,before-(n.cost||0))
+  assert.ok(!addNeuron(s,n.id))
+ }
+ assert.equal(s.nodes.length,15)
+ assert.equal(s.upgrades.length,300)
+ assert.ok(effects(s).water>0&&effects(s).mw>0)
+})
+test('Refinamentos modificam o processamento, a pesquisa e o consumo do modelo',()=>{
+ const s=sandbox()
+ s.nodes=['voz']
+ assert.ok(!addNeuron(s,'voz-1'))
+ build(s,1,1,7);build(s,2,1,7)
+ s.cash=11
+ assert.ok(!addNeuron(s,'voz-1'))
+ s.cash=5000
+ const before=rates(s),cost=studyPlan(s).cost
+ for(const i of [1,2,3,4,13,14])assert.ok(addNeuron(s,'voz-'+i))
+ assert.ok(studyPlan(s).cost<cost)
+ const after=rates(s)
+ assert.ok(after.income>before.income&&after.compute>before.compute)
+ assert.ok(after.need<before.need&&after.water<before.water)
+ startStudy(s);tick(s,1)
+ assert.ok(s.study.progress>1)
 })
 test('O financiamento não substitui os atributos exigidos para avançar',()=>{
  const s=sandbox()

@@ -1,0 +1,67 @@
+#overlay:has(#modal[data-area=network]){padding:0;backdrop-filter:none}
+#modal[data-area=network]{width:100%;height:100%;max-height:none;overflow:hidden;padding:0;border:none;border-radius:0;box-shadow:none;background:#020613}
+#modal[data-area=network]>:is(.kicker,h2){display:none}
+.synScene,.synScene canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.synScene{outline:0;overflow:hidden;cursor:grab;background:radial-gradient(ellipse at 50% 49%,#0e263a 0,#08152c 28%,#050e1e 54%,#020611 79%,#01030a)}
+.synScene:active{cursor:grabbing!important}
+.synScene *{pointer-events:none}
+.synMarker{position:absolute;left:0;top:0;outline:none;color:var(--tone);font-weight:800;white-space:nowrap}
+.synMarker i,.synMarker b{position:absolute;left:0;transform:translate(-50%,-50%)}
+.synMarker i{display:grid;place-items:center;top:0;width:calc(2 * var(--radius));aspect-ratio:1;border-radius:50%;border:1.5px solid var(--tone);background:#091932;box-shadow:0 0 0 3px #061127cc,0 0 15px -3px var(--tone)}
+.synMarker i:before{content:"";position:absolute;inset:-6px;border:1px solid var(--tone);opacity:.24;border-radius:50%}
+.synMarker svg{width:58%;height:58%}
+.synMarker b{top:calc(var(--radius) + 16px);font-size:13px;letter-spacing:.1px;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 8px #000;background:#041026cb;padding:2px 6px;border-radius:6px}
+.synMarker[data-state=locked]{color:#8ab2df}
+.synMarker[data-state=locked] b{font-size:11px}
+.synMarker[data-state=active] i,#node-core i{background:var(--tone);color:#0c1d2c;box-shadow:0 0 0 3px #13203e,0 0 20px -3px var(--tone)}
+.synMarker[data-state=focus] i:before,.synMarker:focus-visible i:before{opacity:1;border-color:white}
+#node-core i{background:#c1fa52}
+#node-core b{font-size:15px;color:var(--lime)}
+#synLevel{font-size:11px;color:#e5ebed;margin-left:6px}
+.synTip,.synHelp{position:absolute;white-space:nowrap}
+.synTip{background:#101e31f5;border:1px solid #9ad3fc61;box-shadow:0 6px 12px #0007;font-size:12px;padding:7px 10px;border-radius:10px;transform:translate(-50%,-100%);z-index:7}
+.synHelp{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-size:12px;color:#9ab2ce;text-shadow:0 1px 4px #020611}
+.synHelp i{font-style:normal;color:#72deec}
+.inspecting .synHelp{display:none}
+#synCard{position:absolute;z-index:9;right:var(--pad);bottom:var(--bot);padding:18px;width:min(317px,calc(100% - 2 * var(--pad)));max-height:calc(100% - 2 * var(--bot));background:linear-gradient(135deg,#14253bf7,#0d182afc);border:1px solid #a1cef342;border-radius:21px;box-shadow:0 14px 55px #0009;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.synTag{text-transform:uppercase;color:#7ff2e6;font-weight:850;letter-spacing:1.2px;font-size:10px}
+#synCard>strong{display:block;margin-top:4px;letter-spacing:-.6px;font-size:23px}
+#synCard p{color:#cedceb;margin:7px 0 0;font-size:13px;line-height:1.38}
+.synStats{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 0}
+.synStats b{font-size:12px;border-radius:6px;background:#65ecbc16;color:#88f2d7;padding:5px 7px}
+.synStats b.usage{color:#ffd094;background:#eca46a14}
+.synStats b.negative{color:#ffad9f;background:#ff986616}
+.synReq:not(:empty){display:grid;gap:1px;padding-top:8px;margin-top:12px;border-top:1px solid #b0c9de25}
+.synReq span,#modal .synReq button{display:flex;align-items:center;justify-content:space-between;margin:0;text-align:left;font-size:13px;min-height:29px}
+.synReq span{color:#cad8e7}
+#modal .synReq button{color:#ff918d;border-radius:6px;background:none;padding:2px 3px 2px 0}
+#modal .synReq button b{font-size:19px;line-height:1}
+#modal .synReq button:hover{background:#f9857810}
+#modal #synCard .primary{font-size:16px}
+#modal #synCard .primary:disabled{opacity:.55;background:#a0baae}
+.synDone{margin-top:15px;color:var(--lime);font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+ #synCard{animation:synEntry .2s ease-out}
+ #node-core i:before{animation:breathe 2.7s ease-in-out infinite}
+ @keyframes synEntry{from{transform:translateY(10px);opacity:.35}}
+ @keyframes breathe{50%{transform:scale(1.13);opacity:.55}}
+}
+@media(max-height:520px),(max-width:760px){
+ .synMarker b,.synMarker[data-state=locked] b{font-size:10px;top:calc(var(--radius) + 12px);padding:1px 3px}
+ .synMarker[data-state=locked] b{display:none}
+ #node-core b{font-size:12px}
+ #synLevel{font-size:10px}
+ .synHelp{font-size:10px;gap:6px;bottom:6px}
+ #synCard{width:min(277px,44vw);border-radius:16px;padding:13px;right:10px;bottom:10px;max-height:calc(100% - 20px)}
+ #synCard>strong{font-size:19px}
+ #synCard p{font-size:12px;line-height:1.25;margin-top:4px}
+ .synStats{gap:3px;margin-top:8px}
+ .synStats b{font-size:11px;padding:3px 5px}
+ #modal #synCard .primary{padding:10px;margin-top:6px;font-size:14px}
+ .synReq:not(:empty){margin-top:7px;padding-top:4px}
+ .synReq span,#modal .synReq button{min-height:25px;font-size:12px}
+}
+@media(orientation:portrait) and (max-width:570px){
+ #synCard{width:calc(100% - 20px);max-height:47%}
+ .synHelp{white-space:normal;width:90%;justify-content:center;text-align:center}
+}

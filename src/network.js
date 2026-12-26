@@ -1,12 +1,12 @@
-import {rates,eras,startStudy,addNeuron,train,availability} from './game.js'
+import {rates,eras,startStudy,addNeuron,train,availability,buildings} from './game.js'
 import {badge} from './assistant.js'
-import {neurons,connected,effects,approval,studyPlan,qualified,qualifiedServers,studyError} from './systems.js'
+import {neurons,graphNodes,byId,missingPath,effects,approval,studyPlan,qualified,qualifiedServers,level} from './systems.js'
+import {owned,core} from './refinements.js'
+import {cash,dollars} from './money.js'
+import {brain} from './brain.js'
 
 const $=id=>document.getElementById(id)
-const on=(id,fn)=>{if($(id))$(id).onclick=fn}
-import {cash,dollars} from './money.js'
-const signed=n=>(n>0?'+':'')+n
-const root={id:'core',label:'Ipê',col:0,row:0}
+const signed=n=>(n>0?'+':'')+n.toLocaleString('pt-BR',{maximumFractionDigits:2})
 const icons={
  voz:'M3 10v4m4-9v14m5-17v20M17 6v12m4-8v4',
  arte:'M3 4h18v16H3zM3 17l6-7 5 5 2-3 5 5M16 8h.1',
@@ -24,96 +24,163 @@ const icons={
  agente:'M3 8h18v12H3zM12 3v5m-3-5h6M8 13h1m6 0h1m-6 4h4',
  tutor:'M1 9l11-6 11 6-11 6zM5 12v6q7 4 14 0v-6M22 10v8'
 }
-function graph(s,selected){
- const nodes=[root,...neurons]
- // Space the three families around Ipê. Offset the outer ring to keep labels off the spokes.
- const rings=[
-  [[50,50]],
-  [[50,32],[65,60],[35,60]],
-  [[34,23],[66,23],[78,44],[62,76],[38,76],[22,44]],
-  [[22,8],[78,8],[91,59],[78,91],[22,91],[9,59]]
- ]
- const point=n=>rings[n.col][n.col===1?(n.row-1)/2:Math.floor(n.row)]
- const x=n=>point(n)[0],y=n=>point(n)[1]
- const web=rings.slice(1).map(r=>`<polygon points="${r.map(pt=>pt.join(',')).join(' ')}"/>`).join('')
- const links=web+neurons.map(n=>{
-  const p=nodes.find(v=>v.id===n.parent)
-  const dx=x(n)-x(p),dy=y(n)-y(p)
-  const midX=x(p)+dx*.5+dy*.1,midY=y(p)+dy*.5-dx*.1
-  return `<path class="${s.nodes.includes(n.id)?'linked':connected(s,n)?'reach':''}" d="M${x(p)} ${y(p)} Q${midX} ${midY} ${x(n)} ${y(n)}"/>`
- }).join('')
- const dots=nodes.map(n=>{
-  const active=n===root||s.nodes.includes(n.id)
-  const status=active?'owned':connected(s,n)?'open':'locked'
-  return `<button id="node-${n.id}" aria-pressed="${selected===n}" class="neuron ${status}" style="left:${x(n)}%;top:${y(n)}%">
-  <i>${n===root?badge:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="${icons[n.id]}"/></svg>`}</i>
-  <span>${n.label}</span></button>`
- }).join('')
- return `<div class="network"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${links}</svg>${dots}</div>
- <div class="netLegend"><span>Ativo</span><span>Disponível</span><span>Bloqueado</span></div>`
+let current
+export function stopBrain(){
+ current?.dispose()
+ current=null
 }
-function attribute(s,n){
- const own=n===root||s.nodes.includes(n.id),ok=!own&&connected(s,n)
- const v=n===root?effects(s):n
- const text=n===root?'Efeito dos atributos e da campanha atual. Receita antes de descontos.':n.text+(n.credits&&s.promo?.id===2?' Créditos suspensos pela promoção.':'')
- const state=own?'Ativo':ok?'Disponível':'Requer '+neurons.find(a=>a.id===n.parent).label
- return `<div class="attribute"><div class="jobTitle"><b>${n===root?'Modelo atual':n.label}</b><small>${state}</small></div>
- <p class="fine">${text}</p><div class="nodeCost"><span class="${v.approval<0?'warn':''}">${signed(v.approval)} aprovação</span><span>+${v.revenue}% receita</span>
- <span>+${v.mw} MW</span><span>+${v.water} água/s</span></div>
- ${s.study?.ready&&ok?`<button class="primary" id="chooseNode">Adicionar ${n.label}</button>`:''}</div>`
+function markers(){
+ return [core,...neurons].map(n=>`<span id="node-${n.id}" class="synMarker" tabindex="0" role="button" aria-label="${n.label}">
+  <i>${n===core?badge:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="${icons[n.id]}"/></svg>`}</i>
+  <b>${n.label}${n===core?'<small id="synLevel"></small>':''}</b>
+ </span>`).join('')
 }
-export function modelPanel({get,panel,close,choose,say,events,inspect},id){
- const s=get(),r=rates(s),study=s.study,plan=study||studyPlan(s),labs=qualified(s,plan)
- const selected=[root,...neurons].find(n=>n.id===id)||neurons.find(n=>connected(s,n))||root
- const allLabs=Object.entries(s.tiles).filter(([,t])=>t.t===7)
- const next=eras[s.era+1],canTrain=s.nodes.length>s.era&&s.cash>=next[1]&&r.dc>=next[2]
- const ready=study?.ready,full=s.nodes.length===neurons.length
- const reason=studyError(s),labLimit=availability(s,7).reason
- const servers=qualifiedServers(s,plan)
- const paused=labs<plan.labs?'Faltam laboratórios qualificados.':servers<plan.servers?'Faltam datacenters ativos no nível exigido.':!r.on?'Ligue um datacenter.':!r.studyRate?'Falta energia.':''
- const title=ready?'Escolha um atributo':full?'Modelo completo':study?'Estudo em andamento':'Próximo estudo'
- const session=study?`<div class="meter"><span style="width:${study.progress/study.duration*100}%"></span></div>
- <p class="fine">${paused||'Faltam '+Math.ceil((study.duration-study.progress)/r.studyRate)+' s no ritmo atual.'}</p>`:
- `<button id="research" class="primary" ${reason?'disabled':''}>Estudar por ${cash(plan.cost)}</button>${reason?'<small>'+reason+'</small>':''}`
- const body=`<div class="netSummary"><b>${s.nodes.length}/${neurons.length} atributos</b><span>Aprovação ${approval(s)}%</span><span>Caixa ${cash(s.cash)}</span><span>Mensalidade ${dollars(effects(s).monthly)}</span></div>
- <div class="netLayout"><div>
- <div class="netCaption">${ready?'Estudo pronto! Toque em um ponto lilás e confirme.':'Toque nos neurônios para comparar os efeitos.'}</div>
- ${graph(s,selected)}${attribute(s,selected)}
- <div class="minor">Água em milésimos de unidade por segundo. Cada ponto do rio vale 10 unidades.</div></div>
- <div class="netSteps"><section class="jobCard"><div class="jobTitle"><b>${title}</b></div>
- ${full?'':ready?'<p class="fine">Cada estudo libera uma escolha permanente. Siga os ramos que já estão ativos.</p>':`
- <p class="fine">${labs}/${plan.labs} laboratórios de nível ${plan.level} ou superior<br>
- ${plan.servers?`${servers}/${plan.servers} datacenters ativos de nível ${plan.serverLevel} ou superior<br>`:''}
- ${plan.duration} s de processamento · ${2*plan.labs} MW extras</p>${session}`}
- <div class="smallButtons"><button id="getLab" ${labLimit?'disabled':''}>${labLimit||'Novo laboratório · $180 mil'}</button>${allLabs.length?'<button id="viewLabs">Laboratórios</button>':''}</div>
- </section>
- <section class="jobCard"><div class="jobTitle"><b>Nível ${s.era+2} · ${next[0]}</b></div>
- <p class="fine">${s.nodes.length}/${s.era+1} atributos · ${r.dc}/${next[2]} datacenters</p>
- <button id="evolve" class="primary" ${canTrain?'':'disabled'}>Avançar · ${cash(next[1])}</button></section>
- <button id="backNet">Voltar ao vale</button></div></div>`
- panel('network','Nível '+(s.era+1)+' · '+eras[s.era][0],'Modelo Ipê '+(1+s.nodes.length)+'.0',body,[])
- const params={get,panel,close,choose,say,events,inspect}
- for(const n of [root,...neurons])on('node-'+n.id,()=>{
-  const scroll=$('modal').scrollTop
-  modelPanel(params,n.id)
-  $('modal').scrollTop=scroll
-  $('modal').querySelector('.attribute').scrollIntoView({block:'nearest'})
- })
- on('getLab',()=>{close();choose(7)})
- on('viewLabs',()=>{
-  panel('labs','Pesquisa · '+cash(s.cash),'Laboratórios',allLabs.map(([k,t],i)=>`<button class="property" id="lab${i}"><span>Laboratório ${i+1}<small>Lote ${k}</small></span><strong>Nível ${t.level} ›</strong></button>`).join(''),[['Voltar ao modelo',()=>modelPanel(params)]])
-  allLabs.forEach(([k],i)=>on('lab'+i,()=>inspect(k)))
- })
- on('research',()=>{
-  if(startStudy(s)){close();say('Estudo iniciado · '+plan.duration+' s com energia suficiente.')}
- })
- on('chooseNode',()=>{
-  if(addNeuron(s,selected.id)){close();say('Ipê '+(s.nodes.length+1)+'.0 · '+selected.label+' já está no modelo.')}
- })
- on('evolve',()=>{
-  const err=train(s)
-  if(err)return
-  choose(-1);close();events()
- })
- on('backNet',close)
+
+function stats(n,fx){
+ if(n.tool)return `<div class="synStats"><b>${n.effect} ${signed(n.value)}${n.stat==='approval'?'':'%'}</b></div>`
+ const mw=n.mw*(1+fx.efficiency/100),water=n.water*(1+fx.cooling/100)
+ return `<p>${n.text}</p><div class="synStats"><b class="${n.approval<0?'negative':''}">${signed(n.approval)} aprovação</b><b>${signed(n.revenue)}% receita</b>
+  <b class="usage">${signed(mw)} MW</b><b class="usage">${signed(water)} água/s</b></div>`
+}
+
+export function modelPanel(params,id,view){
+ const {get,panel,close,choose,say,events,inspect,grid}=params
+ const s=get()
+ const next=eras[s.era+1]
+ let selected=null
+ panel('network','','',`<div class="synScene" tabindex="0" aria-label="Modelo de IA. Arraste para girar. Use as setas para escolher pontos.">
+   <canvas aria-hidden="true"></canvas>${markers()}<span class="synTip" hidden></span>
+   <div class="synHelp">Arraste para girar <i>·</i> Roda ou pinça para ampliar <i>·</i> Toque no fundo para sair</div>
+  </div><aside id="synCard" aria-live="polite" hidden></aside>`)
+ const scene=document.querySelector('.synScene'),card=$('synCard')
+ const map=brain(scene,s,select,close,view)
+ current=map
+ scene.focus({preventScroll:true})
+ for(const n of [core,...neurons]){
+  const el=$('node-'+n.id)
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(n,true)}}
+  el.onclick=e=>{if(!e.detail)select(n,true)}
+ }
+ function returnToGraph(){
+  const pose=map.pose(),point=selected?.id
+  return ()=>modelPanel(params,point,pose)
+ }
+ function status(){
+  $('synLevel').textContent='Nível '+(s.era+1)+(s.nodes.length>s.era?' ↑':'')
+ }
+ status()
+ if(id)select(byId.get(id),true)
+
+ // Unmet requirements are actual links, shared by the point and study views.
+ function checks(){
+  const rows=[]
+  const add=(ok,text,open)=>rows.push({ok,text,open})
+  function money(price){
+   add(s.cash>=price,'Custo · '+cash(price),()=>{
+    const short=price-s.cash,income=rates(s).income
+    panel('finance','Caixa · '+cash(s.cash),'Faltam '+cash(short),
+     `<p>${income?'Cerca de '+Math.ceil(short/income)+' s a '+cash(income)+'/s.':'Ative um datacenter para gerar receita.'}</p>`,
+     [['Retomar simulação',close,'primary'],['Voltar ao modelo',returnToGraph()]])
+   })
+  }
+  function labs(plan){
+   const total=qualified(s,plan)
+   add(total>=plan.labs,`${Math.min(total,plan.labs)}/${plan.labs} laboratório${plan.labs>1?'s':''} · Nv. ${plan.level}`,()=>facility(7,plan.level,plan.labs))
+   if(plan.servers){
+    const active=qualifiedServers(s,plan)
+    add(active>=plan.servers,`${Math.min(active,plan.servers)}/${plan.servers} DCs ativos · Nv. ${plan.serverLevel}`,()=>facility(0,plan.serverLevel,plan.servers))
+   }
+  }
+  const html=()=>`<div class="synReq">${rows.map(({ok,text},i)=>ok?`<span>✓　${text}</span>`:
+   `<button data-req="${i}">${text}<b>›</b></button>`).join('')}</div>`
+  function bind(){
+   document.querySelectorAll('#modal [data-req]').forEach(el=>el.onclick=rows[el.dataset.req].open)
+  }
+  return {add,money,labs,html,bind,ready:()=>rows.every(row=>row.ok)}
+ }
+
+ function facility(t,lv,count){
+  const [name,cost]=buildings[t],limit=availability(s,t)
+  const list=Object.entries(s.tiles).filter(([,tile])=>tile.t===t)
+   .sort(([,a],[,b])=>Number(level(a)>=lv)-Number(level(b)>=lv))
+  const rows=list.map(([k,tile],i)=>`<button id="facility-${i}" class="property"><span>${name} · Nv. ${level(tile)}<small>Lote ${k}</small></span><strong>${tile.off>s.time?'Parado':level(tile)<lv?'Melhorar ›':'✓'}</strong></button>`)
+  const back=returnToGraph()
+  const action=limit.reason?[limit.reason+' · Ver nível',()=>modelPanel(params,'core')]:
+   ['Construir · '+cash(cost),()=>{close();choose(t)},'primary',s.cash<cost]
+  panel('facilities','Modelo Ipê · '+cash(s.cash),name+(count>1?'s':'')+' · Nv. '+lv,
+   `<p class="fine">${count} necessário${count===1?'':'s'} · ${limit.count}/${limit.limit} no vale</p>`+rows.join(''),[action,['Voltar ao modelo',back]])
+  list.forEach(([k],i)=>$('facility-'+i).onclick=()=>inspect(k,back))
+ }
+
+ function study(){
+  const c=checks(),plan=s.study||studyPlan(s),now=rates(s)
+  c.labs(plan)
+  if(!s.study)c.money(plan.cost)
+  const seconds=Math.ceil((plan.duration-(plan.progress||0))/(now.studyRate||1+effects(s).speed/100))
+  if(s.study&&!now.studyRate&&c.ready())c.add(false,'Confira a rede elétrica',grid)
+  const back=returnToGraph()
+  const process=s.study?`<div class="meter"><span style="width:${100*plan.progress/plan.duration}%"></span></div>`:''
+  const action=s.study?['Retomar simulação',close,'primary']:['Estudar · '+cash(plan.cost),()=>{
+   if(startStudy(s)){close();say('Estudo iniciado · '+seconds+' s com energia suficiente.')}
+  },'primary',!c.ready()]
+  panel('research','Laboratório · '+cash(s.cash),s.study?'Estudo em andamento':'Novo estudo',
+   `<p class="fine">${seconds} s · +${plan.labs*2} MW · Libera uma ferramenta</p>${process}${c.html()}`,[action,['Voltar ao modelo',back]])
+  c.bind()
+ }
+
+ function select(n,center=false){
+  selected=n
+  card.hidden=!n
+  if(!n){map.focus(null);return}
+  const c=checks(),fx=effects(s),done=owned(s,n)
+  let tag,title,info,action
+  if(n===core){
+   tag=`Ipê ${s.nodes.length+1}.0 · ${s.nodes.length+s.upgrades.length}/${graphNodes.length-1} pontos`
+   title=`Nível ${s.era+2} · ${next[0]}`
+   info=`<div class="synStats"><b>${approval(s)}% aprovação</b><b>${dollars(fx.monthly)}/mês</b></div>`
+   c.add(s.nodes.length>s.era,`${Math.min(s.nodes.length,s.era+1)}/${s.era+1} ferramenta${s.era?'s':''}`,()=>{
+    const path=neurons.filter(a=>!owned(s,a)).map(a=>missingPath(s,byId.get(a.id))).sort((a,b)=>a.length-b.length)
+    select(path[0][0],true)
+   })
+   const count=rates(s).dc
+   c.add(count>=next[2],`${Math.min(count,next[2])}/${next[2]} datacenters`,()=>facility(0,1,next[2]))
+   c.money(next[1])
+   action=()=>{
+    if(train(s))return
+    choose(-1);close();events()
+   }
+  }else{
+   tag=n.tool?byId.get(n.tool).label+' · Ajuste':done?'Ferramenta':'Nova ferramenta'
+   title=n.label
+   info=stats(n,fx)
+   if(!done){
+    const path=missingPath(s,n)
+    if(path.length>1){
+     const first=path[0]
+     c.add(false,'Antes · '+(first.tool?byId.get(first.tool).label+' / ':'')+first.label,()=>select(first,true))
+    }
+    if(!n.tool){
+     const plan=s.study||studyPlan(s)
+     c.add(s.study?.ready,s.study?.ready?'Estudo concluído':s.study?'Estudo · '+Math.floor(100*plan.progress/plan.duration)+'%':'Estudo · '+cash(plan.cost),study)
+     c.labs(plan)
+    }else{
+     c.labs(n)
+     c.money(n.cost)
+    }
+    action=()=>{
+     if(!addNeuron(s,n.id))return
+     map.update(n.id)
+     status()
+     select(n)
+    }
+   }
+  }
+  const control=action?`<button id="${n===core?'evolve':'chooseNode'}" class="primary" ${c.ready()?'':'disabled'}>${n===core?'Avançar de nível':'Melhorar'}</button>`:
+   `<div class="synDone">✓ Ativo</div>`
+  card.innerHTML=`<div class="synTag">${tag}</div><strong>${title}</strong>${info}${c.html()}${control}`
+  card.scrollTop=0
+  if(action)card.querySelector('.primary').onclick=action
+  c.bind()
+  map.focus(n,center)
+ }
 }

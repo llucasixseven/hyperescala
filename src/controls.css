@@ -76,11 +76,6 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
 .statDiff i{font-style:normal;text-align:center}
 .statDiff strong{color:white}
 #modal[data-area=building] p{margin:2px 0}
-/* Radial network */
-.network{background:radial-gradient(circle,#536b852e 1px,transparent 1.4px) 0 0/15px 15px,radial-gradient(ellipse at center,#203c49,transparent 64%),#0c1421;height:clamp(355px,46vh,430px)}
-.network polygon{stroke:#75bddd42;stroke-width:1.2;fill:none;vector-effect:non-scaling-stroke}
-#modal .network .neuron{width:auto;min-width:42px;height:44px;gap:2px}
-#modal .network .neuron span{background:#111d2de0;padding:1px 3px;border-radius:4px}
 @media(min-width:761px) and (max-width:1130px){
  #activities{top:calc(var(--top) + 147px)}
 }
@@ -99,8 +94,6 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
  #shopLevel{font-size:10px}
  .shelfHead button{width:29px}
  body[data-mode=shop] #notice{bottom:calc(var(--bot) + var(--foot) + 195px)}
- .network{height:360px}
- #modal .network .neuron{font-size:10px}
 }
 @media(max-width:390px){
  footer{gap:5px}
@@ -108,9 +101,6 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
  #train svg{display:none}
  #train span{font-size:9px}
  #placement button{font-size:10px}
- #modal .network .neuron{font-size:9px;min-width:34px}
- .neuron i{width:27px;height:27px}
- #node-core i{width:35px;height:35px}
  #modal[data-area=building] button:not(.dismiss){font-size:12px;padding:10px 5px}
  #modal[data-area=building] button.primary{font-size:17px}
  .statDiff{font-size:11px}
@@ -138,16 +128,4 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
  #modal[data-area=building] .statDiff{font-size:11px;padding:5px 0}
  #modal[data-area=building] button:not(.dismiss){min-height:35px;padding:7px;font-size:12px}
  #modal[data-area=building] button.primary{font-size:17px;min-height:43px}
- #modal[data-area=network]{padding:12px 14px;width:min(890px,100%)}
- #modal[data-area=network] h2{font-size:19px;margin:4px 0}
- #modal[data-area=network] .kicker{display:none}
- .netSummary{font-size:10px;padding:3px 0 6px}
- .netLayout{grid-template-columns:minmax(0,1.3fr) minmax(214px,1fr);gap:10px}
- .netCaption{margin:5px 0;font-size:11px}
- .network{height:clamp(244px,100dvh - 132px,350px)}
- .neuron i{width:24px;height:24px;box-shadow:0 0 0 2px #111d2d}
- .neuron i svg{width:14px;height:14px}
- #node-core i{width:32px;height:32px}
- #modal .network .neuron{height:35px;font-size:9px;min-width:34px;gap:0}
- .netSteps .jobCard{margin:6px 0;padding:10px}
 }

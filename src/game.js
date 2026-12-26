@@ -4,7 +4,7 @@ import {headlines} from './press.js'
 import {cash} from './money.js'
 import {edgeRotation,usableEdge,sides} from './barriers.js'
 export {key,inside}
-import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,studyError,neurons,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols,fishing,PROTEST_MIN} from './systems.js'
+import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,studyError,byId,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols,fishing,PROTEST_MIN} from './systems.js'
 export {DAY,HOUR}
 export const buildings=[
  ['Datacenter',100,'Base de $7 mil/s e 1 PF por 3 MW. O pico paga 50% a mais.'],
@@ -65,7 +65,7 @@ export function availability(s,t){
 }
 export function fresh(){
  const s={lots:newDistrict(),cash:650,planet:100,river:100,anger:4,era:0,time:0,heat:0,boost:false,locked:false,autoPeak:false,peakBonus:0,lastBonus:0,tiles:{},march:[],next:46,crisis:false,end:null,
- issues:[],contract:null,lastContract:null,nodes:[],study:null,promo:null,lastPromo:null,tokens:0,charge:0,allocation:30,mode:'peak',readDay:0,dispersed:0,land:newLand(),bulletin:0,readBulletin:0}
+ issues:[],contract:null,lastContract:null,nodes:[],upgrades:[],study:null,promo:null,lastPromo:null,tokens:0,charge:0,allocation:30,mode:'peak',readDay:0,dispersed:0,land:newLand(),bulletin:0,readBulletin:0}
  for(const [x,z,t] of [[0,0,0],[-1,-1,1]])s.tiles[key(x,z)]={x,z,t,off:0,level:1}
  return s
 }
@@ -110,7 +110,7 @@ export function rates(s,requested=s.boost){
  const shortfall=Math.max(0,boostNeed-boosted.power)
  const active=!!(requested&&on&&!shortfall&&!s.locked)
  const {power,input,output,factor}=active?boosted:normal,need=active?boostNeed:baseNeed
- const compute=pf*factor*(active?1.6:1)
+ const compute=pf*factor*(active?1.6:1)*(1+fx.throughput/100)
  const coverage=on?Math.min(1,cover/on):0
  const heating=100*climate.heat/(16*(1+coverage)),cooling=100/12
  const usage=pf*(1-.8*coverage)*.048*(active?2:1)+(on?fx.water/1000+studyMW*.004:0)
@@ -127,7 +127,7 @@ export function rates(s,requested=s.boost){
  const anger=compute*.009+strain-relief+(dry?.12:0)+fx.backlash*.002+club.pressure
  return {dc,on,need,power,compute,income:unit*factor*(active?1.6:1)*price,pollution:(coal*.055+compute*.004)/20,
   water,anger,strain,club,active,heating,cooling,shortfall,baseNeed,boostNeed,baseIncome,urban,waived,tokens,
- boostIncome:unit*1.6*price,generation,capacity,flow,input,output,factor,climate,studyRate:studying?factor:0}
+ boostIncome:unit*1.6*price,generation,capacity,flow,input,output,factor,climate,studyRate:studying?factor*(1+fx.speed/100):0}
 }
 export function boostReason(s){
  const r=rates(s)
@@ -248,10 +248,19 @@ export function startStudy(s){
  return true
 }
 export function addNeuron(s,id){
- const n=neurons.find(a=>a.id===id)
- if(s.end||s.crisis||!s.study?.ready||!n||!connected(s,n))return false
- s.nodes.push(n.id)
- s.study=null
+ const n=byId.get(id)
+ if(s.end||s.crisis||!n?.from||!connected(s,n))return false
+ const plan=n.tool?n:s.study
+ if(!plan||qualified(s,plan)<plan.labs||qualifiedServers(s,plan)<plan.servers)return false
+ if(n.tool){
+  if(s.cash<n.cost)return false
+  s.cash-=n.cost
+  s.upgrades.push(n.id)
+ }else{
+  if(!plan.ready)return false
+  s.nodes.push(n.id)
+  s.study=null
+ }
  regulate(s)
  return true
 }

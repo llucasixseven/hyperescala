@@ -29,7 +29,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
  let disconnect
  function stopPhotos(){disconnect?.();disconnect=null}
  function place(t){close();choose(t)}
- function inspect(k){
+ function inspect(k,back){
   const s=get(),a=s.tiles[k]
   if(!a)return
   const t=a.t,lv=level(a),[name,base]=buildings[t],cost=upgradeCost(a,base),max=lv===3
@@ -52,9 +52,10 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   if(!max)buttons.push(['Melhorar · '+cash(cost),()=>{
    if(!upgrade(s,k))return
    world.sync(s)
-   inspect(k)
+   inspect(k,back)
   },expired?'':'primary',s.cash<cost])
-  if(special)buttons.push([special[0],()=>special[1]()])
+  if(back)buttons.push(['Voltar ao modelo',back])
+  else if(special)buttons.push([special[0],()=>special[1]()])
   if(t===0){
    const {edges,cost,allowed,remaining}=enclosure(s,k)
    const n=edges.length
@@ -193,7 +194,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    s.study?.ready?'O caderno de descobertas está cheio!':s.study?'Café passado e jaleco a postos':last?'Ipê aprendeu '+last.label.toLowerCase()+'!':labs?'Jalecos à espera do primeiro estudo':'Procura-se um laboratório',
    s.study?.ready?'Escolha uma nova habilidade. Vale ler as letras miúdas antes de bater o martelo.':
    s.study?(r.studyRate?'O estudo está rodando. Se a luz cair, a equipe guarda o trabalho para depois.':'A equipe está de braços cruzados. Confira a energia, os servidores e os laboratórios.'):
-   s.nodes.length===neurons.length?'A turma já preencheu a teia inteira. Agora é hora de olhar o caixa.':
+   s.nodes.length===neurons.length?'Todas as ferramentas estão no ar. Ainda dá para ajustar os detalhes!':
    (last?last.text+' ':'')+(labs<plan.labs?'Para a próxima descoberta, precisamos de '+(plan.labs-labs)+(plan.labs-labs===1?' laboratório':' laboratórios')+' de nível '+plan.level+'.':
     qualifiedServers(s,plan)<plan.servers?'A pesquisa cresceu! A equipe pediu '+plan.servers+' datacenters ligados de nível '+plan.serverLevel+' ou superior.':s.cash<plan.cost?'Tem café e tem máquina. Agora falta a verba para começar.':'A equipe já pode começar outro estudo.'),
    ['newsModel','Explorar a teia'])
