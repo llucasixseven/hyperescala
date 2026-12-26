@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {model,release,batch} from './src/models.js'
-import {properties,buyLand,museum,cleared} from './src/land.js'
+import {properties,buyLand,museum,cleared,railZ} from './src/land.js'
 import {drawProperty} from './src/architecture.js'
 import {valley} from './src/valley.js'
 import {fresh,tick} from './src/game.js'
@@ -35,11 +35,11 @@ test('A animação do vale mantém os valores da simulação, inclusive ao secar
 })
 test('Casas, lojas e espaços públicos ficam fora do gabarito dos vagões',()=>{
  for(const p of properties){
-  if(['trees','campus'].includes(p.kind))continue
+  if(['trees','campus','farm'].includes(p.kind))continue
   const shapes=batch()
   drawProperty(shapes,p)
   const group=shapes.done(),box=new T.Box3().setFromObject(group)
-  assert.ok(!box.isEmpty()&&(box.min.z>4.4||box.max.z<3.64),p.k)
+  assert.ok(!box.isEmpty()&&(box.min.z>railZ+.36||box.max.z<railZ-.36),p.k)
   release(group)
  }
 })
@@ -47,8 +47,9 @@ test('A demolição do museu e o corte da mata usam equipes diferentes e liberam
  const s=fresh(),scene=new T.Scene(),cam=new T.OrthographicCamera(-9,9,8,-8,.1,100)
  const animate=valley(scene)
  cam.position.set(10,15,10);cam.lookAt(0,0,0);cam.updateMatrixWorld()
- s.cash=10000
- assert.ok(buyLand(s,museum.k)&&buyLand(s,'2,5'))
+ s.cash=30000
+ for(const k of ['9,-3','15,-3']){assert.ok(buyLand(s,k));tick(s,9)}
+ assert.ok(buyLand(s,museum.k)&&buyLand(s,'9,9'))
  const draw=()=>animate(s.time,s,false,cam,false)
  draw()
  const digger=scene.getObjectByName('Demolição'),cutter=scene.getObjectByName('Corte e retirada')

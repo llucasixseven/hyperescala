@@ -1,5 +1,5 @@
 import {drawProperty,farm} from './architecture.js'
-import {districts} from './land.js'
+import {districts,bounds,roads,avenues,roadStart,railZ} from './land.js'
 import {homes} from './district.js'
 import {sceneryVisibility} from './visibility.js'
 import {terrain,stream,height} from './terrain.js'
@@ -16,9 +16,9 @@ export function valley(scene){
  const {riverMesh,glints,guideMesh,turf}=terrain(scene,p,rand)
  const city=townscape(scene,p)
  // Historic square at the end of town, and farm plots on the far bank.
- p.at(.66,0,0)
+ p.at(40.66,0,0)
  p.round(21.65,.008,0,3.66,.07,3.95,'#c6b791')
- b(21.46,.016,2.245,.64,.045,.692,'#ded0b0')
+ b(20.781,.016,.722,2.17,.045,.319,'#ded0b0')
  p.round(21.47,.518,-.41,1.43,1,1.933,'#ffeac2')
  for(const i of [-1,1]){
   b(21.47+i*.382,1.16,-.41,.877,.101,2.051,'#b44b31',0,0,-.46*i)
@@ -37,6 +37,16 @@ export function valley(scene){
  }
  p.at()
  farm(p)
+ // A gravel entrance connects the initial buildings to the farm road.
+ // Its surface sits below the placement grid, so all 160 spaces remain usable.
+ b(0,-.004,-1.819,.52,.019,3.649,'#c3b99d')
+ b(-.579,-.002,-1,.967,.019,.457,'#c3b99d')
+ for(const side of [-1,1]){
+  b(.14*side,.006,-2.037,.066,.005,3.002,'#ac9f82')
+  b(.383*side,.033,-3.558,.108,.074,.162,'#e8e1c7')
+  b(.383*side,.136,-3.558,.058,.172,.079,steel)
+  b(.383*side,.231,-3.558,.069,.061,.085,'!#f5efc6')
+ }
  function bush(x,y,z,r){
  const c=choose(['#619a28','#559642','#81a731','#377b42'])
  trees.at()
@@ -68,11 +78,12 @@ export function valley(scene){
  }
  function street(pos,vertical=false){
  const line=(x,y,z,a,h,d,c)=>vertical?b(z,y+.004,x,d,h,a,c):b(x,y,z,a,h,d,c)
- line(0,-.014,pos,66,.065,.777,edge)
- line(0,.022,pos,66,.018,.594,road)
- for(let i=-65;i<=65;i++)line(i*.49,.034,pos,.235,.008,.024,paint)
- for(let i of [-1,1])line(0,.034,pos+i*.263,66,.008,.013,paint)
- if(vertical)return
+ const start=vertical?-88:roadStart(pos),end=vertical?88:103,midpoint=(start+end)/2
+ line(midpoint,-.014,pos,end-start,.065,.777,edge)
+ line(midpoint,.022,pos,end-start,.018,.594,road)
+ for(let i=start+.23;i<end;i+=.49)line(i,.034,pos,.235,.008,.024,paint)
+ for(let i of [-1,1])line(midpoint,.034,pos+i*.263,end-start,.008,.013,paint)
+ if(vertical||start>river(pos))return
  let mid=river(pos)
  for(const j of [-1,1]){
  line(mid,-.071,pos+j*.363,2.823,.164,.084,dark)
@@ -80,7 +91,6 @@ export function valley(scene){
  for(let n=-5;n<=5;n++)line(mid+n*.274,.088,pos+j*.363,.042,.153,.046,dark)
  }
  }
- const roads=[-10,-6,-2.945,2.945,9],avenues=[3.945,7,13,20]
  for(const z of roads)street(z)
  for(const x of avenues)street(x,true)
  for(const z of roads)for(const x of avenues){
@@ -89,8 +99,9 @@ export function valley(scene){
  b(x-.347,.233,z+.354,.036,.405,.037,dark)
  b(x-.347,.443,z+.354,.064,.18,.068,dark)
  }
- for(let j=-8;j<=8;j++){
- const x=j*1.46,z=j%2?3.296:-3.296
+ for(let j=0;j<32;j++){
+ const x=16+j*1.37,z=j%2?7.35:-4.35
+ if(avenues.some(v=>Math.abs(x-v)<.6))continue
  const front=z<0?1:-1
  cyl(x,.236,z,.021,.451,dark);cyl(x,.081,z,.056,.123,dark)
  pipe(p,[[x,.45,z],[x,.495,z+front*.04],[x,.497,z+front*.122]],.019,dark)
@@ -100,7 +111,14 @@ export function valley(scene){
  // Individual groups let a sold home leave the scene without removing its neighbors.
  const parcels=homes.map(h=>{
  const {x,z}=h,plot=batch(),pad=batch(),green=batch()
- drawProperty(plot,districts[h.key])
+ const property=districts[h.key]
+ drawProperty(plot,property)
+ pad.b(property.cx,.002,property.cz,property.w-.09,.024,property.d-.09,'#c6bb8f')
+ for(const k of property.cells){
+  const cell=districts[k]
+  pad.b(cell.x-.49,.018,cell.z,.012,.006,.96,'#ebd9ae')
+  pad.b(cell.x,.018,cell.z-.49,.96,.006,.012,'#ebd9ae')
+ }
  pad.round(x,.014,z,.935,.06,.907,'#ccae76')
  for(const dx of [-1,1])for(const dz of [-1,1]){
  pad.cyl(x+dx*.413,.119,z+dz*.39,.04,.18,'#f99017')
@@ -120,11 +138,11 @@ export function valley(scene){
 
  // Woodland clearings follow patches of land, independent of the parcel grid.
  const trunks=new Map()
- for(let i=0;i<4700;i++){
-  const a=rand()*62-28,q=rand()*57-28
-  if(a>-7.81&&a<19.91&&q>-15.91&&q<14.96)continue
-  if(Math.abs(q)<2.84&&(a>19&&a<24.75||a<-10.7&&a>-21.15))continue
-  if(Math.abs(a-river(q))<1.21||Math.abs(q-4.04)<.824||roads.some(z=>Math.abs(q-z)<.74)||avenues.some(x=>Math.abs(a-x)<.72))continue
+ for(let i=0;i<7400;i++){
+  const a=rand()*101-27,q=rand()*63-31
+  if(a>bounds.left-.88&&a<bounds.right+.88&&q>bounds.north-.9&&q<bounds.south+.96)continue
+  if(Math.abs(q)<2.84&&a>59&&a<64.75)continue
+  if(Math.abs(a-river(q))<1.21||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&Math.abs(q-z)<.74)||avenues.some(x=>Math.abs(a-x)<.72))continue
   const thick=.64+.29*Math.sin(a*.59+q*.173)+.264*Math.cos(q*.811-a*.42)
   if(rand()>thick)continue
   const cell=Math.floor(a)+'/'+Math.floor(q)
@@ -135,48 +153,48 @@ export function valley(scene){
   else if(rand()<.24)b(a,y+.051,q,.35,.31,.48,choose(stones),.3,rand()*5,.31,rock)
   else bush(a,y,q,.19+rand()*.28)
  }
- for(let z=-2.38;z<2.46;z+=.317){
+ for(let z=-3.32;z<6.41;z+=.317){
  const x=river(z)+.93
  if(x<-7.99&&rand()<.62)tree(x+rand()*.36,0,z,.69+rand()*.39)
  else if(x<-7.89)bush(x+.083,0,z,.29)
  }
  for(let j=0;j<80;j++){
- const x=rand()*9-4.5
- if(Math.abs(x-3.945)>.49&&Math.abs(x-river(3.48))>1.02)bush(x,0,3.457+rand()*.103,.095+rand()*.213)
+ const x=rand()*20-7
+ bush(x,0,7.457+rand()*.103,.095+rand()*.213)
  }
 
  for(let j=-3;j<=3;j++){
- for(let z of [3.48])if(rand()<.64)tree(j+.26,0,z,.48+rand()*.32)
+ if(rand()<.64)tree(j+.26,0,7.48,.48+rand()*.32)
  }
- b(0,-.025,4.04,66,.129,.515,'#786b5e')
- for(let i=-192;i<192;i++)b(i*.17,.047,4.04,.064,.042,.444,'#583d30')
- for(let j of [-1,1])b(0,.081,4.04+j*.138,66,.041,.024,'#a4a6a3')
+ b(24,-.025,railZ,124,.129,.515,'#786b5e')
+ for(let i=-223;i<506;i++)b(i*.17,.047,railZ,.064,.042,.444,'#583d30')
+ for(let j of [-1,1])b(24,.081,railZ+j*.138,124,.041,.024,'#a4a6a3')
  for(const x of avenues){
-  b(x,.07,4.04,.645,.044,.64,road)
-  for(const d of [-1,1])b(x,.091,4.04+d*.138,.655,.014,.033,steel)
+  b(x,.07,railZ,.645,.044,.64,road)
+  for(const d of [-1,1])b(x,.091,railZ+d*.138,.655,.014,.033,steel)
  }
  const train=batch()
  for(let j=0;j<6;j++){
  const x=-j*.903,c=['#f4b129','#28749c','#de6035','#e8b52a','#247686','#c74929'][j]
- train.b(x,.197,4.04,.882,.098,.398,dark)
+ train.b(x,.197,railZ,.882,.098,.398,dark)
  if(j===2||j===4){
- train.b(x,.419,4.04,.369,.741,.369,'#eee9cd',0,0,Math.PI/2,silo)
+ train.b(x,.419,railZ,.369,.741,.369,'#eee9cd',0,0,Math.PI/2,silo)
  for(const sign of [-1,1]){
- train.b(x+sign*.355,.419,4.04,.117,.367,.367,'#b2c1c7',0,0,0,dome)
- train.b(x+sign*.204,.419,4.04,.379,.039,.379,c,0,0,Math.PI/2,silo)
+ train.b(x+sign*.355,.419,railZ,.117,.367,.367,'#b2c1c7',0,0,0,dome)
+ train.b(x+sign*.204,.419,railZ,.379,.039,.379,c,0,0,Math.PI/2,silo)
  }
- train.cyl(x,.619,4.04,.115,.052,dark)
- }else train.round(x,.393,4.04,.819,.325,.403,c)
+ train.cyl(x,.619,railZ,.115,.052,dark)
+ }else train.round(x,.393,railZ,.819,.325,.403,c)
  if(!j){
- train.b(x+.16,.539,4.04,.335,.164,.421,dark)
- train.b(x+.16,.646,4.04,.386,.059,.452,'#ffaf20')
- train.b(x-.194,.562,4.04,.284,.046,.298,road)
- }else if(j!==2&&j!==4)for(let k=-3;k<=3;k++)train.b(x+k*.099,.389,4.04,.022,.295,.423,c)
- for(let k of [-1,1])for(const dx of [-.066,.066])train.b(x+k*.285+dx,.153,4.04,.137,.424,.137,dark,Math.PI/2,0,0,silo)
- train.shadow(x,.091,4.04,1.33,.678)
+ train.b(x+.16,.539,railZ,.335,.164,.421,dark)
+ train.b(x+.16,.646,railZ,.386,.059,.452,'#ffaf20')
+ train.b(x-.194,.562,railZ,.284,.046,.298,road)
+ }else if(j!==2&&j!==4)for(let k=-3;k<=3;k++)train.b(x+k*.099,.389,railZ,.022,.295,.423,c)
+ for(let k of [-1,1])for(const dx of [-.066,.066])train.b(x+k*.285+dx,.153,railZ,.137,.424,.137,dark,Math.PI/2,0,0,silo)
+ train.shadow(x,.091,railZ,1.33,.678)
  }
  const cars=[]
- for(let i=0;i<36;i++){
+ for(let i=0;i<48;i++){
  const a=batch(),c=choose(['#ff5924','#fff6d7','#1f80c3','#ffbc27','#a53543']),truck=i%5===0
  a.round(0,.128,0,.338,.087,.17,c)
  a.round(-.02,.174,0,.232,.102,.154,dark)

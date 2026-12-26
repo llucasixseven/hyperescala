@@ -83,7 +83,7 @@ body[data-mode=shop] #territory{display:none}
  #phoneData section{padding:8px 10px}
  #modal[data-area=land]{width:min(610px,100%);padding:12px 19px}
  #modal[data-area=land] h2{margin:0 0 5px;font-size:20px}
- .landMap{grid-template-columns:145px 1fr;gap:12px}
+ .landMap{grid-template-columns:38% 1fr;gap:12px}
  .landMap>div:nth-child(2){display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:6px}
  #modal .landMap button{font-size:12px;margin:0;padding:9px}
  #modal .landMap #nextLot{grid-row:3;grid-column:1/3}

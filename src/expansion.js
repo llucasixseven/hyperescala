@@ -1,9 +1,10 @@
 import {cash} from './money.js'
-import {parcels,sources,cleared,adjacent,buyLand,route,fenceQuote,workFence,BRIBE,landQuote,favored,payCouncil,districts,properties,museum} from './land.js'
+import {parcels,sources,cleared,adjacent,buyLand,route,fenceQuote,workFence,BRIBE,landQuote,favored,payCouncil,districts,properties,museum,hall,bounds} from './land.js'
 const $=id=>document.getElementById(id)
 export function expansion({get,world,panel,close,events,town,say}){
  let lake=2,preserve=false
  function focus(x,z,scale=1.35){close();world.focus(x,z,scale)}
+ function goHome(){close();world.reset()}
  function council(){
   const s=get(),c=s.land.council,active=favored(s)
   const info=`<div class="step">Multas ambientais pagas <b>${cash(c.fines)}</b></div>
@@ -18,13 +19,19 @@ export function expansion({get,world,panel,close,events,town,say}){
     if(s.end){close();events()}else council()
    }
   },'primary',s.cash<BRIBE])
-  buttons.push(['Localizar prefeitura',()=>focus(9,-1,1.8)],['Mapa de terrenos',map])
+  buttons.push(['Localizar prefeitura',()=>focus(hall.cx,hall.cz,1.2)],['Mapa de terrenos',map])
   panel('council','Vale do Ipê · '+cash(s.cash),'Prefeitura',info,buttons)
  }
  function parcel(p){
   const s=get()
   if(p.kind==='home')return town.house(p.id)
   if(p.kind==='hall')return council()
+  if(p.kind==='farm')return panel('farm','Vizinha do campus · Zona rural',p.name,
+   `<p>A porteira do outro lado da estrada dá acesso à casa, ao celeiro e aos silos da família. As lavouras e o pasto ocupam a mesma propriedade.</p>
+   <div class="step">Dimensões <b>${p.w} × ${p.d} espaços</b></div>
+   <div class="step">Área total <b>${p.cells.length} espaços</b></div>
+   <p class="fine">A família mantém a fazenda em produção. A expansão pode seguir pela mata em direção à cidade.</p>`,
+   [['Ver fazenda inteira',()=>focus(p.cx,p.cz,.45),'primary'],['Voltar ao campus',goHome],['Mapa de terrenos',map]])
   if(p.civic){
    const detail={plaza:'O monumento homenageia as famílias que fundaram o vale.',park:'A vizinhança se encontra à sombra das árvores e junto ao chafariz.',court:'A quadra recebe o campeonato de basquete do bairro.',skate:'A antiga área ferroviária virou uma pista de skate.',chapel:'A capela é ponto de encontro da comunidade.'}[p.kind]
    return panel('civic','Patrimônio do vale',p.name,'<p>'+detail+'</p><p>Este espaço está protegido. A expansão precisa contorná-lo.</p>',[['Mapa de terrenos',map,'primary'],['Localizar',()=>focus(p.cx,p.cz)]])
@@ -41,13 +48,13 @@ export function expansion({get,world,panel,close,events,town,say}){
   const buttons=[]
   if(!job&&ok)buttons.push(['Comprar e '+(p.kind==='trees'?'limpar':'demolir')+' · '+cash(q.cost),()=>{
    if(buyLand(s,p.k)){
-    focus(p.cx,p.cz,1.95);events()
+    focus(p.cx,p.cz,1.24);events()
     if(!s.end)say('Obra e liberação · '+(p.duration+q.wait)+' s')
    }
   },'primary',s.cash<q.cost])
   if(p.kind==='museum'&&!job)buttons.push(['Preservar e ver o desvio',()=>{preserve=true;map(2)}])
   buttons.push(['Mapa de terrenos',map],['Ver no vale',()=>focus(p.cx,p.cz,1.72)])
-  const costs=`<div class="step">Terreno · ${p.cells.length} espaços <b>${cash(q.price)}</b></div>
+  const costs=`<div class="step">Terreno · ${p.w} × ${p.d} (${p.cells.length} espaços) <b>${cash(q.price)}</b></div>
    <div class="step">Multa ambiental <b>${cash(q.fine)}</b></div>
    <div class="step">Obra · ${p.duration} s <b>${q.wait?'Licença +'+q.wait+' s':'Liberação imediata'}</b></div>`
   panel('parcel','Lote '+p.k+' · Caixa '+cash(s.cash),title,'<p>'+info+'</p>'+(!job?costs:'')+
@@ -77,25 +84,27 @@ export function expansion({get,world,panel,close,events,town,say}){
  function map(index){
   if(Number.isInteger(index))lake=index
   const s=get(),path=route(s,lake,preserve),next=path[0],goal=sources[lake]
-  const colors={trees:'#3f7955',shop:'#feaf55',park:'#8fcf89',hall:'#ece7bd',museum:'#e393f6',skate:'#5dacc1',court:'#5dacc1',plaza:'#c9c5ab',chapel:'#dad7c1'}
+  const colors={trees:'#3f7955',farm:'#e6be61',shop:'#feaf55',park:'#8fcf89',hall:'#ece7bd',museum:'#e393f6',skate:'#5dacc1',court:'#5dacc1',plaza:'#c9c5ab',chapel:'#dad7c1'}
   const tiles=properties.map(p=>{
    const color=cleared(s,p)?'#bdf55f':s.land.plots[p.k]?'#ffc453':colors[p.kind]||'#bd8564'
    return `<rect x="${p.cx-p.w/2+.055}" y="${p.cz-p.d/2+.055}" width="${p.w-.11}" height="${p.d-.11}" fill="${color}"/>`
   }).join('')
   const water=sources.map((a,i)=>`<circle cx="${a.x}" cy="${a.z}" r="1.44" fill="#4abcec" stroke="${i===lake?'white':'none'}" stroke-width=".18"/>`).join('')
-  const trail=path.map(p=>`<circle cx="${p.cx}" cy="${p.cz}" r=".37" fill="#fff"/>`).join('')
+  const trail=path.map(p=>`<circle cx="${p.cx}" cy="${p.cz}" r=".72" fill="#fff"/>`).join('')
   const lots=parcels.filter(p=>cleared(s,p)).length
   const cards=sources.map((a,i)=>`<button id="lake${i}" class="${i===lake?'chosen':''}">${a.name}<small>${s.land.taps[i]?'Conectada · '+Math.ceil(s.land.stock[i])+'%':route(s,i,preserve).length+' terrenos até a margem'}</small></button>`).join('')
-  const plot=`<svg id="townMap" viewBox="-8 -16 29 31" aria-label="Mapa de expansão, caminho em branco"><rect x="-8" y="-16" width="29" height="31" fill="#27394a"/>${tiles+water+trail}</svg>`
+  const x=bounds.left-1,z=bounds.north-1,w=bounds.right-x+2,d=bounds.south-z+2
+  const plot=`<svg id="townMap" viewBox="${x} ${z} ${w} ${d}" aria-label="Mapa de expansão, caminho em branco"><rect x="${x}" y="${z}" width="${w}" height="${d}" fill="#27394a"/>${tiles+water+trail}
+   <g font-size="3.1" font-weight="800" text-anchor="middle" fill="#283523"><text x="3" y="-10">Fazenda</text><text x=".5" y="2.6">Campus</text></g></svg>`
   const dilemma=lake===2&&!s.land.plots[museum.k]&&!s.land.taps[2]&&route(s,2).includes(museum)
   const total=path.reduce((sum,p)=>sum+(s.land.plots[p.root]||p.kind==='home'?0:landQuote(s,p).cost),0)
   const content=`<div class="smallButtons landActions"><button id="openCouncil">Prefeitura${favored(s)?' · Acordo ativo':''}</button><button id="openFence">Gradil · ${s.land.fence.level?'Nível '+s.land.fence.level:'Instalar'}</button></div>
    <div class="landMap"><div>${plot}<small>Verde claro · área liberada<br>Branco · caminho sugerido</small></div><div>${cards}
    <button id="nextLot" class="primary">${next?'Próximo lote ›':'Ver captação'}</button><button id="seeLake">Localizar lago</button></div></div>
-   ${dilemma?`<p class="fine">${preserve?'Desvio pelo bairro':'Rota curta pelo Museu da Lagoa'} · ${cash(total)} em compras e multas.</p>
+   ${dilemma?`<p class="fine">${preserve?'Desvio pela mata':'Rota curta pelo Museu da Lagoa'} · ${cash(total)} em compras e multas.</p>
    <button id="detour">${preserve?'Comparar rota pelo museu':'Contornar o museu'}</button>`:''}
    <p class="fine">Toque no mapa para consultar um terreno. A rede usa as reservas conectadas quando o rio chega a 50%.</p>`
-  panel('land',lots+' espaços liberados · '+cash(s.cash),'Terrenos',content,[['Ver cidade inteira',()=>focus(4,0,0)]])
+  panel('land',lots+' espaços liberados · '+cash(s.cash),'Terrenos',content,[['Ver cidade inteira',()=>focus((bounds.left+bounds.right)/2,(bounds.north+bounds.south)/2,0)],['Voltar ao campus',goHome]])
   $('openCouncil').onclick=council
   $('openFence').onclick=fence
   if($('detour'))$('detour').onclick=()=>{preserve=!preserve;map()}

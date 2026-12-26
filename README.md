@@ -100,14 +100,18 @@ A aprovação combina a resposta aos atributos, as fontes de energia, as barreir
 
 ## Cidade, água e gradil
 
-O mapa tem 549 espaços em 196 propriedades. O campus inicial ocupa 55 espaços, com um datacenter e uma térmica já construídos. Outros 57 espaços estão protegidos, incluindo a prefeitura, as praças, a pista de skate, a quadra e a capela. A fazenda fica do outro lado do rio.
+O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 160 espaços, 158 estão livres no início da partida. Uma faixa de mata separa o campus dos bairros. A prefeitura fica no centro urbano, mais de 40 espaços a leste do datacenter. Cada lote residencial ou comercial tem de 16 a 42 espaços.
+
+Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Toque nela para ver a fazenda inteira. Use **Terrenos → Voltar ao campus** para retornar à área inicial.
+
+O mapa tem 2.094 espaços em 66 propriedades. A fazenda e os espaços públicos ocupam 468 espaços protegidos. O gradil inicial tem 52 trechos e custa $260 mil.
 
 Toque em uma casa, comércio ou área de mata para consultar o terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
 
 - Uma área de mata leva quatro segundos para limpar. A equipe de corte retira as árvores e a madeira.
 - Uma casa comum leva seis segundos para demolir. A compra inclui a mudança e acrescenta dois pontos de revolta. Demolir um comércio acrescenta cinco. A licença leva mais quatro segundos em lotes comuns, dez nas margens e vinte no museu.
 - Abra **Terrenos** e selecione a Lagoa Azul, o Lago das Garças ou a Represa do Cedro. O mapa destaca um caminho curto e o botão **Próximo lote** abre a compra ou negociação. Você também pode abrir um caminho próprio.
-- Compare os dois caminhos até a Lagoa Azul no início da partida. A rota direta atravessa o Museu da Lagoa e custa $5,854 mi em dois lotes. A perda do acervo local acrescenta 22 pontos de revolta. O desvio preserva o museu e custa $1,139 mi por três lotes.
+- Compare os dois caminhos até a Lagoa Azul no início da partida. A rota direta atravessa o Museu da Lagoa e custa $13,131 mi em quatro lotes. A perda do acervo local acrescenta 22 pontos de revolta. O desvio preserva o museu e custa $6,695 mi por cinco lotes.
 - Toque na prefeitura ou abra **Terrenos → Prefeitura**. Um suborno de $250 mil aumenta a revolta em seis pontos. Por 180 segundos, as compras diretas custam 25% a menos, as multas caem 60% e o tempo de licença dessas compras é zerado. As famílias ainda negociam o valor e a prefeitura libera as licenças residenciais em seis segundos.
 - Ao liberar o terreno na margem, a captação é conectada. Cada lago contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
 - Entre em **Terrenos → Gradil** para cercar as bordas dos lotes já limpos e comprados. O primeiro gradil custa $5 mil por trecho. A cada expansão, estenda a cerca nas novas bordas. Divisórias internas desaparecem. O reparo é cobrado pelo dano acumulado.
@@ -167,7 +171,7 @@ Os efeitos da pressão se somam a esses valores. Cada família tem três histór
 
 Use **Bairro → Isolamento** ou toque em uma térmica, torre de ar frio ou datacenter e escolha **Melhorar → Isolamento acústico**. No nível máximo, use **Detalhes**. O painel compara o ruído, a satisfação e o prazo estimado antes e depois da instalação. O isolador individual custa $70 mil por prédio e reduz em 78% a contribuição sonora daquela máquina. Ele permanece até a demolição e funciona junto com as barreiras de área.
 
-O ruído usa um índice de jogo de 0 a 100. O cálculo considera a distância de cada fonte até os nove endereços. Os servidores parados por protestos deixam de emitir ruído e o overclock aumenta a emissão. Acima ou igual a 30 pontos locais, as famílias que ainda moram ali relatam incômodo. A satisfação combina o ruído médio com os efeitos das negociações. O prazo de uma nova licença varia de 6 a 40 segundos de simulação. As análises em andamento se ajustam ao novo ritmo sem perder o progresso. Esses prazos valem para as casas das nove famílias. Os 55 espaços do campus inicial dispensam licença.
+O ruído usa um índice de jogo de 0 a 100. O cálculo considera a distância de cada fonte até os nove endereços. Os servidores parados por protestos deixam de emitir ruído e o overclock aumenta a emissão. Acima ou igual a 30 pontos locais, as famílias que ainda moram ali relatam incômodo. A satisfação combina o ruído médio com os efeitos das negociações. O prazo de uma nova licença varia de 6 a 40 segundos de simulação. As análises em andamento se ajustam ao novo ritmo sem perder o progresso. Esses prazos valem para as casas das nove famílias. Os 160 espaços do campus inicial dispensam licença.
 
 ## Como aproveitar o pico
 
@@ -238,7 +242,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os 69 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o gradil, o acesso aos três lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os 71 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o gradil, o acesso aos três lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |

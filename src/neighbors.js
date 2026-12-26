@@ -3,6 +3,7 @@ import {build,buildings,availability} from './game.js'
 import {specs,level,serviceBarrier} from './systems.js'
 const $=id=>document.getElementById(id)
 import {cash} from './money.js'
+import {districts} from './land.js'
 const signed=n=>(n>0?'+':'')+n
 const labels=['Mudança amparada','Mudança sem apoio','Deslocamento forçado']
 const people=n=>n===1?'1 pessoa':n+' pessoas'
@@ -84,10 +85,11 @@ export function community({get,panel,close,world,events,choose,say}){
  }
  function house(id,note=''){
  const s=get(),h=homes[id],a=s.lots[id],m=district(s)
+ const plot=districts[h.key],size=plot.w+' × '+plot.d+' · '+plot.cells.length+' espaços'
  if(a.sold){
  const built=!!s.tiles[h.key],ready=a.progress>=1
  const status=built?'Datacenter construído':ready?'Licença aprovada':'Licenciamento · '+remaining(a,m)+' s restantes'
- const desc=ready?'Terreno liberado para datacenter com fibra local.':'Feche o painel para o tempo avançar. Instalar isoladores pode reduzir a espera.'
+ const desc=ready?size+'. O ponto central tem fibra local exclusiva para datacenter. Os outros espaços estão disponíveis para construção.':'Feche o painel para o tempo avançar. Instalar isoladores pode reduzir a espera.'
  open(h.name,'<div class="story result '+(a.outcome===2?'alert':'')+'"><strong>'+labels[a.outcome]+' · '+people(h.people)+'</strong><p>'+h.stories[a.outcome]+'</p></div>'+
  '<div class="step">Pago pela empresa <b>'+cash(a.price+(a.pressured?PRESSURE:0))+'</b></div><div class="step">Revolta gerada <b>+'+(a.revolt+(a.pressured?6:0))+' pts</b></div>'+
  '<h3>'+status+'</h3><div class="meter"><span style="width:'+Math.round(a.progress*100)+'%"></span></div><p class="fine">'+desc+'</p>'+
@@ -108,7 +110,7 @@ export function community({get,panel,close,world,events,choose,say}){
  on('locate',()=>focus(h));on('backHub',()=>hub(0));return
  }
  const asking=h.value+h.extra-(a.pressured?70:0)
- open(h.name,'<div class="minor">'+people(h.people)+' · Ruído local '+m.local[id]+'/100 · Valor de referência '+cash(h.value)+'</div>'+
+ open(h.name,'<div class="minor">'+people(h.people)+' · Ruído local '+m.local[id]+'/100 · Valor de referência '+cash(h.value)+'<br>Terreno de '+size+'</div>'+
  '<blockquote>“'+(a.pressured?'Se o bairro vai mesmo acabar, é melhor vender agora. Mas para onde a gente vai?':h.quote)+'”</blockquote>'+
  '<label for="bid" class="bidbar">Sua oferta <b id="price"></b></label><input type="range" id="bid" min="'+(h.value-100)+'" max="'+(h.value+120)+'" step="10" value="'+(a.pressured?asking:h.value)+'">'+
  '<label class="move"><input type="checkbox" id="move">Custear a mudança no bairro (+'+cash(MOVING)+')</label>'+

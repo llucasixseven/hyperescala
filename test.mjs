@@ -6,7 +6,7 @@ import {buildings} from './src/game.js'
 import {parcels,properties,landQuote,cleared,adjacent,buyLand} from './src/land.js'
 test('Caixa, terrenos ocupados, limites e demolição',()=>{
  const s=fresh()
- assert.ok(build(s,0,0,3));assert.ok(build(s,4,0,3))
+ assert.ok(build(s,0,0,3));assert.ok(build(s,9,0,3))
  assert.equal(build(s,2,0,0),'')
  assert.equal(s.cash,550);tick(s,2);assert.equal(s.cash,578)
  build(s,2,0,5);assert.equal(rates(s).dc,1)
@@ -64,6 +64,12 @@ test('Uma partida completa atravessa as 15 etapas até AGI sem dinheiro extra',(
  }
  for(const [,cost,n] of eras.slice(1)){
   const plan=studyPlan(s)
+  if(s.era===6){
+   const grove=properties.find(p=>p.kind==='trees'&&adjacent(s,p))
+   wait(landQuote(s,grove).cost)
+   assert.ok(buyLand(s,grove.k))
+   while(!cleared(s,grove))run()
+  }
   if(s.era>=2)ensure(4,Math.min(5,Math.floor(s.era/2)),3)
   ensure(7,plan.labs,plan.level)
   ensure(0,n,1);ensure(0,plan.servers,plan.serverLevel)

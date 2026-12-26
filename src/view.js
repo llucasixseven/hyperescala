@@ -5,7 +5,7 @@ import {catalog,clock,invalid,key} from './game.js'
 import {specs,level} from './systems.js'
 import {districts,bounds,parcels} from './land.js'
 export function view(canvas,api){
- const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,110)
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,230)
  const lite=new URLSearchParams(location.search).get('leve')==='1'
  const compact=Math.min(innerWidth,innerHeight)<760
  const renderer=new T.WebGLRenderer({canvas,antialias:!lite,alpha:true,powerPreference:lite?'default':'high-performance'})
@@ -18,17 +18,17 @@ export function view(canvas,api){
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.008;sun.shadow.bias=-.00016
  scene.add(sun,sky,sun.target)
  const rim=new T.DirectionalLight(0xffeecc,.52);rim.position.set(1,3,-6);scene.add(rim)
- scene.fog=new T.Fog(0xd1e0e2,36,60)
+ scene.fog=new T.Fog(0xd1e0e2,112,158)
  renderer.shadowMap.autoUpdate=false
  scene.background=new T.Color('#b3d9ed')
- const update=valley(scene),center=new T.Vector3()
- let width,height,span,angle=.628,zoom=1,goal=1,quality=lite?0:compact?1:2
+ const update=valley(scene),start=new T.Vector3(-.72,0,-2.56),center=start.clone()
+ let width,height,span,angle=.628,zoom=.81,goal=.81,quality=lite?0:compact?1:2
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
  function camera(){
  cam.left=-span/2;cam.right=span/2;cam.top=span*height/width/2;cam.bottom=-cam.top;cam.zoom=zoom
  const offset=(height>width?.11:.295)/zoom
  const aim=center.clone().add(new T.Vector3(Math.sin(angle)*offset,0,Math.cos(angle)*offset))
- cam.position.set(Math.sin(angle)*20,17.6,Math.cos(angle)*20).add(aim);cam.lookAt(aim)
+ cam.position.set(Math.sin(angle)*62,54.56,Math.cos(angle)*62).add(aim);cam.lookAt(aim)
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }
  function resize(){
@@ -144,7 +144,7 @@ export function view(canvas,api){
  prev=d;return
  }
  const delta=point(a.x,a.y).sub(point(x,y))
- center.add(delta);center.x=clamp(center.x,-19,23);center.z=clamp(center.z,bounds.north,bounds.south);camera()
+ center.add(delta);center.x=clamp(center.x,bounds.left-3,bounds.right+4);center.z=clamp(center.z,bounds.north,bounds.south);camera()
  }
  canvas.onpointerup=e=>{
  if(!moved&&fingers.has(e.pointerId)){
@@ -156,9 +156,9 @@ export function view(canvas,api){
  canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
  canvas.onpointerleave=()=>hover=null
  canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));hover=null}
- const overview=()=>Math.min(span/48,span*height/width/30)
+ const overview=()=>Math.min(span/87,span*height/width/53)
  function magnify(f){goal=clamp(goal*f,overview(),3.5)}
- function reset(){goal=1;center.set(0,0,0);angle=.628;camera()}
+ function reset(){goal=.81;center.copy(start);angle=.628;camera()}
  const crowd=new Map()
  const dayLight=new T.Color(0xffdfae),sunset=new T.Color(0xffad60),evening=new T.Color(0x91bcff)
  const dayFill=new T.Color(0xd1e9ff),nightFill=new T.Color(0x919de4)

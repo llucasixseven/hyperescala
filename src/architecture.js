@@ -1,3 +1,4 @@
+import {farmland} from './land.js'
 import {rock,pine,dome,ring} from './shapes.js'
 const stone='#d6c9ac',ivory='#fff3da',ink='#304559',wood='#a56b40',leaf='#599444'
 function generator(x,z){
@@ -49,20 +50,60 @@ function forest(p,a,rand){
   b((rand()-.5)*(w-.37),.086,(rand()-.5)*(d-.4),r,.62*r,r*1.21,rand()<.76?'#83af3f':'#a49f87',rand(),rock)
  }
 }
+function backyard(p,rand,shop,trim){
+ const {w,d,b,cyl}=p
+ const back=-d*.5+.764,kind=Math.floor(rand()*3)
+ if(shop){
+  // Deliveries and customer parking share an entrance on the street side.
+  b(0,.048,-d*.184,w-.36,.033,d*.514,'#818681')
+  b(w*.37,.048,d*.246,.663,.034,d*.48,'#818681')
+  for(let i=-3;i<=3;i++){
+   b(.43*i,.07,back,.024,.013,.75,ivory)
+   if(i===3||rand()<.42)continue
+   const x=i*.43+.211
+   b(x,.161,back,.263,.175,.536,i%2?ivory:trim)
+   b(x,.275,back,.234,.094,.317,ink)
+   b(x,.336,back,.239,.038,.195,i%2?ivory:trim)
+  }
+  for(const i of [-1,1])sapling(p,i*(w/2-.489),back,.85+rand()*.48,rand)
+  b(0,.124,-d/2+.066,w-.1,.209,.118,leaf)
+ }else{
+  b(0,.131,-d/2+.062,w-.12,.209,.101,leaf)
+  b(w*.385,.317,back,.739,.547,.927,'#e1c399')
+  b(w*.385,.61,back,.79,.065,.986,'#795245')
+  b(w*.385,.305,back+.47,.594,.445,.034,'#634f47')
+  sapling(p,-w*.365,d*.011,.93+rand()*.55,rand)
+  if(kind===0){
+   b(-.15,.064,back,1.4,.078,.944,ivory)
+   b(-.15,.109,back,1.243,.021,.806,'#44bcd9')
+   b(-.35,.124,back,.268,.016,.24,'#ffca5c',0,ring)
+   for(let i=0;i<2;i++)b(.763,.12,back+(i-.5)*.376,.391,.082,.17,ivory)
+  }else if(kind===1){
+   for(let i=0;i<3;i++){
+    b(-.068,.093,back-.399+i*.362,1.454,.104,.258,'#93623a')
+    for(let j=0;j<6;j++)b(-.67+j*.236,.207,back-.399+i*.362,.209,.193,.229,i===1?'#578430':'#99b946',rand(),rock)
+   }
+  }else{
+   for(const i of [-1,1])sapling(p,i*.591,back+rand()*.375,1.11+rand()*.41,rand)
+   bench(b,-.374,-.093)
+  }
+ }
+}
 function house(p,rand,shop,name){
  const {w,d,b,cyl,shade}=p
  const paint=['#eac689','#f9edce','#b8ded2','#edad8c','#fbe899','#bdd1da','#f0d6c8'][Math.floor(rand()*7)]
  const roof=['#ad492f','#584c54','#ce6333','#42586a','#984037','#8b6249'][Math.floor(rand()*6)]
  const trim=['#166670','#3278ad','#d54939','#44885d','#96568d'][Math.floor(rand()*5)]
- const width=Math.min(w*.69,shop?1.65:1.04)*(.8+.2*rand())
- const depth=Math.min(d*.59,.71+.26*rand())
- const low=d<1.5,h=(low?.405:.47)+(rand()<.35?.394:0)+rand()*.08
- const x=shop?0:(rand()-.5)*(w-width)*.39,z=low?-.049:d*.5-depth*.5-.39-rand()*.17
+ const width=Math.min(w*.69,shop?2.31:1.58)*(.8+.2*rand())
+ const depth=Math.min(d*.59,.98+.35*rand())
+ const low=d<1.5,h=(low?.405:.59)+(rand()<.35?.394:0)+rand()*.08
+ const x=shop?0:(rand()-.5)*(w-width)*.31,z=low?-.049:d*.5-depth*.5-.664-rand()*.321
  const front=z+depth*.5
  b(0,.014,0,w-.041,.038,d-.04,shop?'#bcb7a6':rand()>.47?'#aec775':'#98b764')
  b(0,.036,d/2-.042,w-.012,.039,.113,stone)
  b(x,.05,(front+d*.5)/2,shop?width:.184,.032,d*.5-front+.16,'#e1d5b9')
  shade(x,z,width+.46,depth+.4)
+ if(!low)backyard(p,rand,shop,trim)
  b(x,h/2+.034,z,width,h,depth,paint)
  b(x,.093,z,width+.022,.105,depth+.019,'#98755a')
  b(x,.221,front+.006,.171,.318,.048,trim)
@@ -134,7 +175,7 @@ function house(p,rand,shop,name){
     b(x,.472,z-depth*.634,width*.797,.058,.439,roof)
    }
    sapling(p,-w*.328,-d*.32,.66+rand()*.45,rand)
-   b(w*.385,.044,.059,.27,.027,d-.195,'#bbba99')
+   b(w*.385,.044,.059,.48,.027,d-.195,'#bbba99')
    if(rand()<.71){
     b(w*.385,.146,d*.138,.193,.151,.389,trim)
     b(w*.385,.237,d*.138,.167,.082,.228,ink)
@@ -142,7 +183,7 @@ function house(p,rand,shop,name){
    }
   }
   for(const i of [-1,1])b(i*(w*.5-.044),.122,0,.067,.195,d-.17,rand()<.5?leaf:wood)
-  for(const i of [-1,1])b(i*w*.317,.144,d*.5-.191,w*.198,.163,.121,leaf,0,rock)
+  for(const i of [-1,1])b(i*w*.262,.144,d*.5-.191,w*.117,.163,.121,leaf,0,rock)
  }
 }
 function landmark(p,kind,rand){
@@ -151,6 +192,12 @@ function landmark(p,kind,rand){
  b(0,.036,d/2-.054,w,.04,.152,stone)
  b(0,.043,0,.37,.03,d,stone)
  b(0,.045,0,w,.032,.305,stone)
+ if(w>=4&&d>=4)for(const side of [-1,1]){
+  const edge=side*(w*.5-.41)
+  for(const z of [-d*.251,d*.26])sapling(p,edge,z,1.06+rand()*.42,rand)
+  b(side*w*.28,.151,-d*.5+.201,w*.399,.238,.218,leaf)
+  bench(b,side*w*.283,d*.5-.37)
+ }
  if(kind==='park'||kind==='plaza'){
   cyl(0,.044,0,.91,.076,stone)
   if(kind==='plaza'){
@@ -246,21 +293,60 @@ export function drawProperty(q,a){
  else landmark(p,a.kind,rand)
 }
 export function farm(q){
- const {b,cyl}=q
- const fence=(x,z,n,along)=>{
-  for(let i=0;i<=n;i++)b(x+(along?i*.39:0),.179,z+(along?0:i*.39),.045,.364,.045,wood)
-  for(const y of [.145,.29])b(x+(along?n*.195:0),y,z+(along?0:n*.195),along?n*.39:.034,.035,along?.034:n*.39,wood)
+ const {b,cyl}=q,rand=generator(27,63)
+ const left=farmland.x-.39,right=left+farmland.w-.22,top=farmland.z-.39,bottom=top+farmland.d-.22
+ const fence=(x,z,len,along)=>{
+  const n=Math.ceil(len/.53)
+  for(let i=0;i<=n;i++)b(x+(along?len*i/n:0),.173,z+(along?0:len*i/n),.047,.34,.047,wood)
+  for(const y of [.133,.265])b(x+(along?len/2:0),y,z+(along?0:len/2),along?len:.036,.038,along?.036:len,wood)
  }
- b(-16.12,.011,0,9.076,.045,4.593,'#b6bb68')
- fence(-20.54,-2.25,23,true);fence(-20.54,2.25,13,true);fence(-14.3,2.25,7,true)
- for(const x of [-20.54,-11.58])fence(x,-2.25,11,false)
- b(-14.885,.045,1.391,.716,.029,2.589,'#d4b680')
- b(-14.433,.049,.342,3.378,.032,.677,'#d4b680')
- for(let j=0;j<3;j++){
-  const x=-19.464+j*1.531
-  b(x,.057,0,1.391,.051,4.018,'#96673b')
-  for(let i=-4;i<=4;i++)b(x+i*.149,.153,0,.095,.153,3.864,['#d9aa38','#779d32','#bd7433'][j])
+ b((left+right)/2,.003,(top+bottom)/2,right-left,.023,bottom-top,'#afb957')
+ fence(left,top,right-left,true);fence(left,bottom,-2-left,true);fence(-.59,bottom,right+.59,true)
+ for(const x of [left,right])fence(x,top,bottom-top,false)
+ // Entrance, barnyard and the service lane between the fields.
+ b(-1.3,.026,-6.524,1.124,.023,4.27,'#d1ad78')
+ b(-.616,.027,-8.16,4.958,.023,3.508,'#c29964')
+ b(2.22,.027,-11.27,.678,.024,13.164,'#caa268')
+ b(2.59,.026,-10.25,20.18,.023,.574,'#d6b17a')
+ b(.44,.032,-4.884,3.48,.027,.38,'#dec28b')
+ for(const i of [-1,1]){
+  b(-1.3+i*.717,.231,-4.66,.115,.462,.115,'#70452c')
+  b(-1.3+i*.717,.478,-4.66,.145,.071,.145,ivory)
  }
+ function field(x,z,w,d,c,light,along=false){
+  b(x,.034,z,w,.045,d,'#8e6038')
+  const n=Math.floor((along?d:w)/.19)
+  for(let i=0;i<n;i++){
+   const offset=((i+.5)/n-.5)*(along?d:w),h=.074+rand()*.127
+   b(x+(along?0:offset),.059+h/2,z+(along?offset:0),along?w-.14:.126,h,along?.126:d-.14,i%5?c:light)
+  }
+ }
+ field(-4.974,-14.24,4.13,6.95,'#daa53c','#f0c855')
+ field(-.521,-14.24,4.1,6.95,'#669638','#91b543',true)
+ field(5.368,-14.24,5.19,6.95,'#bf732f','#e1a441')
+ field(10.621,-14.24,4.665,6.95,'#85a838','#acbe59')
+ field(-5.084,-7.319,3.766,4.7,'#79962c','#aac740')
+ field(5.135,-7.319,4.744,4.7,'#e0b241','#fbda77',true)
+ // Pasture, fruit trees, a trough and small piebald cattle.
+ fence(7.876,-9.72,5.43,true)
+ fence(7.876,-9.72,5.05,false)
+ b(10.542,.028,-7.261,5.15,.022,4.73,'#90b346')
+ const yard=local(q,{cx:0,cz:0,w:21,d:14,face:0})
+ for(const [x,z] of [[8.45,-9.11],[11.39,-8.68],[12.66,-7.46],[12.83,-9.05],[-2.76,-5.31],[1.598,-5.58],[-6.85,-9.71]]){
+  sapling(yard,x,z,1.15+rand()*.42,rand)
+ }
+ b(8.46,.137,-6.97,.28,.212,.795,'#7d6445')
+ b(8.46,.248,-6.97,.21,.027,.734,'#6bbdce')
+ for(const [x,z,dir] of [[9,-5.51,1],[10.67,-6.86,-1],[9.6,-8.23,-1],[12.11,-5.96,1],[10,-7.05,1]]){
+  for(const i of [-1,1])for(const j of [-1,1])b(x+i*.125,.146,z+j*.074,.048,.213,.045,ink)
+  q.round(x,.284,z,.389,.195,.202,ivory)
+  b(x-.062*dir,.32,z,.173,.134,.211,'#463832')
+  q.round(x+.217*dir,.313,z,.151,.171,.159,'#483732')
+  b(x+.289*dir,.29,z,.055,.077,.112,'#f3b28d')
+ }
+ // A farmhouse faces the gravel driveway. The barn and silos sit behind it.
+ house(local(q,{cx:.536,cz:-5.638,w:2.156,d:1.494,face:0}),generator(99,47),false,'')
+ q.at(13.61,0,-7.32,1)
  const barn=-15
  b(barn,.604,-.881,1.676,1.112,1.472,'#bc4737')
  gable(local(q,{cx:barn,cz:-.881,face:0,w:2,d:2}).b,0,1.165,0,1.911,1.622,'#62474a')
@@ -278,10 +364,18 @@ export function farm(q){
   b(x,1.471,-1.154,.835,.309,.835,'#ebddbe',0,0,0,dome)
   for(let j=0;j<4;j++)cyl(x,.257+.337*j,-1.154,.834,.041,ink)
  }
- const cottage=local(q,{cx:-12.971,cz:1.349,w:2.11,d:1.573,face:2})
- house(cottage,generator(99,47),false,'')
- b(-15.769,.231,.993,.299,.28,.569,'#25894b')
- b(-15.769,.467,.866,.357,.22,.266,ink)
- b(-15.769,.591,.866,.395,.059,.301,'#ffb521')
- for(const i of [-1,1])for(const j of [-1,1])b(-15.769+i*.194,.197,.99+j*.201,.271,.122,.271,'#28333a',0,0,Math.PI/2,rock)
+ q.at()
+ for(const [x,z] of [[-2.68,-8.65],[-2.72,-8.046],[-2.21,-8.105]]){
+  b(x,.208,z,.44,.33,.355,'#e2aa43')
+  for(const i of [-1,1])b(x+i*.127,.216,z,.038,.332,.362,'#fff5bf')
+ }
+ const tractor=-2.432
+ b(tractor,.249,-6.911,.336,.287,.657,'#26924b')
+ b(tractor,.449,-7.059,.336,.24,.32,ink)
+ b(tractor,.602,-7.059,.411,.065,.42,'#ffb521')
+ for(const i of [-1,1])for(const j of [-1,1]){
+  const r=j<0?.364:.249
+  b(tractor+i*.199,.05+r/2,-6.911+j*.225,r,.111,r,'#253543',0,0,Math.PI/2,rock)
+  b(tractor+i*.216,.05+r/2,-6.911+j*.225,.087,r*.61,r*.61,'#ffd965')
+ }
 }

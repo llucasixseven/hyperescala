@@ -161,7 +161,7 @@ export function townscape(scene,p){
    const q=batch(),fade=batch()
    for(const a of properties){
     const {x,z,k,kind}=a
-    if(kind==='home'||kind==='campus')continue
+    if(kind==='home'||kind==='campus'||kind==='farm')continue
     if(s.land.plots[k]){
 
      for(const part of a.cells){

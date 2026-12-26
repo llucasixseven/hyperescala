@@ -1,17 +1,27 @@
 // Public streets and the railway carry utility crossings. Neither is a saleable parcel.
-export const avenues=[4,7,13],streets=[-10,-6,-3,3,4,9]
-export const bounds={left:-7,right:19,north:-15,south:14}
+export const avenues=[14,32,40,50,60],roads=[-15,-10,-4,7,15],railZ=8
+export const streets=[...roads,railZ]
+export const roadStart=z=>z<-4?avenues[0]:-38
+export const bounds={left:-7,right:59,north:-18,south:20}
+export const campus={x:-7,z:-3,w:16,d:10}
+export const farmland={x:-7,z:-18,w:21,d:14}
 export const sources=[
- {name:'Lago das Garças',x:16,z:-13},{name:'Represa do Cedro',x:17,z:12},{name:'Lagoa Azul',x:0,z:12}
+ {name:'Lago das Garças',x:55,z:-17},{name:'Represa do Cedro',x:55,z:19},{name:'Lagoa Azul',x:19,z:19}
 ]
 export const key=(x,z)=>x+','+z
-export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=-7&&x<=3&&Math.abs(z)<=2
-export const residences=[[-2,-4],[-4,-4],[-6,-4],[0,-4],[2,-4],[5,-2],[5,-1],[5,0],[5,1]].map(([x,z])=>({x,z}))
+export const inside=(x,z)=>Number.isInteger(x)&&Number.isInteger(z)&&x>=campus.x&&x<campus.x+campus.w&&z>=campus.z&&z<campus.z+campus.d
+const roadAt=(x,z)=>avenues.includes(x)||streets.includes(z)&&x>=roadStart(z)
+const yards=[
+ [20,-9,4,5,0],[24,-9,4,5,2],[28,-9,4,5,0],
+ [22,-3,5,5,2],[27,-3,5,5,1],[22,2,5,5,0],[27,2,5,5,1],
+ [33,-3,7,5,3],[33,2,7,5,1]
+]
+export const residences=yards.map(([x,z,w,d])=>({x:x+Math.floor(w/2),z:z+Math.floor(d/2)}))
 export const lakeAt=(x,z)=>sources.findIndex(p=>Math.hypot(x-p.x,z-p.z)<1.8)
 export const districts={}
 const steps=[[1,0],[0,1],[-1,0],[0,-1]]
 for(let z=bounds.north;z<=bounds.south;z++)for(let x=bounds.left;x<=bounds.right;x++){
- if(avenues.includes(x)||streets.includes(z)||lakeAt(x,z)>=0)continue
+ if(roadAt(x,z)||lakeAt(x,z)>=0)continue
  const k=key(x,z)
  districts[k]={k,x,z,near:[]}
 }
@@ -29,114 +39,141 @@ function block(x,z,w,d,kind,face=0,name='',id){
  const root=id==null?cells[0]:key(residences[id].x,residences[id].z)
  const shore=sources.findIndex((_,i)=>cells.some(k=>steps.some(([a,b])=>lakeAt(districts[k].x+a,districts[k].z+b)===i)))
  const base={trees:45,house:225,shop:460,museum:4500}[kind]||0
- const cost=base+(Math.abs(x)+Math.abs(z))*9+cells.length*29
+ const cost=base+Math.round(Math.hypot(x,z)*9)+cells.length*(kind==='trees'?12:22)
  const duration=kind==='trees'?4:kind==='museum'?12:6
- const civic=['hall','park','chapel','skate','court','plaza'].includes(kind)
+ const civic=['hall','park','chapel','skate','court','plaza','farm'].includes(kind)
  for(const k of cells)Object.assign(districts[k],{root,cells,face,kind,name,id,cost,duration,civic,
   cx:x+(w-1)/2,cz:z+(d-1)/2,w,d,shore:shore<0?undefined:shore})
  properties.push(districts[root])
 }
-for(const p of parcels)if(inside(p.x,p.z))block(p.x,p.z,1,1,'campus')
-residences.forEach(({x,z},i)=>{
- if(i<5)block(x-1,-5,2,2,'home',i%2?2:0,'',i)
- else block(x,z,2,1,'home',i%2?3:1,'',i)
-})
-// Northern high street and old railway neighborhood.
-block(-7,-9,3,3,'park',0,'Bosque das Paineiras')
-block(-4,-9,2,3,'house',2)
-block(-2,-9,2,3,'shop',0,'Padaria do Sol')
-block(0,-9,2,3,'house',0)
-block(2,-9,2,3,'chapel',1,'Capela de São Bento')
-block(5,-9,2,3,'house',1)
-block(5,-5,2,2,'shop',3,'Farmácia Central')
-block(5,2,2,1,'shop',0,'Banca da Estação')
-block(8,-9,2,3,'house',3)
-block(10,-9,3,3,'court',2,'Quadra das Acácias')
-block(8,-5,2,2,'shop',0,'Mercado Municipal')
-block(10,-5,3,2,'house',2)
-block(8,-2,3,3,'hall',3,'Prefeitura do Vale')
-block(11,-2,2,3,'plaza',1,'Praça dos Fundadores')
-block(8,1,2,2,'shop',3,'Café do Coreto')
-block(10,1,3,2,'house',0)
-block(14,-5,3,2,'house',3)
-block(17,-5,3,2,'shop',0,'Livraria do Lago')
-block(14,-2,2,2,'house',3)
-block(16,-2,2,2,'shop',2,'Floricultura')
-block(18,-2,2,2,'house',2)
-block(14,0,3,3,'park',3,'Praça das Águas')
-block(17,1,3,2,'house',0)
-// The railway side has a woodland buffer. Fronts open onto the southern avenue.
-block(-7,7,3,2,'house',0)
-block(-4,6,3,3,'skate',0,'Pista da Estação')
-block(-1,5,3,4,'museum',0,'Museu da Lagoa')
-block(2,6,2,3,'house',1)
-block(5,5,2,2,'house',3)
-block(5,7,2,2,'shop',0,'Oficina do Vale')
-block(8,5,2,2,'house',3)
-block(11,5,2,2,'house',1)
-block(8,7,3,2,'house',0)
-block(11,7,2,2,'shop',1,'Armazém')
-block(14,6,3,3,'house',3)
-block(17,7,3,2,'house',0)
-for(const p of parcels){
- if(p.root)continue
- const free=(x,z)=>{const a=districts[key(x,z)];return a&&!a.root}
- const w=free(p.x+1,p.z)?2:1
- const d=free(p.x,p.z+1)&&(w===1||free(p.x+1,p.z+1))?2:1
- block(p.x,p.z,w,d,'trees')
-}
+block(campus.x,campus.z,campus.w,campus.d,'campus',2,'Campus do Ipê')
+block(farmland.x,farmland.z,farmland.w,farmland.d,'farm',0,'Fazenda Boa Vista')
+yards.forEach(([x,z,w,d,face],id)=>block(x,z,w,d,'home',face,'',id))
+// Rural belt between the farm road and the first residential streets.
+block(9,-3,5,10,'trees',0,'Mata da Porteira')
+block(15,-3,7,10,'trees',0,'Bosque da Estrada')
+block(15,-9,5,5,'trees')
+block(15,-14,6,4,'trees')
+block(21,-14,5,4,'park',0,'Bosque das Paineiras')
+block(26,-14,6,4,'shop',0,'Padaria do Sol')
+block(33,-14,7,4,'chapel',1,'Capela de São Bento')
+block(33,-9,7,5,'shop',3,'Farmácia Central')
+block(41,-14,4,4,'house',3)
+block(45,-14,5,4,'court',2,'Quadra das Acácias')
+block(41,-9,5,5,'shop',0,'Mercado Municipal')
+block(46,-9,4,5,'house',2)
+block(41,-3,5,5,'hall',3,'Prefeitura do Vale')
+block(46,-3,4,5,'plaza',1,'Praça dos Fundadores')
+block(41,2,4,5,'shop',3,'Café do Coreto')
+block(45,2,5,5,'house',0)
+block(51,-14,5,4,'house',3)
+block(56,-14,4,4,'shop',0,'Livraria do Lago')
+block(51,-9,4,5,'house',3)
+block(55,-9,5,5,'shop',2,'Floricultura')
+block(51,-3,4,5,'house',2)
+block(55,-3,5,5,'park',1,'Praça das Águas')
+block(51,2,5,5,'house',0)
+block(56,2,4,5,'shop',1,'Banca da Estação')
+// The museum and the woodland detour both lead to the lagoon.
+block(-7,9,8,6,'trees')
+block(1,9,8,6,'trees')
+block(9,9,5,6,'trees')
+block(15,9,7,6,'museum',0,'Museu da Lagoa')
+block(22,9,5,6,'skate',0,'Pista da Estação')
+block(27,9,5,6,'house',1)
+block(33,9,7,6,'shop',0,'Oficina do Vale')
+block(41,9,5,6,'house',3)
+block(46,9,4,6,'house',1)
+block(51,9,5,6,'house',0)
+block(56,9,4,6,'shop',1,'Armazém')
+block(-7,16,8,5,'trees')
+block(1,16,8,5,'trees')
+block(9,16,2,5,'trees')
+block(11,16,3,2,'park',2,'Mirante da Lagoa')
+block(11,18,3,3,'trees')
+block(15,16,3,5,'trees')
+block(18,16,6,2,'trees')
+block(21,18,3,3,'trees')
+block(24,16,8,5,'trees')
+block(33,16,7,5,'trees')
+block(41,16,9,5,'trees')
+block(51,16,3,5,'trees')
+block(54,16,6,2,'trees')
+block(57,18,3,3,'trees')
+for(const [x,w] of [[15,8],[23,9],[33,7],[41,9],[51,3],[57,3]])block(x,-18,w,3,'trees')
+if(parcels.some(p=>!p.root))throw Error('Área sem propriedade')
 for(const p of parcels)for(const [dx,dz] of steps){
  let x=p.x+dx,z=p.z+dz
- while(avenues.includes(x)||streets.includes(z)){x+=dx;z+=dz}
+ while(x<=bounds.right&&roadAt(x,z)){x+=dx;z+=dz}
  const n=districts[key(x,z)]
  if(n)p.near.push(n)
 }
 for(const a of properties)a.links=[...new Set(a.cells.flatMap(k=>districts[k].near.map(n=>districts[n.root])))].filter(n=>n!==a)
 export const deed=p=>districts[p.root]
 export const museum=properties.find(p=>p.kind==='museum')
+export const hall=properties.find(p=>p.kind==='hall')
+export const farmLot=properties.find(p=>p.kind==='farm')
 export function newLand(){
- return {plots:{},stock:sources.map(()=>100),taps:sources.map(()=>false),fence:{level:0,parts:{}},version:0,
+ return {plots:{},stock:sources.map(()=>100),taps:sources.map(()=>false),fence:{level:0,parts:{}},layout:2,version:0,
   council:{until:0,fines:0,saved:0,deals:0}}
 }
-// Older saves sold one square at a time. Keep the families, buildings and their
-// protest targets together when an old address now belongs to a public space.
+// Reassign old addresses to the new street plan, preserving the original
+// buildings, family permits, work in progress, protest targets and paid fence.
 export function restoreLand(s){
- if(s.land.council)return s
- s.land.council=newLand().council
- const old=s.land.plots,plots=s.land.plots={},moves=new Map()
- function relocate(from,to){
-  const tile=s.tiles[from]
-  if(!tile||from===to.k)return
-  delete s.tiles[from]
-  moves.set(from,{...tile,x:to.x,z:to.z})
+ if(s.land.layout===2)return s
+ const previous=s.land.plots,wasTown=!!s.land.council
+ const addresses=wasTown?[[-2,-4],[-4,-4],[-6,-4],[0,-4],[2,-4]]:[[-2,-4],[-1,-4],[0,-4],[1,-4],[2,-4]]
+ addresses.push([5,-2],[5,-1],[5,0],[5,1])
+ s.land.council??=newLand().council
+ s.land.layout=2
+ const deeds=s.land.plots={},moved=new Map()
+ const nearest=(items,x,z)=>items.reduce((best,p)=>{
+  const distance=a=>(a.cx-x)**2+(a.cz-z)**2
+  return !best||distance(p)<distance(best)?p:best
+ },null)
+ // Start at the campus boundary. Nearby old purchases can share a larger
+ // replacement property if the old town had more deeds than the new one.
+ for(const [k,job] of Object.entries(previous).sort((a,b)=>Number(b[1].done)-Number(a[1].done))){
+  const [x,z]=k.split(',').map(Number)
+  const eligible=properties.filter(p=>!deeds[p.k]&&['trees','house','shop'].includes(p.kind)&&adjacent(s,p))
+  const p=wasTown&&k==='-1,5'?museum:nearest(eligible,x*1.6+22,z*1.5)
+  if(p)deeds[p.k]=job
  }
- for(let id=0;id<5;id++)relocate(key(id-2,-4),districts[key(residences[id].x,-4)])
- const displaced=[]
- for(const [k,job] of Object.entries(old)){
-  const p=districts[k]
-  if(p.civic||p.kind==='home'||p.kind==='museum'){displaced.push(p);continue}
-  const prior=plots[p.root]
-  if(!prior||!prior.done&&(job.done||job.until<prior.until))plots[p.root]=job
+ const tiles=s.tiles
+ s.tiles={}
+ function place(k,p){
+  const t=tiles[k]
+  s.tiles[p.k]={...t,x:p.x,z:p.z}
+  moved.set(k,p.k)
  }
- // Replace a displaced deed with land on the nearest reachable boundary.
- for(const p of displaced){
-  const distance=q=>Math.hypot(q.cx-p.x,q.cz-p.z)
-  const replacement=properties.filter(q=>!plots[q.k]&&['trees','house','shop'].includes(q.kind)&&adjacent(s,q))
-   .sort((a,b)=>distance(a)-distance(b))[0]
-  if(replacement){
-   plots[replacement.k]=old[p.k]
-   relocate(p.k,replacement)
-  }else{
-   const vacant=parcels.find(q=>q.kind==='campus'&&!s.tiles[q.k]&&![...moves.values()].some(a=>q.x===a.x&&q.z===a.z))
-   if(vacant)relocate(p.k,vacant)
+ for(const [k,t] of Object.entries(tiles)){
+  const id=addresses.findIndex(([x,z])=>x===t.x&&z===t.z)
+  if(id>=0&&s.lots[id].sold){
+   const h=residences[id]
+   place(k,districts[key(h.x,h.z)])
+  }else if(t.x>=-7&&t.x<=3&&Math.abs(t.z)<=2)place(k,districts[k])
+ }
+ for(const [k,t] of Object.entries(tiles)){
+  if(moved.has(k))continue
+  const free=parcels.filter(p=>!s.tiles[p.k]&&p.kind!=='home'&&cleared(s,p))
+  const score=p=>(p.x-(t.x*1.6+22))**2+(p.z-t.z*1.5)**2
+  const p=free.reduce((best,q)=>!best||score(q)<score(best)?q:best,null)
+  if(!p)throw Error('Sem espaço para recuperar a partida')
+  place(k,p)
+ }
+ for(const march of s.march){
+  march.k=moved.get(march.k)
+  march.origin=routeTo(s.tiles[march.k])
+ }
+ const f=s.land.fence
+ if(f.level){
+  const parts=Object.values(f.parts)
+  f.parts={}
+  for(const [k,edge] of Object.entries(perimeter(s))){
+   if(!parts.length)break
+   f.parts[k]={...edge,hp:parts.pop().hp}
   }
  }
- for(const tile of moves.values())s.tiles[key(tile.x,tile.z)]=tile
- for(const march of s.march){
-  const tile=moves.get(march.k)
-  if(tile){march.k=key(tile.x,tile.z);march.origin=routeTo(tile)}
- }
- trimFence(s)
  s.land.version++
  return s
 }
@@ -196,6 +233,7 @@ export function finishLand(s){
 }
 // Search by deed, with a second route that preserves the museum.
 export function route(s,index,preserve=false){
+ if(s.land.taps[index])return []
  const queue=properties.filter(p=>cleared(s,p)),prev=new Map(queue.map(p=>[p,null]))
  for(let i=0;i<queue.length;i++){
   const p=queue[i]
@@ -204,7 +242,10 @@ export function route(s,index,preserve=false){
    for(let q=p;prev.get(q);q=prev.get(q))path.unshift(q)
    return path
   }
-  for(const q of p.links)if(!q.civic&&!(preserve&&q.kind==='museum')&&!prev.has(q)){prev.set(q,p);queue.push(q)}
+  for(const q of p.links){
+   if(q.civic||prev.has(q)||(preserve||index!==2)&&q.kind==='museum')continue
+   prev.set(q,p);queue.push(q)
+  }
  }
  return []
 }
@@ -260,9 +301,9 @@ export function workFence(s,action){
 // Only the perimeter of the target block can intercept this march.
 export function routeTo(tile){
  const {x,z}=tile
- const ax=avenues.find(v=>v>x)??13
- const az=streets.filter(v=>v!==4).reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a)
- return inside(x,z)?{x:3.945,z:-2.945}:{x:ax,z:az}
+ const ax=avenues.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a)
+ const az=roads.filter(v=>roadStart(v)<=x).reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a)
+ return inside(x,z)?{x:campus.x+campus.w-.5,z:-4}:{x:ax,z:az}
 }
 export function intercept(s,p){
  const f=s.land.fence

@@ -35,7 +35,7 @@ export function district(s,preview='',active=s.boost){
  const intensity=(t.t===1?22:t.t===3?9:active?34:19)*(t.quiet||preview===k?.22:1)*(1+.12*(buildingLevel(t)-1))*(1-reduction/100)
  for(const h of homes){
  const d=Math.hypot(h.x-t.x,h.z-t.z)
- noise[h.id]+=intensity/(.65+.34*d)
+ noise[h.id]+=intensity/(.65+.19*d)
  }
  }
  for(const h of homes){
