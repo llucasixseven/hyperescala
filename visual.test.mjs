@@ -8,6 +8,7 @@ import {valley} from './src/valley.js'
 import {fresh,tick} from './src/game.js'
 import {marchModel,positionMarch} from './src/crowd.js'
 import {mountainPark} from './src/park.js'
+import {falls as drop,uplandGround} from './src/uplands.js'
 import {park,parkIndex} from './src/land.js'
 test('As quatro formações param do lado de fora do painel, inclusive na aproximação diagonal',()=>{
  for(let formation=0;formation<4;formation++)for(const sign of [-1,1])for(const vertical of [true,false]){
@@ -34,6 +35,34 @@ test('A cachoeira continua em movimento e a margem recua conforme a reserva dimi
  update(s,cam,.37)
  assert.notDeepEqual(foam.instanceMatrix.array,before)
  assert.ok(falls.parent.children.some(o=>o.scale.x<1&&o.scale.x>0))
+ const wash=scene.getObjectByName('Espuma da queda')
+ const y=wash.position.y
+ for(const time of [.4,.6,.85,1.4,2.01,3.7]){
+  update(s,cam,time)
+  assert.equal(wash.material.uniforms.time.value,time)
+  assert.equal(wash.position.y,y)
+  assert.ok(wash.visible&&wash.material.depthTest)
+ }
+})
+test('O rio alcança o topo da queda e mantém o leito livre de árvores',()=>{
+ const scene=new T.Scene()
+ mountainPark(scene)
+ const stream=scene.getObjectByName('Rio da Serra').geometry.getAttribute('position')
+ const waterfall=scene.getObjectByName('Cachoeira da Serra').geometry.getAttribute('position')
+ let left=Infinity,right=-Infinity
+ for(let i=0;i<stream.count;i++){
+  const x=stream.getX(i),z=stream.getZ(i)
+  assert.equal(uplandGround(x,z),null)
+  if(Math.abs(z-drop.z)<.01){
+   assert.ok(Math.abs(stream.getY(i)-drop.height)<1e-5)
+   left=Math.min(left,x);right=Math.max(right,x)
+  }
+ }
+ assert.ok(left<drop.x&&right>drop.x)
+ for(let i=0;i<waterfall.count;i++){
+  if(Math.abs(waterfall.getZ(i)-drop.z)>.001)continue
+  assert.ok(waterfall.getX(i)>=left&&waterfall.getX(i)<=right)
+ }
 })
 test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
  for(const t of [0,1,2,3,4,6,7,8,9])for(const lv of [1,2,3]){

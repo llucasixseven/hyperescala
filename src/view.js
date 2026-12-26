@@ -58,10 +58,10 @@ export function view(canvas,api){
  const cursor=new T.Group(),ink=new T.MeshBasicMaterial({depthTest:false,toneMapped:false,transparent:true,opacity:.94}),line=new T.BoxGeometry()
  for(const j of [-1,1])for(const n of [-1,1]){const o=new T.Mesh(line,ink);o.position.set(j*.48,.048,0);o.scale.set(.041,.025,.995);o.renderOrder=8;if(n<0)o.rotation.y=Math.PI/2,o.position.set(0,.048,j*.48);cursor.add(o)}
  cursor.visible=false;scene.add(cursor)
- const border=new T.Group(),white=new T.MeshBasicMaterial({color:0xffffff,depthTest:false,depthWrite:false,toneMapped:false,transparent:true})
+ const border=new T.Group(),white=new T.MeshBasicMaterial({color:0xffffff,depthTest:true,depthWrite:false,toneMapped:false,transparent:true})
  for(let i=0;i<4;i++){
   const part=new T.Mesh(line,white)
-  part.renderOrder=7;border.add(part)
+  border.add(part)
  }
  border.visible=false;scene.add(border)
  const scaling=new Set()
@@ -79,7 +79,7 @@ export function view(canvas,api){
   if(border.visible){
    scaling.add(selected)
    const stroke=clamp(2.6*span/(width*zoom),.014,.18)
-   border.position.set(lot.cx,.07,lot.cz)
+   border.position.set(lot.cx,.055,lot.cz)
    border.children.forEach((part,i)=>{
     const along=i<2,sign=i%2?1:-1
     part.position.set(along?0:sign*lot.w/2,0,along?sign*lot.d/2:0)

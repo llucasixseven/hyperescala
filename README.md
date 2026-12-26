@@ -227,6 +227,7 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/land.js e src/expansion.js | Lotes, captação, gradil e mapa de expansão |
 | src/townscape.js e src/traffic.js | Cidade, máquinas, sinais de trânsito e ferrovia |
 | src/park.js | Lago, cachoeira e estação de captação do Parque da Serra |
+| src/uplands.js | Rio acima da cachoeira, encosta e distribuição de árvores na serra |
 | src/crowd.js | Pessoas, formações e posicionamento das marchas diante do gradil |
 | src/money.js | Apresentação do caixa e das mensalidades |
 | src/main.js | Ações, HUD e simulação |
@@ -252,7 +253,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os 83 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os 84 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |

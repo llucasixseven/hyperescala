@@ -1,8 +1,9 @@
 import {propertyModel,farm} from './architecture.js'
-import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ} from './land.js'
+import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ,park} from './land.js'
 import {homes} from './district.js'
 import {sceneryVisibility,distantLots} from './visibility.js'
 import {terrain,stream,height} from './terrain.js'
+import {grove,uplandGround} from './uplands.js'
 import {shrub,pine,rock,silo,dome,pipe} from './shapes.js'
 import {batch} from './models.js'
 import {townscape} from './townscape.js'
@@ -137,12 +138,12 @@ export function valley(scene){
  })
 
  // Woodland clearings follow patches of land, independent of the parcel grid.
- const trunks=new Map()
+ const trunks=new Map(),canopy=batch(),plant=grove(canopy,rand)
  for(let i=0;i<21500;i++){
   const a=rand()*151-42,q=rand()*132-66
+  if(q< -38)continue
   if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
   if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue
-  if(q< -39&&q> -54&&a>1&&a<51)continue
   if(Math.abs(a-river(q))<1.21||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&a<roadEnd(z)&&Math.abs(q-z)<.74)||q>=roads[0]&&avenues.some(x=>q<avenueEnd(x)&&Math.abs(a-x)<.72))continue
   const thick=.64+.29*Math.sin(a*.59+q*.173)+.264*Math.cos(q*.811-a*.42)
   if(rand()>thick)continue
@@ -153,6 +154,29 @@ export function valley(scene){
   if(rand()<.74)tree(a,y-.018,q,.54+rand()*1.153)
   else if(rand()<.24)b(a,y+.051,q,.35,.31,.48,choose(stones),.3,rand()*5,.31,rock)
   else bush(a,y,q,.19+rand()*.28)
+ }
+ // Plant on the actual upper meadow. Keep the riverbed and the bluff clear.
+ function uplandTree(x,z,cluster){
+  if(Math.abs(x-river(z))<1.55||z> -38)return
+  const localX=x-park.x,localZ=z-park.z
+  if(localZ> -5.58&&Math.abs(localX)<15)return
+  const top=uplandGround(localX,localZ)
+  if(top==null)return
+  const y=Math.max(height(x,z),top)
+  const density=.54+.26*Math.sin(.46*x+.32*z)+.225*Math.cos(z*.65-x*.19)+.13*Math.sin(z*1.17+.23*x)
+  if(!cluster&&rand()>density)return
+  const r=.5+rand()**1.36*(cluster?1.24:1.29)
+  if(rand()<.86)plant(x,y-.058,z,r)
+  else canopy.b(x,y+.073,z,r*.42,r*.32,r*.48,rand()<.7?'#80ae49':'#9a936f',0,rand()*6,.19,rock)
+ }
+ for(let i=0;i<11900;i++)uplandTree(rand()*133-31,-38-rand()*50,false)
+ for(let i=0;i<138;i++){
+  const x=park.x+rand()*49-24,z=park.z-7-rand()*24
+  const spread=1.2+rand()*2.38
+  for(let j=0;j<17;j++){
+   const a=rand()*Math.PI*2,r=spread*Math.sqrt(rand())
+   uplandTree(x+r*Math.cos(a),z+.72*r*Math.sin(a),true)
+  }
  }
  for(let z=-3.32;z<6.41;z+=.317){
  const x=river(z)+.93
@@ -210,9 +234,9 @@ export function valley(scene){
  a.shadow(0,.055,0,.544,.31)
  const car=a.done();car.traverse(o=>o.castShadow=false);cars.push(car);scene.add(car)
  }
- const land=p.done(),forest=trees.done(),rail=train.done()
- rail.traverse(o=>o.castShadow=false);scene.add(land,forest,rail)
- const updateVisibility=sceneryVisibility([land,forest,turf,glints])
+ const land=p.done(),forest=trees.done(),highland=canopy.done(),rail=train.done()
+ rail.traverse(o=>o.castShadow=false);scene.add(land,forest,highland,rail)
+ const updateVisibility=sceneryVisibility([land,forest,highland,turf,glints])
  const lots=distantLots(scene,models)
  const commute=traffic(scene,rail,cars,roads,avenues)
  const animate=(time,s,buildMode,camera,shadows)=>{

@@ -12,7 +12,7 @@ export function height(x,z){
  for(const v of avenues)if(z>=roads[0]-1&&z<=avenueEnd(v)+1)streets=Math.min(streets,Math.abs(x-v))
  for(const v of roads)if(x>=roadStart(v)-1&&x<=roadEnd(v)+1)streets=Math.min(streets,Math.abs(z-v))
  // Leave enough flat ground for a full mesh cell beyond either road shoulder.
- const ridge=Math.min(7.5,d*.42)*(.68+.28*Math.sin(x*.36+z*.15)+.26*Math.cos(z*.45-x*.19)+.115*Math.sin(x*1.9+z))
+ const ridge=Math.min(2.15,d*.16)*(.72+.24*Math.sin(x*.162+z*.096)+.22*Math.cos(z*.233-x*.113))
  return ridge*Math.min(1,Math.max(0,(streets-1.15)/2))*Math.min(1,Math.max(0,Math.abs(x-stream(z))-1.32))-.012
 }
 function ribbon(scene,rows,cols,sample,water=false){
