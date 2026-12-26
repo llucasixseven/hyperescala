@@ -2,7 +2,7 @@ import * as T from 'three'
 import {iconAtlas} from './neural-icons.js'
 import {distance,randomSequence,signal} from './synapses.js'
 
-const palette=['#47fbdd','#ffc376','#5abaff','#ff8bb1','#bb95ff','#80ed9d']
+const palette=['#47fbdd','#ffc376','#5abaff','#ff8bb1','#bb95ff','#80ed9d','#ef8aff','#78ffd0','#e5ee71','#ff9983','#76b2ff','#89f1ff']
 const color=hex=>new T.Color(hex).convertLinearToSRGB()
 const colors=palette.map(color)
 const lime=color('#c5fc56')
@@ -40,12 +40,13 @@ function paths(fibers,uniforms,fine){
    uniform sampler2D states;
    uniform float count;
    uniform vec2 viewport;
-   uniform vec3 colors[6];
+   uniform vec3 colors[12];
    attribute vec3 direction;
    attribute vec4 params;
    varying vec4 state;
    varying float t;
    varying vec3 tint;
+   varying float nearSide;
    void main(){
     state=texture2D(states,vec2((params.x+.5)/count,.5));
     t=params.y;
@@ -54,9 +55,10 @@ function paths(fibers,uniforms,fine){
      if(state.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
      float width=.38;
     #else
-     float width=.78+state.z*.33;
+     float width=.51+state.z*.51+state.x*.34;
     #endif
     vec4 p=modelViewMatrix*vec4(position,1.);
+    nearSide=smoothstep(-1030.,1030.,p.z+3800.);
     vec3 d=mat3(modelViewMatrix)*direction;
     vec2 dir=d.xy-d.z*p.xy/p.z;
     vec2 normal=normalize(vec2(-dir.y,dir.x));
@@ -67,13 +69,14 @@ function paths(fibers,uniforms,fine){
    varying vec4 state;
    varying float t;
    varying vec3 tint;
+   varying float nearSide;
    void main(){
     float flare=1.-smoothstep(0.,.22,abs(state.y-t));
     #if FINE
      if(state.x<=0.||t>state.x)discard;
      gl_FragColor=vec4(tint,.34+flare*.45);
     #else
-     vec3 grey=mix(vec3(.29,.34,.4),vec3(.76,.79,.83),state.z);
+     vec3 grey=mix(vec3(.12,.16,.22)+nearSide*vec3(.29,.31,.32),vec3(.83,.85,.89),state.z);
      vec3 lit=mix(tint,vec3(1.),flare*.92+state.z*.07);
      gl_FragColor=vec4(state.x>0.&&t<=state.x?lit:grey,1.);
     #endif
@@ -95,7 +98,7 @@ function glass(fibers,uniforms,atlas,small){
   vertexShader:`
    uniform sampler2D states;
    uniform float count,scale;
-   uniform vec3 colors[6],lime;
+   uniform vec3 colors[12],lime;
    attribute vec4 info;
    varying vec3 local,tint;
    varying vec4 glyph;
@@ -107,10 +110,11 @@ function glass(fibers,uniforms,atlas,small){
     local=vec3(dot(n,right),dot(n,cross(eye,right)),dot(n,eye));
     vec4 state=texture2D(states,vec2((info.x+.5)/count,.5));
     float lit=step(1.,state.x);
-    vec3 grey=mix(vec3(.54,.62,.72),vec3(.89,.94,1.),state.w);
+    float nearSide=smoothstep(-1030.,1030.,mv[3].z+3800.);
+    vec3 grey=mix(vec3(.43,.51,.61)*(.59+nearSide*.85),vec3(.89,.94,1.),state.w);
     tint=mix(grey,info.x==0.?lime:colors[int(info.z)],lit);
     float radius=info.w*scale/(-mv[3].z);
-    glyph=vec4(info.y,smoothstep(5.,12.,radius),state.z,lit);
+    glyph=vec4(info.y,smoothstep(4.,9.,radius),state.z,lit);
     gl_Position=projectionMatrix*mv*vec4(position,1.);
    }`,
   fragmentShader:`
@@ -130,7 +134,7 @@ function glass(fibers,uniforms,atlas,small){
        +vec3(.01,.034,.071)*facing;
     vec2 uv=vec2(n.x,-n.y)*(.8-.10*(1.-facing))+.5;
     vec2 tile=vec2(mod(glyph.x,8.),floor(glyph.x/8.));
-    float icon=texture2D(atlas,(tile+clamp(uv,.005,.995))/8.).a*glyph.y;
+    float icon=texture2D(atlas,(tile+clamp(uv,.005,.995))/vec2(8.,16.)).a*glyph.y;
     vec3 ink=mix(tint,vec3(1.),.23+.19*glyph.z);
     vec3 rgb=mix(base,ink,icon)+vec3(glint*.95)+tint*(1.-glyph.y)*.35*facing;
     float alpha=min(1.,.79+.16*rim+.18*glint+icon*.22+glyph.w*.05);

@@ -1,5 +1,5 @@
 import {rates,eras,startStudy,addNeuron,train,availability,buildings} from './game.js'
-import {neurons,graphNodes,byId,missingPath,effects,approval,studyPlan,qualified,qualifiedServers,level} from './systems.js'
+import {neurons,graphNodes,byId,missingPath,effects,approval,studyPlan,qualified,qualifiedServers,level,requiredTools} from './systems.js'
 import {owned,core} from './refinements.js'
 import {cash,dollars} from './money.js'
 import {brain} from './brain.js'
@@ -101,10 +101,11 @@ export function modelPanel(params,id,view){
   const c=checks(),fx=effects(s),done=owned(s,n)
   let tag,title,info,action
   if(n===core){
-   tag=`Ipê ${s.nodes.length+1}.0 · ${s.nodes.length+s.upgrades.length}/${graphNodes.length-1} pontos`
+   const goal=requiredTools(s)
+   tag=`${s.nodes.length}/${neurons.length} ferramentas · ${s.upgrades.length}/${graphNodes.length-1-neurons.length} ajustes`
    title=`Nível ${s.era+2} · ${next[0]}`
    info=`<div class="synStats"><b>${approval(s)}% aprovação</b><b>${dollars(fx.monthly)}/mês</b></div>`
-   c.add(s.nodes.length>s.era,`${Math.min(s.nodes.length,s.era+1)}/${s.era+1} ferramenta${s.era?'s':''}`,()=>{
+   c.add(s.nodes.length>=goal,`${Math.min(s.nodes.length,goal)}/${goal} ferramenta${s.era?'s':''}`,()=>{
     const path=neurons.filter(a=>!owned(s,a)).map(a=>missingPath(s,byId.get(a.id))).sort((a,b)=>a.length-b.length)
     select(path[0][0],true)
    })

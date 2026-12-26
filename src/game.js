@@ -4,7 +4,7 @@ import {headlines} from './press.js'
 import {cash} from './money.js'
 import {edgeRotation,usableEdge,sides} from './barriers.js'
 export {key,inside}
-import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,studyError,byId,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols,fishing,PROTEST_MIN} from './systems.js'
+import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,requiredTools,studyError,byId,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols,fishing,PROTEST_MIN} from './systems.js'
 export {DAY,HOUR}
 export const buildings=[
  ['Datacenter',100,'Base de $7 mil/s e 1 PF por 3 MW. O pico paga 50% a mais.'],
@@ -93,6 +93,8 @@ export function rates(s,requested=s.boost){
   else if(t.t===4)relief+=a.relief/100
   else if(t.t===6){capacity+=a.capacity;flow+=a.flow}
  }
+ if(s.nodes.includes('despacho'))flow*=1.2
+ if(s.nodes.includes('ouvidoria'))relief+=.05
  const {peak,price}=clock(s.time),climate=weather(s.time),fx=effects(s)
  const studying=!!(on&&s.study&&!s.study.ready&&qualified(s,s.study)>=s.study.labs&&qualifiedServers(s,s.study)>=s.study.servers)
  const studyMW=studying?s.study.labs*2:0
@@ -112,7 +114,7 @@ export function rates(s,requested=s.boost){
  const {power,input,output,factor}=active?boosted:normal,need=active?boostNeed:baseNeed
  const compute=pf*factor*(active?1.6:1)*(1+fx.throughput/100)
  const coverage=on?Math.min(1,cover/on):0
- const heating=100*climate.heat/(16*(1+coverage)),cooling=100/12
+ const heating=(s.nodes.includes('alertas')?85:100)*climate.heat/(16*(1+coverage)),cooling=100/12
  const usage=pf*(1-.8*coverage)*.048*(active?2:1)+(on?fx.water/1000+studyMW*.004:0)
  const water=usage*factor*climate.water
  const gross=7*billable*(1+fx.revenue/100)
@@ -277,7 +279,7 @@ export function promote(s,id){
 export function train(s){
  if(s.end||s.crisis)return
  const [,price,n]=eras[s.era+1]
- if(s.nodes.length<s.era+1)return 'A próxima era exige '+(s.era+1)+' atributo(s) no modelo.'
+ if(s.nodes.length<requiredTools(s))return 'A próxima era exige '+requiredTools(s)+' atributo(s) no modelo.'
  if(rates(s).dc<n)return 'Você precisa de '+n+' datacenters.'
  if(s.cash<price)return 'Faltam '+cash(Math.ceil(price-s.cash))+' para o treino.'
  s.cash-=price
@@ -297,9 +299,10 @@ export function negotiate(s,p){
 }
 export function contractOffers(s){
  const scale=Math.max(1,eras[s.era][2])
+ const bonus=s.nodes.includes('entrega')?1.15:1
  return [
-  {name:'Arquivo municipal',description:'Digitalize os jornais antigos do Vale do Ipê.',target:20*scale,duration:25,bonus:30*scale,deposit:0},
-  {name:'Previsão de cheias',description:'Calcule onde o rio pode transbordar antes da próxima chuva.',target:27*scale,duration:18,bonus:75*scale,deposit:25*scale}
+  {name:'Arquivo municipal',description:'Digitalize os jornais antigos do Vale do Ipê.',target:20*scale,duration:25,bonus:30*scale*bonus,deposit:0},
+  {name:'Previsão de cheias',description:'Calcule onde o rio pode transbordar antes da próxima chuva.',target:27*scale,duration:18,bonus:75*scale*bonus,deposit:25*scale}
  ]
 }
 export function acceptContract(s,index){

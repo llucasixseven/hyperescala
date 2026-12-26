@@ -98,7 +98,37 @@ export const neurons=[
  ['painel','graficos','Painéis','Crie painéis ao vivo e compare séries de dados.',4,3,8,7,3,1.5],
  ['simulacao','previsao','Simulação','Teste hipóteses virtualmente. Estudos ficam 10% mais rápidos.',5,4,12,8,3,2.5],
  ['arquivo','leitura','Arquivo','Catalogue de graça o acervo histórico do vale.',8,2,7,5,3,5.5],
- ['mapas','objetos','Mapas','Reconstrua ambientes 3D por 5 créditos cada.',-5,4,14,19,3,6.5,0,5]
+ ['mapas','objetos','Mapas','Reconstrua ambientes 3D por 5 créditos cada.',-5,4,14,19,3,6.5,0,5],
+ ['privacidade','core','Privacidade','Oculte dados pessoais nas conversas.',6,1,4,4,1,7],
+ ['projetos','core','Projetos','Desenhe plantas técnicas por 2 créditos.',-2,2,7,9,1,8,0,2],
+ ['ciencia','core','Ciência','Pesquise em publicações com fontes abertas.',5,2,5,6,1,9],
+ ['atendimento','core','Atendimento','Responda a pedidos de suporte a qualquer hora.',5,1,3,5,1,10],
+ ['operacoes','core','Operações','Distribua tarefas entre equipes por mais $3 ao mês.',-2,2,6,9,1,11,3],
+ ['design','core','Design','Crie identidades visuais por 1 crédito.',-2,2,6,8,1,12,0,1],
+ ['anonimato','privacidade','Anonimização','Remova rostos e nomes de documentos compartilhados.',6,2,5,4,2,7],
+ ['auditoria','privacidade','Auditoria','Mostre quem consultou cada registro.',5,2,7,6,2,7],
+ ['maquete','projetos','Maquetes','Transforme plantas em maquetes 3D por 3 créditos.',-3,3,8,13,2,8,0,3],
+ ['materiais','projetos','Materiais','Compare resistência, custo e desperdício das peças.',4,2,6,7,2,8],
+ ['artigos','ciencia','Artigos','Cruze resultados de diferentes pesquisas.',4,2,6,7,2,9],
+ ['clima','ciencia','Microclima','Modele as ilhas de calor em cada bairro.',6,3,9,6,2,9],
+ ['triagem','atendimento','Triagem','Encaminhe cada chamado à equipe certa.',4,1,4,7,2,10],
+ ['memoria','atendimento','Memória','Lembre preferências entre sessões. +200 tokens por dia.',5,2,7,6,2,10],
+ ['cargas','operacoes','Cargas','Organize as filas dos servidores. +5% de processamento.',4,2,8,8,2,11],
+ ['rotas','operacoes','Rotas','Planeje entregas por mais $4 por mês.',-4,3,8,14,2,11,4],
+ ['animacao','design','Animação','Anime ilustrações por 3 créditos.',-3,3,10,13,2,12,0,3],
+ ['interfaces','design','Interfaces','Gere protótipos de aplicativos por mais $4 por mês.',-3,2,7,12,2,12,4],
+ ['consentimento','anonimato','Consentimento','Deixe cada morador escolher o que compartilhar.',8,2,6,5,3,7],
+ ['rastreio','auditoria','Rastreabilidade','Identifique a origem dos dados de treinamento.',7,3,8,7,3,7],
+ ['gemeos','maquete','Gêmeos digitais','Teste uma réplica da cidade por 6 créditos.',-4,4,13,18,3,8,0,6],
+ ['prototipos','materiais','Prototipagem','Teste peças virtuais. Estudos ficam 10% mais baratos.',6,3,8,9,3,8],
+ ['revisao','artigos','Revisão científica','Confira citações. +15% na velocidade dos estudos.',6,3,9,8,3,9],
+ ['alertas','clima','Alertas de calor','Antecipe o calor e reduza o aquecimento do overclock em 15%.',7,3,8,6,3,9],
+ ['ouvidoria','triagem','Ouvidoria','Priorize queixas urgentes. −0,05 de revolta por segundo.',7,2,5,5,3,10],
+ ['contexto','memoria','Contexto longo','Comprima históricos. +400 tokens por dia.',4,3,9,11,3,10],
+ ['despacho','cargas','Despacho inteligente','Otimize os inversores. +20% no fluxo das baterias.',5,3,7,9,3,11],
+ ['entrega','rotas','Entrega expressa','Conclua pedidos prioritários. +15% nos novos contratos.',4,3,10,12,3,11],
+ ['avatares','animacao','Avatares','Crie apresentadores virtuais por 5 créditos.',-5,4,13,18,3,12,0,5],
+ ['acessibilidade','interfaces','Acessibilidade','Adapte sites para leitores de tela e navegação por voz.',9,2,7,6,3,12]
 ].map(([id,parent,label,text,approval,mw,water,revenue,col,row,fee=0,credits=0])=>({id,parent,label,text,approval,mw,water,revenue,col,row,fee,credits}))
 export const graphNodes=createNetwork(neurons)
 export const byId=new Map(graphNodes.map(n=>[n.id,n]))
@@ -123,7 +153,10 @@ export const campaigns=[
  ['Ferramentas grátis','Libere os recursos pagos sem descontar créditos.',85,25,12,2,9,25],
  ['Primeiro uso','Ofereça a primeira sessão por conta da casa.',45,20,6,1,3,8]
 ].map(([name,text,cost,duration,approval,mw,water,discount])=>({name,text,cost,duration,approval,mw,water,discount}))
-export const quota=s=>(s.nodes.includes('resumo')?1500:1200)*(s.promo?.id===1?2:1)
+export function quota(s){
+ const bonus=(s.nodes.includes('resumo')?300:0)+(s.nodes.includes('memoria')?200:0)+(s.nodes.includes('contexto')?400:0)
+ return (1200+bonus)*(s.promo?.id===1?2:1)
+}
 export function effects(s){
  const c=s.promo
  const out={...modifiers(s,byId),mw:0,water:0,monthly:20,backlash:0,credits:0}
@@ -137,6 +170,8 @@ export function effects(s){
   out.revenue+=n.revenue
  }
  if(s.nodes.includes('simulacao'))out.speed+=10
+ if(s.nodes.includes('revisao'))out.speed+=15
+ if(s.nodes.includes('cargas'))out.throughput+=5
  out.mw=out.mw*(1+out.efficiency/100)+(c?.mw||0)
  out.water=out.water*(1+out.cooling/100)+(c?.water||0)
  out.approval+=c?.approval||0
@@ -191,13 +226,16 @@ export function patrols(s){
  }
  return teams
 }
+// These cumulative milestones keep research equipment within each era's
+// building limits, including when the player studies ahead of the next era.
+const milestones=[1,2,3,5,7,9,11,13,16,19,22,25,28,32,36]
+export const requiredTools=s=>milestones[s.era]??milestones.at(-1)
 export function studyPlan(s){
- // Keep optional specializations at the final campaign research tier.
- const n=Math.min(s.nodes.length,14)
+ const n=milestones.slice(0,-1).filter(goal=>goal<=s.nodes.length).length
  const major=Math.max(0,n-2)
  return {labs:n===0?1:n<5?2:n<10?3:4,level:n<2?1:n<7?2:3,
   servers:major?2+major:0,serverLevel:n<3?1:n<8?2:3,
-  cost:(120+n*90+major*major*65)*(1+modifiers(s,byId).discount/100),duration:12+5*n+major*major*4}
+  cost:(120+n*90+major*major*65)*(1+modifiers(s,byId).discount/100)*(s.nodes.includes('prototipos')?.9:1),duration:12+5*n+major*major*2}
 }
 export function qualifiedServers(s,plan){
  return Object.values(s.tiles).filter(t=>t.t===0&&level(t)>=plan.serverLevel&&t.off<=s.time).length

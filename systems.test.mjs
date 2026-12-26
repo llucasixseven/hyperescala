@@ -134,7 +134,7 @@ test('Estudos exigem caixa e laboratórios qualificados e param sem infraestrutu
  upgrade(s,'1,1');upgrade(s,'2,1')
  assert.ok(startStudy(s))
 })
-test('As 30 ferramentas são alcançáveis e alteram aprovação, renda, demanda e pressão',()=>{
+test('As 60 ferramentas são alcançáveis e alteram aprovação, renda, demanda e pressão',()=>{
  for(const n of neurons){
   const s=sandbox()
   build(s,3,2,1)
@@ -156,7 +156,7 @@ test('As 30 ferramentas são alcançáveis e alteram aprovação, renda, demanda
 })
 test('Fios 3D contínuos e pulso adaptativo a partir do núcleo',()=>{
  const fibers=makeFibers(),s=fresh()
- assert.equal(fibers.length,631)
+ assert.equal(fibers.length,1261)
  assert.equal(openingPulse(s,fibers).duration,0)
  s.nodes.push('arte')
  const first=openingPulse(s,fibers)
@@ -193,10 +193,10 @@ test('Resumo altera a cota, Simulação acelera pesquisas e especializações ma
  assert.equal(effects(s).speed,10)
  s.promo={id:1}
  assert.equal(quota(s),3000)
- s.nodes=neurons.slice(0,14).map(n=>n.id)
+ s.nodes=neurons.slice(0,32).map(n=>n.id)
  const final=studyPlan(s)
- s.nodes=neurons.slice(0,29).map(n=>n.id)
- assert.deepEqual(studyPlan(s),final)
+ s.nodes=neurons.slice(0,59).map(n=>n.id)
+ assert.deepEqual(studyPlan(s),{...final,cost:final.cost*.9})
 })
 test('Partidas antigas recebem só as conexões das ferramentas já aprendidas',()=>{
  const s=fresh()
@@ -215,8 +215,8 @@ test('A rede inteira é alcançável e os ajustes custam caixa, sem consumir est
  const s=sandbox()
  s.era=14;s.cash=1e6
  for(let i=0;i<18;i++)s.tiles['test'+i]={t:i<4?7:0,level:3,off:0}
- assert.equal(byId.size,631)
- assert.equal(graphNodes.length,631)
+ assert.equal(byId.size,1261)
+ assert.equal(graphNodes.length,1261)
  for(const n of graphNodes.slice(1)){
   if(!n.tool){
    assert.ok(startStudy(s))
@@ -227,8 +227,8 @@ test('A rede inteira é alcançável e os ajustes custam caixa, sem consumir est
   assert.equal(s.cash,before-(n.cost||0))
   assert.ok(!addNeuron(s,n.id))
  }
- assert.equal(s.nodes.length,30)
- assert.equal(s.upgrades.length,600)
+ assert.equal(s.nodes.length,60)
+ assert.equal(s.upgrades.length,1200)
  assert.ok(effects(s).water>0&&effects(s).mw>0)
 })
 test('Refinamentos modificam o processamento, a pesquisa e o consumo do modelo',()=>{

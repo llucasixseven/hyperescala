@@ -27,7 +27,7 @@ export function brain(stage,s,select,exit,view){
  }
  const scene=neuralScene(canvas,points)
  let w,h,unit,x=0,y=0,zoom=view?.zoom||1
- let selected,hover,drift,frame,start,dirty=true,last=-Infinity
+ let selected,hover,drift,overview,frame,start,dirty=true,last=-Infinity
  function layout(){
   scene.project(w,h,unit*zoom,zoom,rotation,x,y)
   dirty=true
@@ -35,7 +35,7 @@ export function brain(stage,s,select,exit,view){
  function resize(){
   w=stage.clientWidth;h=stage.clientHeight
   if(!w||!h)return
-  unit=Math.min(w/1200,h/785)
+  unit=Math.min(w,h)/2410
   scene.resize(w,h,unit)
   x=y=0;drift=null
   layout()
@@ -47,6 +47,7 @@ export function brain(stage,s,select,exit,view){
    const a=reduce?1:clamp((t-drift.time)/230,0,1)
    const k=1-(1-a)**3
    x=drift.x+drift.dx*k;y=drift.y+drift.dy*k
+   zoom=drift.zoom+(drift.target-drift.zoom)*k
    if(a===1)drift=null
    layout()
   }
@@ -74,6 +75,8 @@ export function brain(stage,s,select,exit,view){
   dirty=true
  }
  function focus(n,center=false){
+  if(n&&!selected)overview={x,y,zoom}
+  const changed=n!==selected?.n
   selected=index.get(n?.id)
   hover=null;tip.hidden=true
   stage.style.cursor='grab'
@@ -85,9 +88,16 @@ export function brain(stage,s,select,exit,view){
    const left=portrait?0:card.offsetWidth+32
    const bottom=portrait?h-card.offsetHeight-24:h
    const r=selected.r+12
-   if(center||px>w-r||px<left+r||py<r||py>bottom-r)
-    drift={x,y,dx:(w+left)*.5-px,dy:bottom*.46-py,time:performance.now()}
-  }else if(zoom===1)drift={x,y,dx:-x,dy:-y,time:performance.now()}
+   const target=changed?Math.min(14,Math.max(zoom,(n.tool?15:29)*zoom/selected.r)):zoom
+   if(center||target>zoom||px>w-r||px<left+r||py<r||py>bottom-r){
+    const dx=left/2-x-(px-w/2-x)*(target/zoom)
+    const dy=bottom*.48-h/2-y-(py-h/2-y)*(target/zoom)
+    drift={x,y,zoom,target,dx,dy,time:performance.now()}
+   }
+  }else if(overview){
+   drift={x,y,zoom,target:overview.zoom,dx:overview.x-x,dy:overview.y-y,time:performance.now()}
+   overview=null
+  }
   stage.classList.toggle('inspecting',!!selected)
  }
 
@@ -128,10 +138,11 @@ export function brain(stage,s,select,exit,view){
   highlight(p||selected)
  }
  function zoomAt(ratio,a,b){
-  const next=clamp(zoom*ratio,.26,7)
+  const next=clamp(zoom*ratio,.78,14)
   x+=(a-w/2-x)*(1-next/zoom)
   y+=(b-h/2-y)*(1-next/zoom)
   zoom=next
+  if(zoom<=1){x*=Math.max(0,(zoom-.78)/.22);y*=Math.max(0,(zoom-.78)/.22)}
   layout()
  }
  const pointers=new Map()
@@ -163,7 +174,7 @@ export function brain(stage,s,select,exit,view){
   }else if(e.shiftKey||e.buttons===2){
    x+=dx;y+=dy
   }else{
-   const k=3.3/Math.max(300,h)/Math.sqrt(zoom)
+   const k=3.85/Math.max(300,h)/Math.sqrt(zoom)
    rotation.premultiply(new Quaternion().setFromAxisAngle(axisY,dx*k))
    rotation.premultiply(new Quaternion().setFromAxisAngle(axisX,dy*k)).normalize()
   }

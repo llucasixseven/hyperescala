@@ -29,7 +29,37 @@ const specialities={
  painel:['Métricas','Painéis ao vivo','Filtros','Alertas','Exportação'],
  simulacao:['Amostras','Hipóteses','Variáveis','Precisão','Experimentos'],
  arquivo:['Metadados','Catálogo','Pesquisa','Preservação','Coleções'],
- mapas:['Relevo','Distâncias','Rotas','Pontos de interesse','Texturas']
+ mapas:['Relevo','Distâncias','Rotas','Pontos de interesse','Texturas'],
+ privacidade:['Máscaras','Permissões','Sessões','Exclusão','Filtros'],
+ projetos:['Croquis','Escala','Medição','Geometria','Cotas'],
+ ciencia:['Bibliografia','Evidências','Amostras','Hipóteses','Métodos'],
+ atendimento:['Saudações','Prioridades','Personalização','Respostas','Retorno'],
+ operacoes:['Agenda','Demanda','Distâncias','Prazos','Recursos'],
+ design:['Composição','Movimento','Layout','Tipografia','Texturas'],
+ anonimato:['Nomes','Preferências','Retratos','Endereços','Metadados'],
+ auditoria:['Consultas','Origens','Registros','Relatórios','Histórico'],
+ maquete:['Volumes','Réplicas','Câmera','Perspectiva','Materiais'],
+ materiais:['Resistência','Amostras','Composição','Descarte','Durabilidade'],
+ artigos:['Leitura','Citações','Versões','Periódicos','Autores'],
+ clima:['Temperatura','Previsões','Vento','Vazão','Umidade'],
+ triagem:['Filas','Reclamações','Prioridades','Incidentes','Categorias'],
+ memoria:['Perfil','Histórico','Preferências','Resumo','Prazos'],
+ cargas:['Tarefas','Fluxo','Recursos','Picos','Escalonamento'],
+ rotas:['Mapas','Expedição','Tempo','Desvios','Trânsito'],
+ animacao:['Quadros','Expressão','Ritmo','Passos','Luz'],
+ interfaces:['Componentes','Leitores','Grades','Botões','Toques'],
+ consentimento:['Aceite','Validade','Revogação','Avisos','Controle'],
+ rastreio:['Catálogo','Autoria','Revisões','Datas','Origem'],
+ gemeos:['Sincronia','Sensores','Edifícios','Cenários','Ruas'],
+ prototipos:['Peças','Moldes','Encaixes','Testes','Ensaios'],
+ revisao:['Fontes','Notas','Cálculos','Referências','Comparações'],
+ alertas:['Sensores','Extremos','Antecedência','Bairros','Picos'],
+ ouvidoria:['Escuta','Encaminhamento','Prazos','Retornos','Resolução'],
+ contexto:['Janelas','Segmentos','Retenção','Mensagens','Compressão'],
+ despacho:['Tensão','Recarga','Baterias','Inversores','Consumo'],
+ entrega:['Coleta','Etapas','Distribuição','Destinos','Confirmação'],
+ avatares:['Corpos','Gestos','Olhares','Expressões','Movimento'],
+ acessibilidade:['Contraste','Teclado','Voz','Legendas','Navegação']
 }
 const gains={
  discount:['Custo dos estudos',-.5],speed:['Velocidade de pesquisa',.5],
@@ -67,6 +97,11 @@ export function modifiers(s,byId){
  for(const id of s.upgrades||[]){
   const n=byId.get(id)
   if(n?.stat)out[n.stat]+=n.value
+ }
+ // Every optimization still saves resources on a large model, with
+ // diminishing returns beyond 50% so consumption can never turn negative.
+ for(const stat of ['efficiency','cooling','discount']){
+  if(out[stat]<-50)out[stat]=-100+50*Math.exp((out[stat]+50)/50)
  }
  return out
 }

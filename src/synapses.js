@@ -2,72 +2,106 @@ import {CatmullRomCurve3,Vector3} from 'three'
 import {graphNodes} from './systems.js'
 import {core,owned} from './refinements.js'
 
-export const distance=2450
+export const distance=3800
 export function randomSequence(seed){
  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 }
 
-// The six families fan out from the nucleus. Each segment can move in
-// front of or behind its neighbours, independently of its opening silhouette.
+// Place the growing tips over equal areas of a sphere. Pair them with the
+// existing branches by exchanging targets until the total bending falls.
+// The endpoints cover the poles as well as the equator in every generation.
+function distribute(shoots,random){
+ const golden=Math.PI*(3-Math.sqrt(5)),phase=random()*2*Math.PI
+ const tips=shoots.map((_,i)=>{
+  const z=1-2*(i+.5)/shoots.length,r=Math.sqrt(1-z*z)
+  const angle=phase+golden*i
+  return new Vector3(r*Math.cos(angle),r*Math.sin(angle),z)
+ })
+ for(let pass=0;pass<10;pass++){
+  let changed=false
+  for(let i=0;i<tips.length;i++)for(let j=0;j<i;j++){
+   const a=shoots[i].aim,b=shoots[j].aim
+   if(a.dot(tips[i])+b.dot(tips[j])>=a.dot(tips[j])+b.dot(tips[i]))continue
+   ;[tips[i],tips[j]]=[tips[j],tips[i]]
+   changed=true
+  }
+  if(!changed)break
+ }
+ shoots.forEach((shoot,i)=>shoot.grow(tips[i]))
+}
+
 export function makeFibers(){
  const random=randomSequence(300),jitter=()=>random()*2-1
+ const vector=()=>new Vector3(jitter(),jitter(),jitter()).normalize()
  const index=new Map(),children=new Map()
  const fibers=graphNodes.map((n,id)=>{
   const parent=index.get(n.from)
   const family=parent?.family??(n===core?null:n.row-1)
   const f={id,n,parent,family,point:new Vector3(),depth:parent?parent.depth+1:0,
-   radius:n===core?48:n.tool?6.8+random()*2:35-3*n.col}
+   radius:n===core?68:n.tool?7+random()*3:n.col===1?41:34-2*n.col}
   index.set(n.id,f)
   if(n.from)children.set(n.from,n.id)
   return f
  })
  const runs=[]
- function grow(start,ids,target){
-  const a=index.get(start).point,b=target
-  const side=new Vector3(a.y-b.y,b.x-a.x,0).normalize()
-  const bow=Math.hypot(b.x-a.x,b.y-a.y)*(.075+.17*random())*(random()<.5?-1:1)
-  const controls=[a]
-  for(let i=1;i<ids.length*2;i++){
-   const t=i/(2*ids.length),wave=Math.sin(Math.PI*t)
-   const p=a.clone().lerp(b,t)
-   p.addScaledVector(side,bow*wave*(1+.62*Math.cos(Math.PI*t))+jitter()*7)
-   p.z+=jitter()*21+wave*bow
-   controls.push(p)
-  }
-  const spline=new CatmullRomCurve3([...controls,b])
-  const points=ids.map(id=>index.get(id))
-  points.forEach((f,i)=>f.point.copy(spline.getPoint((i+1)/ids.length)))
-  runs.push({start:index.get(start),points})
+ // Interpolate the radius separately so the outer branches curl along
+ // the surface instead of cutting through the centre like straight chords.
+ function grow(start,ids,axis,radius){
+  const origin=index.get(start),from=origin.point.clone().normalize()
+  const base=origin.point.length(),target=axis.clone().multiplyScalar(radius)
+  const side=new Vector3().crossVectors(axis,base?from:vector()).normalize()
+  const curl=side.clone().cross(axis)
+  const reach=Math.min(142,origin.point.distanceTo(target)*(.19+random()*.23))
+  if(random()<.5)side.negate()
+  const wave=jitter()*1.45
+  const points=ids.map((id,i)=>{
+   const f=index.get(id),t=(i+1)/ids.length,swing=reach*Math.sin(Math.PI*t)
+   const dir=from.clone().lerp(axis,t).normalize()
+   dir.addScaledVector(side,swing*(.72+.52*Math.cos(t*Math.PI*2+wave))/radius)
+   dir.addScaledVector(curl,swing*Math.cos(4.4*t+wave)/radius)
+   f.point.copy(dir.normalize()).multiplyScalar(base+(radius-base)*t)
+   if(t<1)f.point.addScaledVector(vector(),12+16*random())
+   return f
+  })
+  runs.push({start:origin,points})
  }
- for(const root of fibers.filter(f=>f.parent?.n===core)){
-  const angle=root.family*Math.PI/3+jitter()*.09
-  function target(r,side,z){
-   const a=angle+side+jitter()*.041
-   const u=r*(1+jitter()*.045)*(1-z/distance)
-   return new Vector3(1.17*Math.sin(a)*u,Math.cos(a)*u,z)
-  }
-  function branch(id,side,tier){
+ // Stagger the inclinations of the primary tools so every branch has
+ // a clear first target and the near and far hemispheres grow together.
+ let layer=fibers.filter(f=>f.parent?.n===core)
+ const depths=[.23,-.8,.55,-.21,.84,-.48,.14,-.86,.51,-.26,.79,-.52]
+ for(const root of layer){
+  const a=root.family*Math.PI/6+jitter()*.034
+  const z=depths[root.family],r=Math.sqrt(1-z*z)
+  const axis=new Vector3(Math.sin(a)*r,Math.cos(a)*r,z)
+  grow(core.id,[root.n.id],axis,256+32*Math.abs(z)+jitter()*11)
+ }
+ const outer=[]
+ for(let tier=0;tier<3;tier++){
+  const next=[],branches=[]
+  for(const tool of layer){
+   const id=tool.n.id,axis=tool.point.clone().normalize()
    const group=i=>Array.from({length:4},(_,k)=>id+'-'+(i*4+k+1))
-   const fan=side||1
-   const fork=target([330,667,992][tier],side*.27,jitter()*(tier?390:185))
-   grow(id,group(0),fork)
-   // First pair leads to new abilities. Outer twigs curl back and
-   // sideways to leave space around the next generation.
-   const tips=[
-    [[536,-.28],[536,.28],[487,-.075],[474,.087]],
-    [[854,.27],[754,.04],[734,.504],[863,.435]],
-    [[1200,.065],[1235,.26],[1140,.449],[1030,.49]]
-   ][tier]
-   tips.forEach(([r,a],i)=>{
-    const ids=group(i+1),next=children.get(ids.at(-1))
-    if(next)ids.push(next)
-    grow(id+'-4',ids,target(r,fan*a,jitter()*(tier?565:330)))
-    if(next)branch(next,side||(i===0?-1:1),tier+1)
-   })
+   const tilt=axis.clone().cross(vector()).normalize()
+   const fork=axis.clone().addScaledVector(tilt,.14+random()*.26).normalize()
+   grow(id,group(0),fork,[420,668,885][tier]+jitter()*33)
+   const spread=fork.clone().cross(vector()).normalize()
+   for(let i=0;i<4;i++){
+    const ids=group(i+1),child=children.get(ids.at(-1))
+    const tangent=spread.clone().applyAxisAngle(fork,i*Math.PI/2+jitter()*.38)
+    const aim=fork.clone().addScaledVector(tangent,.38+random()*.51).normalize()
+    if(child){
+     ids.push(child)
+     next.push(index.get(child))
+    }
+    const radius=child?[557,793][tier]+jitter()*45:[755,951,1050][tier]+jitter()*[184,101,39][tier]
+    const list=child?branches:outer
+    list.push({aim,grow:tip=>grow(id+'-4',ids,tip,radius)})
+   }
   }
-  grow(core.id,[root.n.id],target(168,0,jitter()*120))
-  branch(root.n.id,0,0)
+  distribute(branches,random)
+  layer=next
  }
+ distribute(outer,random)
  separate(fibers)
  // Fit the final curves after separating the spheres. One edge belongs
  // to one purchase, including its fine companion filaments.
@@ -75,7 +109,7 @@ export function makeFibers(){
   const controls=[start.point]
   for(const p of points){
    const a=p.parent.point,b=p.point,mid=a.clone().lerp(b,.5)
-   const bend=Math.min(13,a.distanceTo(b)*.105)
+   const bend=Math.min(26,a.distanceTo(b)*.145)
    mid.addScaledVector(new Vector3(jitter(),jitter(),jitter()),bend)
    controls.push(mid,b)
   }
@@ -84,7 +118,7 @@ export function makeFibers(){
    const steps=f.depth===1?24:12
    f.line=Array.from({length:steps+1},(_,j)=>spline.getPoint((i+j/steps)/points.length))
    f.strands=Array.from({length:f.depth===1?6:3},()=>{
-    const offset=new Vector3(jitter(),jitter(),jitter()).normalize().multiplyScalar((f.depth===1?20:8)*(1+random()))
+    const offset=new Vector3(jitter(),jitter(),jitter()).normalize().multiplyScalar((f.depth===1?30:14)*(1+random()))
     return f.line.map((v,j)=>{
      const u=j/steps
      return v.clone().addScaledVector(offset,Math.sin(Math.PI*u)*(1+.32*Math.sin(8*u+jitter()*.38)))
@@ -100,13 +134,13 @@ export function makeFibers(){
 function separate(fibers){
  const points=fibers.map(f=>{
   const k=1-f.point.z/distance
-  return {x:f.point.x/k,y:f.point.y/k,k,r:f.radius/k+(f.n.tool?9:13),fixed:!f.n.tool}
+  return {x:f.point.x/k,y:f.point.y/k,k,r:f.radius/k+(f.n.tool?6:15),fixed:!f.n.tool}
  })
- for(let pass=0;pass<18;pass++){
+ for(let pass=0;pass<8;pass++){
   for(const a of points){
-   if(a.fixed)continue
+   if(a===points[0])continue
    for(const b of points){
-    if(a===b)continue
+    if(a===b||a.fixed&&!b.fixed)continue
     const dx=a.x-b.x,dy=a.y-b.y,gap=a.r+b.r
     if(Math.abs(dx)>gap||Math.abs(dy)>gap)continue
     const d=Math.hypot(dx,dy)

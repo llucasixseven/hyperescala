@@ -4,7 +4,7 @@ import {community} from './neighbors.js'
 import {homeAt,district} from './district.js'
 import {operations,hasNews} from './operations.js'
 import {modelPanel,stopBrain} from './network.js'
-import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots,fishing,restoreModel} from './systems.js'
+import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots,fishing,restoreModel,requiredTools} from './systems.js'
 import {stream,fishingX,fishingZ,bridgeX,bridgeZ,quayX,quayZ} from './river.js'
 import {article} from './press.js'
 import {issuePhoto} from './photos.js'
@@ -115,7 +115,7 @@ function hud(){
  if(r.capacity)$('reserve').firstElementChild.style.width=s.charge*100/r.capacity+'%'
  $('promoBar').hidden=!s.promo
  if(s.promo)$('promoBar').firstElementChild.style.width=(s.promo.until-s.time)*100/s.promo.duration+'%'
- const percent=s.study?Math.floor(s.study.progress*100/s.study.duration):s.nodes.length>s.era?100:0
+ const percent=s.study?Math.floor(s.study.progress*100/s.study.duration):Math.min(100,Math.floor(100*s.nodes.length/requiredTools(s)))
  put('train','<strong>'+badge+'Modelo de IA</strong><i class="modelTrack"><i style="width:'+percent+'%"></i></i>')
  $('train').setAttribute('aria-label','Modelo de IA · '+percent+'% · Nível '+(s.era+1))
  $('train').classList.toggle('ready',!!s.study?.ready)

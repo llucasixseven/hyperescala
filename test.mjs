@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fresh,rates,key,build,tick,train,decide,mars,negotiate,eras,startStudy,addNeuron,upgrade} from './src/game.js'
-import {studyPlan,upgradeCost,neurons,missingPath,byId} from './src/systems.js'
+import {requiredTools,studyPlan,upgradeCost,neurons,missingPath,byId} from './src/systems.js'
 import {buildings} from './src/game.js'
 import {parcels,properties,landQuote,cleared,adjacent,buyLand} from './src/land.js'
 test('Caixa, terrenos ocupados, limites e demolição',()=>{
@@ -63,33 +63,36 @@ test('Uma partida completa atravessa as 15 etapas até AGI sem dinheiro extra',(
   }
  }
  for(const [,cost,n] of eras.slice(1)){
-  const plan=studyPlan(s)
   if(s.era===6){
    const grove=properties.find(p=>p.kind==='trees'&&adjacent(s,p))
    wait(landQuote(s,grove).cost)
    assert.ok(buyLand(s,grove.k))
    while(!cleared(s,grove))run()
   }
-  if(s.era>=2)ensure(4,Math.min(5,Math.floor(s.era/2)),3)
-  ensure(7,plan.labs,plan.level)
-  ensure(0,n,1);ensure(0,plan.servers,plan.serverLevel)
+  if(s.era>=2)ensure(4,Math.floor(s.era/2),3)
+  ensure(0,n,1)
   ensure(3,Math.ceil(n/7),3)
   if(!s.era)ensure(1,2,1)
-  else ensure(2,Math.ceil((rates(s).need+plan.labs*2+6-18)/11),3)
-  for(const p of missingPath(s,byId.get(neurons[s.era].id)).slice(0,-1)){
-   wait(p.cost)
-   assert.ok(addNeuron(s,p.id))
+  while(s.nodes.length<requiredTools(s)){
+   const plan=studyPlan(s),tool=neurons[s.nodes.length]
+   ensure(7,plan.labs,plan.level)
+   ensure(0,plan.servers,plan.serverLevel)
+   if(s.era)ensure(2,Math.ceil((rates(s).need+plan.labs*2+6-18)/11),3)
+   for(const p of missingPath(s,byId.get(tool.id)).slice(0,-1)){
+    wait(p.cost)
+    assert.ok(addNeuron(s,p.id))
+   }
+   wait(studyPlan(s).cost)
+   assert.ok(startStudy(s))
+   while(!s.study.ready)run()
+   assert.ok(addNeuron(s,tool.id))
   }
-  wait(studyPlan(s).cost)
-  assert.ok(startStudy(s))
-  while(!s.study.ready)run()
-  assert.ok(addNeuron(s,neurons[s.era].id))
   wait(cost+(s.era+1)*100)
   assert.equal(train(s),undefined)
   if(s.crisis)decide(s,true)
  }
  assert.equal(s.end,'agi')
- assert.equal(s.nodes.length,15)
+ assert.equal(s.nodes.length,36)
  assert.ok(s.time>3000)
  assert.ok(Object.keys(s.land.plots).length>0)
 })
