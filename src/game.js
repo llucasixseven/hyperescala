@@ -30,9 +30,9 @@ export const eras=[
  ['Pesquisa global',43000,15,'Revisão pendente','Pesquisadores encontraram citações inventadas pelo Ipê.'],
  ['Simulação',55000,16,'Mapa do futuro','A simulação de enchentes esqueceu a rua mais baixa do bairro.'],
  ['Supercomputação',68000,17,'Resfriamento','O sindicato dos pescadores pediu uma auditoria nas bombas.'],
- ['Fronteira',82000,18,'Voz emprestada','Uma locutora reconheceu a própria voz na campanha do Ipê.'],
- ['Síntese',98000,19,'Última votação','O conselho do vale exige voz na decisão de ativar a nova IA.'],
- ['AGI',120000,20]
+ ['Fronteira',82000,20,'Voz emprestada','Uma locutora reconheceu a própria voz na campanha do Ipê.'],
+ ['Síntese',98000,23,'Última votação','O conselho do vale exige voz na decisão de ativar a nova IA.'],
+ ['AGI',120000,27]
 ]
 export const endings={
  colapso:['Colapso','O planeta chegou a zero. O último relatório trimestral prevê crescimento infinito.'],
@@ -313,6 +313,7 @@ export function tick(s,dt,rng=Math.random){
  const limit=r.active?s.time+(100-s.heat)/r.heating:s.locked?s.time+s.heat/r.cooling:Infinity
  until=Math.min(until,limit)
  if(s.next>0)until=Math.min(until,s.time+s.next)
+ if(s.land.council.until>s.time)until=Math.min(until,s.land.council.until)
  const teams=patrols(s)
  const blows=new Map()
  for(const {hit,blocked,p,duration,damage,remaining} of teams){

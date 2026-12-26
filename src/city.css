@@ -6,7 +6,6 @@ body header{inset:var(--top) var(--right) auto var(--edge);display:flex;flex-flo
 #wallet small{display:none}
 #wallet strong{font-size:18px;line-height:1.1;letter-spacing:-.5px}
 #wallet em{display:block;font-size:11px;font-style:normal;letter-spacing:0;color:var(--lime);margin-top:3px}
-body #play{order:1;position:static;display:flex;gap:1px;height:100%}
 body #phone{order:2;position:relative;display:grid;place-items:center;background:#0c1523;box-shadow:0 0 0 1px #acbfd5,0 3px 5px #0f243677;width:36px;height:58px;padding:3px;min-width:0;border-radius:9px}
 #phone .screen{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:13px 5px 10px;align-content:center;width:100%;height:100%;border-radius:6px;background:linear-gradient(142deg,#235bc4,#7453d3 44%,#56dccd)}
 .screen i{width:8px;height:8px;background:#ffdf70;border-radius:2.5px}
@@ -25,7 +24,6 @@ body #activities button{font-size:12px;padding:9px}
 body #activities:not(:has(.ready)) #mood,#townNoise{display:none}
 body #activities #town #mood{display:none}
 body #activities #contracts:not([data-pace]) #contractTime{display:none}
-body #tools{top:51%}
 body #notice{top:calc(var(--top) + 6px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:min(410px,45vw);font-size:12px}
 #shop{margin-right:0}
 body[data-mode=shop] #shop{margin-right:auto}
@@ -53,6 +51,8 @@ body[data-mode=shop] #territory{display:none}
 #phoneData #promoBar{grid-row:3}
 #modal[data-area=land]{width:min(500px,100%)}
 .landMap{display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+#modal .landActions{margin:0 0 10px}
+#modal .landActions button{margin:0;padding:9px 5px;font-size:13px}
 .landMap small{display:block;color:#c4d5e5;font-size:11px;line-height:1.5}
 #townMap{display:block;width:100%;height:auto;border-radius:13px;margin-bottom:6px}
 #modal .landMap button{display:block;margin:0 0 5px;text-align:left;font-size:13px;padding:10px 12px}
@@ -66,7 +66,6 @@ body[data-mode=shop] #territory{display:none}
  #wallet svg{width:19px}
  #wallet strong{font-size:15px}
  #wallet em{font-size:10px}
- body #play button{width:34px;height:34px}
  body #phone{margin-right:4px;width:30px;height:46px}
  #phone .screen{gap:2px;padding:10px 4px 7px}
  .screen i{width:7px;height:7px}
@@ -89,6 +88,13 @@ body[data-mode=shop] #territory{display:none}
  #modal .landMap button{font-size:12px;margin:0;padding:9px}
  #modal .landMap #nextLot{grid-row:3;grid-column:1/3}
  #modal[data-area=land] .fine{margin:6px 0;font-size:11px}
+ #modal[data-area=land] #detour{margin:0;padding:8px 6px;font-size:12px}
+ #modal[data-area=council]{width:min(600px,100%);padding:12px 19px}
+ #modal[data-area=council] h2{font-size:20px;margin:0 0 6px}
+ #modal[data-area=council] h3{font-size:15px;margin:8px 0}
+ #modal[data-area=council] .step{padding:4px 0;font-size:12px}
+ #modal[data-area=council] p{font-size:12px;line-height:1.34;margin:7px 0}
+ #modal[data-area=council] button:not(.dismiss){font-size:13px;padding:9px 7px;margin-top:6px}
  .landMap small{font-size:10px}
 }
 @media(max-width:540px){
@@ -102,4 +108,83 @@ body[data-mode=shop] #territory{display:none}
  .landMap{grid-template-columns:116px 1fr}
  .landMap>div:nth-child(2){display:block}
  #modal .landMap button{margin-bottom:4px}
+}
+/* Controls on the map */
+body header{justify-content:start;gap:8px}
+#market{height:100%;padding:3px 12px 3px 6px;gap:8px;font-variant-numeric:tabular-nums}
+#market>svg{width:39px;height:39px}
+#market>span{display:grid;gap:2px;text-align:left;font-size:16px;letter-spacing:-.4px}
+#market #tariff{margin:0;color:#acd1df;font-size:9px}
+#market[data-peak=yes] #tariff{color:#ffc450}
+#quick{position:absolute;top:calc(var(--top) + 63px);left:var(--edge);display:grid;gap:9px}
+#quick button{width:49px;height:49px;position:relative;gap:4px;border-radius:15px}
+#quick button:hover,#market:hover{background:#233748}
+#quick svg{width:23px;height:23px}
+#quick #boost svg{height:29px;color:#ffd698}
+#quick #town svg{color:#71e6cf}
+#quick #contracts svg{color:#cdb3ff}
+#quick #town.ready:after,#quick #contracts[data-pace=slow]:after{content:'';position:absolute;top:2px;right:2px;background:#ffc445;border-radius:50%;width:8px;height:8px}
+#quick #contractBar{bottom:3px;left:9px;right:9px}
+#quick #heatTrack{position:relative;display:block;width:5px;height:29px;overflow:hidden;background:#506071;border-radius:6px}
+#quick #heat{position:absolute;bottom:0;width:100%;background:#ff873d;transition:height .15s}
+#quick #boost[data-state=cooling] #heat{background:#60cdfc}
+#quick #boost[data-state=cooling] svg{color:#60cdfc}
+#quick #boost[aria-pressed=true]{background:#553025;border-color:#ffa566}
+body[data-mode=moving] #quick{display:none}
+body #notice{left:55%;max-width:40vw}
+/* The feed scrolls independently of the case, status bar and bottom navigation. */
+#modal[data-area=phone]{display:grid;grid-template-rows:26px auto minmax(0,1fr) auto;width:min(400px,96vw,49dvh);height:min(794px,92dvh);max-height:96dvh;overflow:hidden;gap:0;padding:3px 9px 6px;border-radius:40px;border:6px solid #080f16;box-shadow:0 0 0 2px #54646d,inset 0 0 0 1px #2c3a49,0 25px 64px #06152699}
+#modal[data-area=phone] .dismiss{display:none}
+#modal[data-area=phone] .kicker{position:relative;display:flex;align-items:center;justify-content:space-between;padding:2px 12px 0;font-size:11px;color:#f5f9fc;letter-spacing:0;text-transform:none}
+#modal[data-area=phone] .kicker i{position:absolute;left:50%;transform:translateX(-50%);background:#070e15;width:21%;height:15px;border-radius:20px}
+#modal[data-area=phone] .kicker span{display:flex;align-items:center;gap:6px}
+#modal[data-area=phone] .kicker svg{width:38px;height:13px}
+#modal[data-area=phone]>h2{position:static;font-size:23px;padding:9px 8px 12px}
+#phoneScroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:16px;min-height:0}
+#phoneScroll::-webkit-scrollbar{display:none}
+#modal[data-area=phone] #phoneTabs{position:static;display:flex;align-items:stretch;gap:1px;justify-content:space-around;padding:6px 1px 8px;margin:5px 0 0;border-top:1px solid #ffffff1f;border-radius:0;background:none}
+#modal #phoneTabs button{min-width:0;flex:1;margin:0;padding:6px 0;flex-direction:column;align-items:center;font-size:10px;gap:3px;border-radius:13px;color:#adc2d7;background:none}
+#modal #phoneTabs button.active{background:#24443f;color:#93f4ce}
+#modal #phoneTabs button:hover{background:#30495e}
+#modal #phoneTabs button svg{width:21px;height:21px}
+#phoneScroll .weatherPic{height:110px}
+#phoneScroll .weatherPic svg{height:94px;width:47%}
+#phoneScroll .storyPost{display:block;padding:13px}
+#phoneScroll .storyPost h3{font-size:20px}
+#phoneScroll #phoneData{display:flex;flex-direction:column-reverse;align-items:stretch}
+#phoneScroll #stats{width:100%;display:flex}
+#phoneScroll #phoneData section{padding:14px}
+@media(max-height:560px),(max-width:700px){
+ #market{padding:3px 8px 3px 4px;gap:5px}
+ #market>svg{width:32px;height:32px}
+ #market>span{font-size:14px}
+ #quick{top:calc(var(--top) + 50px);gap:6px}
+ #quick button{width:41px;height:41px;border-radius:13px}
+ #quick svg{width:19px;height:19px}
+ #quick #boost svg,#quick #heatTrack{height:24px}
+ body #notice{top:calc(var(--top) + 53px);left:50%;bottom:auto;max-width:min(400px,72vw)}
+}
+@media(max-height:660px){
+ #modal[data-area=phone]{width:min(309px,71dvh,91vw);height:95dvh;border-radius:28px;padding:1px 6px 3px;grid-template-rows:19px auto minmax(0,1fr) auto}
+ #modal[data-area=phone] .kicker{font-size:10px;padding:1px 9px 0}
+ #modal[data-area=phone] .kicker i{height:10px}
+ #modal[data-area=phone] .kicker svg{width:31px}
+ #modal[data-area=phone]>h2{font-size:17px;padding:4px 6px 7px}
+ #modal[data-area=phone] #phoneTabs{padding:3px 0 2px;margin-top:3px}
+ #modal #phoneTabs button{font-size:9px;padding:4px 0;gap:2px}
+ #modal #phoneTabs button svg{width:17px;height:17px}
+ #modal #phoneScroll .storyPost{padding:10px}
+ #modal #phoneScroll .storyPost h3{font-size:16px}
+ #modal #phoneScroll .storyPost p{font-size:11px;line-height:1.35}
+ #phoneScroll .postMeta{font-size:11px}
+ #phoneScroll .postMeta small{font-size:9px}
+ #phoneScroll .weatherPic,#phoneScroll .weatherPic svg{height:62px}
+ #phoneScroll .weatherPic b{font-size:30px}
+ #phoneScroll .tomorrow{font-size:10px}
+ #phoneScroll #stats button{min-height:37px}
+}
+@media(max-width:360px){
+ #wallet svg{display:none}
+ #wallet #r0{padding-inline:7px}
+ #wallet strong{font-size:13px}
 }

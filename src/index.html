@@ -27,39 +27,37 @@ setTimeout(bootError,18000)
 <canvas id="map" aria-label="Vale industrial em 3D"></canvas>
 <div id="vignette"></div><div id="markers"></div>
 <header>
+<button id="market" class="panel" aria-label="Relógio, tarifas e agendamento do overclock">
+ <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#eff6e9" stroke="#90a4b6" stroke-width="1.5"/>
+ <circle cx="20" cy="20" r="15.3" stroke="#72838c" stroke-width="2" stroke-dasharray="1 7.01"/>
+ <path id="hourHand" d="M20 20V11" stroke="#132a36" stroke-width="3.2" stroke-linecap="round"/>
+ <path id="minuteHand" d="M20 22V6.8" stroke="#152d40" stroke-width="1.9" stroke-linecap="round"/>
+ <circle cx="20" cy="20" r="2.3" fill="#f26a3b"/></svg>
+ <span><b id="hour"></b><small id="tariff"></small></span>
+</button>
 <div id="wallet" class="panel"></div>
 <div id="stats" hidden></div>
-<button id="phone" aria-label="Celular, notícias e índices">
+<button id="phone" aria-label="Celular, notícias, índices e configurações">
  <span class="screen"><i></i><i></i><i></i><i></i></span>
 </button>
-<div class="panel" id="play"><button id="pause" aria-label="Pausar"></button><button id="speed">1×</button><button id="menu" aria-label="Menu"></button></div>
 </header>
-<section id="dispatch" class="panel" aria-label="Horário de pico e overclock">
-<button id="market" aria-label="Horários, tarifas e agendamento do overclock">
- <span class="ocTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><b id="hour"></b><span id="tariff"></span></span>
- <span id="interval"></span>
- <span class="ocGauge" id="timeline"><i id="now"></i></span>
+<section id="quick" aria-label="Atalhos do vale">
+<button id="boost" class="panel" aria-pressed="false" aria-label="Overclock">
+ <svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 19V6a4 4 0 0 1 8 0v13a6 6 0 1 1-8 0Z"/><path d="M12 13v11M19 6h2m-2 5h2m-2 5h2"/><circle cx="12" cy="24" r="2.2" fill="currentColor"/></svg>
+ <i id="heatTrack"><i id="heat"></i></i>
 </button>
-<button id="boost" aria-pressed="false">
- <span class="ocTitle"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 18a10 10 0 1 1 18 0 M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/></svg><b>Overclock</b><i id="switch"></i></span>
- <span id="ocReadout"></span>
- <span class="ocGauge"><i id="heat"></i></span>
-</button>
-</section>
-<section id="activities" aria-label="Bairro e contratos">
-<button class="panel" id="town" aria-label="Bairro, imóveis, isolamento e impacto">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M2 10 12 2l10 8M5 9v12h14V9M10 21v-7h4v7"/></svg>
-<b>Bairro</b><span id="mood"></span><small><span id="townNoise"></span><span id="townLicense"></span></small></button>
-<button class="panel" id="contracts">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg>
-<b>Contratos</b><span id="contractTime"></span><small id="contractInfo"></small>
+<button class="panel" id="town" title="Bairro" aria-label="Bairro, imóveis, isolamento e impacto">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M2 10 12 2l10 8M5 9v12h14V9M10 21v-7h4v7"/></svg>
+<span hidden><span id="mood"></span><span id="townNoise"></span><span id="townLicense"></span></span></button>
+<button class="panel" id="contracts" title="Contratos" aria-label="Contratos">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg>
+<span hidden><span id="contractTime"></span><span id="contractInfo"></span></span>
 <span id="contractBar" hidden><i></i></span></button>
 </section>
 <div id="notice" aria-live="polite"></div>
-<div id="tools" class="panel"><button id="plus" aria-label="Aproximar"></button><button id="minus" aria-label="Afastar"></button><button id="rotate" aria-label="Girar"></button><button id="home" aria-label="Centralizar"></button></div>
 <footer>
 <button id="shop" class="panel" aria-label="Loja de construções" aria-controls="shelf" aria-expanded="false" title="Loja de construções"></button>
-<button id="territory" class="panel" aria-label="Terrenos, água e gradil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Terrenos</button>
+<button id="territory" class="panel" aria-label="Terrenos, água, prefeitura e gradil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Terrenos</button>
 <button id="train"></button>
 </footer>
 <section id="shelf" class="panel" aria-label="Loja" hidden>

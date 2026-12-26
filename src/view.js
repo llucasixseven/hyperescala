@@ -1,10 +1,9 @@
-import {homes} from './district.js'
 import * as T from 'three'
 import {batch,model,release} from './models.js'
 import {valley} from './valley.js'
 import {catalog,clock,invalid,key} from './game.js'
 import {specs,level} from './systems.js'
-import {districts,bounds} from './land.js'
+import {districts,bounds,parcels} from './land.js'
 export function view(canvas,api){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,110)
  const lite=new URLSearchParams(location.search).get('leve')==='1'
@@ -96,9 +95,9 @@ export function view(canvas,api){
  const box=new T.Box3(),point3=new T.Vector3()
  for(let x=Math.round(a.x)-2;x<=Math.round(a.x)+2;x++)for(let z=Math.round(a.z)-2;z<=Math.round(a.z)+2;z++){
   const lot=districts[key(x,z)]
-  if(!lot||!['trees','house'].includes(lot.kind)||land?.plots[lot.k])continue
-  const r=lot.kind==='trees'?.277:.328
-  box.min.set(x-r,.04,z-r);box.max.set(x+r,lot.kind==='trees'?.879:.573,z+r)
+  if(!lot||lot.kind==='campus'||lot.kind==='home'||land?.plots[lot.root])continue
+  const r=lot.kind==='trees'?.29:.435
+  box.min.set(x-r,.04,z-r);box.max.set(x+r,lot.civic||lot.kind==='museum'?1.19:lot.kind==='trees'?.68:.61,z+r)
   if(!ray.ray.intersectBox(box,point3))continue
   const d=ray.ray.origin.distanceTo(point3)
   if(d<dist){which=lot;dist=d}
@@ -141,11 +140,11 @@ export function view(canvas,api){
  }
  if(fingers.size>1){
  const d=dist()
- if(prev>5)goal=clamp(goal*d/prev,.77,3.5)
+ if(prev>5)magnify(d/prev)
  prev=d;return
  }
  const delta=point(a.x,a.y).sub(point(x,y))
- center.add(delta);center.x=clamp(center.x,-5,bounds.right);center.z=clamp(center.z,bounds.north,bounds.south);camera()
+ center.add(delta);center.x=clamp(center.x,-19,23);center.z=clamp(center.z,bounds.north,bounds.south);camera()
  }
  canvas.onpointerup=e=>{
  if(!moved&&fingers.has(e.pointerId)){
@@ -157,13 +156,14 @@ export function view(canvas,api){
  canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
  canvas.onpointerleave=()=>hover=null
  canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));hover=null}
- function magnify(f){goal=clamp(goal*f,Math.max(.27,span/45),3.5)}
+ const overview=()=>Math.min(span/48,span*height/width/30)
+ function magnify(f){goal=clamp(goal*f,overview(),3.5)}
  function reset(){goal=1;center.set(0,0,0);angle=.628;camera()}
  const crowd=new Map()
  const dayLight=new T.Color(0xffdfae),sunset=new T.Color(0xffad60),evening=new T.Color(0x91bcff)
  const dayFill=new T.Color(0xd1e9ff),nightFill=new T.Color(0x919de4)
  const hot=new T.Color('#ff6523'),hotWhite=new T.Color('#fff2a3')
- const fx=new T.InstancedMesh(new T.TorusGeometry(.122,.011,5,22).rotateX(-Math.PI/2),new T.MeshBasicMaterial({toneMapped:false}),(35+homes.length)*4)
+ const fx=new T.InstancedMesh(new T.TorusGeometry(.122,.011,5,22).rotateX(-Math.PI/2),new T.MeshBasicMaterial({toneMapped:false}),parcels.length*4)
  fx.frustumCulled=false;fx.count=0;scene.add(fx)
  const hub=new T.Object3D(),led=new T.Color(),tint=new T.Color()
  let lastTime=0,spin=0
@@ -301,7 +301,7 @@ export function view(canvas,api){
  center.set(x,0,z)
  if(scale===0){
   angle=.628
-  goal=Math.min(span/41,span*height/width/29)
+  goal=overview()
  }else goal=scale
  camera()
  }

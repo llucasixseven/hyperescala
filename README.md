@@ -40,7 +40,7 @@ A tabela mostra os cinco primeiros níveis. Os limites continuam aumentando até
 1. Construa um **Laboratório** por $180 mil e mais um **Datacenter** por $100 mil. Toque em **Modelo de IA** no rodapé e escolha **Estudar por $120 mil**.
 2. Aguarde 12 segundos de simulação com energia suficiente. Cada laboratório exigido pelo estudo consome 2 MW e 0,0008 ponto de água por segundo durante o processamento em condições normais. A falta de energia desacelera o estudo. Sem servidores ativos ou sem laboratórios qualificados, ele pausa e mantém o progresso.
 3. Quando a barra dentro do botão verde encher, abra **Modelo de IA** e escolha um ponto disponível. Compare os efeitos e confirme a adição. Cada estudo libera uma escolha permanente. Os ramos de Voz, Imagem e Lógica têm 15 atributos ao todo. Verde indica um recurso ativo, lilás indica uma opção disponível e cinza indica que falta o atributo anterior. Os ramos partem do centro em várias direções. Toque em **Ipê** no centro da teia para consultar o conjunto.
-4. No mesmo painel, com um atributo, dois datacenters e $350 mil, avance para Startup. A campanha tem 15 avanços até AGI. Cada avanço exige mais um atributo, datacenters e o investimento da etapa. A última exige os 15 atributos, 20 datacenters e $120 mi.
+4. No mesmo painel, com um atributo, dois datacenters e $350 mil, avance para Startup. A campanha tem 15 avanços até AGI. Cada avanço exige mais um atributo, datacenters e o investimento da etapa. Os três últimos avanços exigem 20, 23 e 27 datacenters. Para chegar à AGI, reúna os 15 atributos e $120 mi.
 
 | Estudo | Laboratórios qualificados | Nível mínimo de cada um |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Quando a reserva acaba, o overclock desliga se a geração for insuficiente. A b
 
 ## Celular, clima e opinião pública
 
-O smartphone no canto superior direito vibra na tela e mostra **!** quando chega uma notícia do clima ou uma marcha. A aba **Índices** traz energia, cálculo, planeta, rio e revolta na lateral direita. O caixa fica sempre visível no mapa. A aba **Notícias** abre **O Correio do Ipê**. Cada dia completo dura quatro minutos a 1×. A edição muda à meia-noite e traz nove posts sobre clima e previsão, manifestações, guardas, energia, água, ciência, campanhas, vizinhança e contratos. As matérias mudam conforme a situação do vale. O risco acompanha a revolta, a proximidade da próxima marcha e os protestos em curso. A tendência acompanha a variação da revolta.
+O smartphone no canto superior direito vibra na tela e mostra **!** quando chega uma notícia do clima ou uma marcha. A barra inferior do aparelho reúne **Notícias**, **Índices**, **Ajustes** e **Sair**. Os índices de energia, cálculo, planeta, rio e revolta aparecem em uma coluna. O caixa fica sempre visível no mapa. A aba **Notícias** abre **O Correio do Ipê**. Cada dia completo dura quatro minutos. A edição muda à meia-noite e traz nove posts sobre clima e previsão, manifestações, guardas, energia, água, ciência, campanhas, vizinhança e contratos. Acordos com a prefeitura e a demolição do museu também viram notícia. As matérias mudam conforme a situação do vale. O risco acompanha a revolta, a proximidade da próxima marcha e os protestos em curso. A tendência acompanha a variação da revolta.
 
 O clima segue um ciclo de oito dias. Ondas de calor aceleram o aquecimento em 50% e aumentam o consumo de água em 35%. A seca aumenta o consumo em 20% e retira mais 0,009 ponto do rio por segundo. A chuva devolve 0,018 ponto por segundo. Toque em **Rio** para ver o saldo.
 
@@ -100,12 +100,16 @@ A aprovação combina a resposta aos atributos, as fontes de energia, as barreir
 
 ## Cidade, água e gradil
 
-O vale tem 453 lotes utilizáveis, incluindo os 35 do campus inicial. Toque em uma casa ou árvore para consultar o terreno. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
+O mapa tem 549 espaços em 196 propriedades. O campus inicial ocupa 55 espaços, com um datacenter e uma térmica já construídos. Outros 57 espaços estão protegidos, incluindo a prefeitura, as praças, a pista de skate, a quadra e a capela. A fazenda fica do outro lado do rio.
+
+Toque em uma casa, comércio ou área de mata para consultar o terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
 
 - Uma área de mata leva quatro segundos para limpar. A equipe de corte retira as árvores e a madeira.
-- Uma casa comum leva seis segundos para demolir. A compra inclui a mudança e acrescenta dois pontos de revolta.
+- Uma casa comum leva seis segundos para demolir. A compra inclui a mudança e acrescenta dois pontos de revolta. Demolir um comércio acrescenta cinco. A licença leva mais quatro segundos em lotes comuns, dez nas margens e vinte no museu.
 - Abra **Terrenos** e selecione a Lagoa Azul, o Lago das Garças ou a Represa do Cedro. O mapa destaca um caminho curto e o botão **Próximo lote** abre a compra ou negociação. Você também pode abrir um caminho próprio.
-- Ao terminar a obra na margem, a captação é conectada. Cada lago contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
+- Compare os dois caminhos até a Lagoa Azul no início da partida. A rota direta atravessa o Museu da Lagoa e custa $5,854 mi em dois lotes. A perda do acervo local acrescenta 22 pontos de revolta. O desvio preserva o museu e custa $1,139 mi por três lotes.
+- Toque na prefeitura ou abra **Terrenos → Prefeitura**. Um suborno de $250 mil aumenta a revolta em seis pontos. Por 180 segundos, as compras diretas custam 25% a menos, as multas caem 60% e o tempo de licença dessas compras é zerado. As famílias ainda negociam o valor e a prefeitura libera as licenças residenciais em seis segundos.
+- Ao liberar o terreno na margem, a captação é conectada. Cada lago contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
 - Entre em **Terrenos → Gradil** para cercar as bordas dos lotes já limpos e comprados. O primeiro gradil custa $5 mil por trecho. A cada expansão, estenda a cerca nas novas bordas. Divisórias internas desaparecem. O reparo é cobrado pelo dano acumulado.
 - Cada marcha danifica o trecho que atingiu. Marchas pequenas causam um ou dois pontos de dano por segundo e grandes causam seis. O grupo segue em frente se o trecho ceder. Os níveis 1, 3, 6, 10 e 13 do vale liberam gradis com resistência de 22, 48, 84, 135 e 200 pontos por trecho.
 
@@ -163,11 +167,11 @@ Os efeitos da pressão se somam a esses valores. Cada família tem três histór
 
 Use **Bairro → Isolamento** ou toque em uma térmica, torre de ar frio ou datacenter e escolha **Melhorar → Isolamento acústico**. No nível máximo, use **Detalhes**. O painel compara o ruído, a satisfação e o prazo estimado antes e depois da instalação. O isolador individual custa $70 mil por prédio e reduz em 78% a contribuição sonora daquela máquina. Ele permanece até a demolição e funciona junto com as barreiras de área.
 
-O ruído usa um índice de jogo de 0 a 100. O cálculo considera a distância de cada fonte até os nove endereços. Os servidores parados por protestos deixam de emitir ruído e o overclock aumenta a emissão. Acima ou igual a 30 pontos locais, as famílias que ainda moram ali relatam incômodo. A satisfação combina o ruído médio com os efeitos das negociações. O prazo de uma nova licença varia de 6 a 40 segundos de simulação. As análises em andamento se ajustam ao novo ritmo sem perder o progresso. As licenças são exclusivas para a expansão residencial. Os 35 lotes industriais originais continuam livres.
+O ruído usa um índice de jogo de 0 a 100. O cálculo considera a distância de cada fonte até os nove endereços. Os servidores parados por protestos deixam de emitir ruído e o overclock aumenta a emissão. Acima ou igual a 30 pontos locais, as famílias que ainda moram ali relatam incômodo. A satisfação combina o ruído médio com os efeitos das negociações. O prazo de uma nova licença varia de 6 a 40 segundos de simulação. As análises em andamento se ajustam ao novo ritmo sem perder o progresso. Esses prazos valem para as casas das nove famílias. Os 55 espaços do campus inicial dispensam licença.
 
 ## Como aproveitar o pico
 
-A partida começa às 14h. Toque em **Overclock** para ligar ou desligar o impulso manualmente, ou use a tecla **O**. Toque no **relógio** para comparar a receita e a energia, ver o bônus e agendar a ativação automática às 18h todos os dias. O horário é o da simulação. A pausa, os menus, a aba em segundo plano e as crises congelam o relógio. A velocidade 2× também se aplica ao calor e ao pico.
+A partida começa às 14h. Toque no **termômetro** abaixo do relógio para ligar ou desligar o overclock, ou use a tecla **O**. A coluna ao lado do termômetro indica o calor. Logo abaixo ficam os ícones de Bairro e Contratos. Toque no **relógio** para comparar a receita e a energia, ver o bônus e agendar a ativação automática às 18h todos os dias. O horário é o da simulação. Menus abertos, a aba em segundo plano e as crises congelam o relógio.
 
 O primeiro pico chega após 40 segundos em velocidade normal. Ele se repete a cada quatro minutos e dura 40 segundos, das 18h até as 22h. A tarifa sobe 50% para toda a computação. O bônus exibido ao final compara a receita do pico com a receita que os mesmos servidores ativos teriam sem os dois multiplicadores.
 
@@ -186,15 +190,15 @@ Para testar, construa mais um datacenter, outra térmica e um prédio de ar frio
 
 ## Jogar
 
-Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e Three.js estão incorporados. No iPhone, o visualizador de anexos pode bloquear JavaScript. Para testar em uma rede local, sirva somente a pasta que contém o HTML com um servidor HTTP de sua escolha e abra a página no Safari. Use **Menu → Salvar partida** antes de fechar e **Menu → Retomar partida** para voltar. O salvamento é manual, com uma vaga local por navegador e origem. Se o navegador bloquear armazenamento em arquivos locais, o jogo avisa.
+Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e Three.js estão incorporados. No iPhone, o visualizador de anexos pode bloquear JavaScript. Para testar em uma rede local, sirva somente a pasta que contém o HTML com um servidor HTTP de sua escolha e abra a página no Safari. Abra as configurações com **Esc** no mapa ou pela engrenagem **Ajustes** no celular. Use **Salvar partida** antes de fechar e **Retomar partida** para voltar. Ao retomar um jogo do mapa anterior, as compras são agrupadas por propriedade e os endereços que conflitam com o novo traçado são realocados. O salvamento é manual, com uma vaga local por navegador e origem. Se o navegador bloquear armazenamento em arquivos locais, o jogo avisa.
 
 - Escolha uma construção e toque em um terreno livre. Para remover, toque no prédio, escolha **Mover → Demolir** e confirme. A demolição não dá reembolso.
-- Arraste para deslocar a câmera. Use a pinça, a roda do mouse ou os botões à direita para aproximar. O último botão centraliza o vale.
+- Arraste para deslocar a câmera. Aproxime e afaste com a pinça ou a roda do mouse. Abra **Terrenos → Ver cidade inteira** para localizar o vale.
 - Use a aba Índices no celular para consultar as regras. PF significa petaflops. O valor de energia indica a sobra ou o déficit de potência em MW.
 - Construa um laboratório e mais um datacenter. Conclua o primeiro estudo, escolha um atributo e junte $350 mil para passar de Garagem para Startup.
 - Toque na placa vermelha antes que a marcha chegue para negociar. Se um servidor parar, ele volta após dez segundos de simulação.
-- Abra o menu para ver as etapas, viajar a Marte, salvar a partida, ajustar a qualidade ou silenciar o sino da passagem de nível.
-- Se gastar tudo e ficar sem geração de energia ou sem datacenters, pode ser necessário reiniciar pelo menu.
+- Abra **Ajustes** para ver as etapas, viajar a Marte, salvar a partida, ajustar a qualidade ou silenciar o sino da passagem de nível.
+- Se gastar tudo e ficar sem geração de energia ou sem datacenters, pode ser necessário reiniciar em **Ajustes**.
 
 ## Arquivos
 
@@ -215,6 +219,7 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/view.js | Câmera, seleção, renderização, qualidade e interação por toque |
 | src/models.js | Geometria de construções, materiais e instâncias |
 | src/valley.js | Vegetação, casas, detalhes de rua e transporte |
+| src/architecture.js | Casas, comércio, patrimônio, áreas de lazer, vegetação e fazenda |
 | src/terrain.js | Malha de terreno, margens, água, vegetação rasteira e grade |
 | src/shapes.js | Curvas, tubulações, bordas arredondadas e sombras de contato |
 | src/visibility.js | Descarte de instâncias estáticas fora da câmera |
@@ -233,7 +238,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os 64 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o gradil, o acesso aos três lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os 69 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o gradil, o acesso aos três lagos, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |
@@ -244,7 +249,7 @@ Dados de referência coletados antes dos últimos ajustes de texto e do painel d
 
 ## Escopo
 
-A ferrovia e o tráfego compõem o cenário. O trem circula a cada 116 segundos de animação. Os carros respeitam os semáforos e as cancelas. O sino toca nas passagens visíveis após a primeira interação e pode ser silenciado no menu. A validação em aparelhos físicos continua pendente.
+A ferrovia e o tráfego compõem o cenário. O trem circula a cada 116 segundos de animação. Os carros respeitam os semáforos e as cancelas. O sino toca nas passagens visíveis após a primeira interação e pode ser silenciado em **Ajustes**. A validação em aparelhos físicos continua pendente.
 
 ## Abertura no celular
 A prévia de um arquivo pode bloquear a execução de JavaScript. Abra o HTML completo em um navegador ou visualizador que execute JavaScript com WebGL 2. As miniaturas foram renderizadas a partir dos modelos do jogo e estão em src/thumbs.json. A abertura usa qualidade média em telas com lado menor abaixo de 760 pixels, inclusive em modo paisagem. O parâmetro ?leve=1 inicia na qualidade baixa, com antialiasing desligado. A opção Baixa do menu também reduz resolução e sombras em uma partida em andamento.

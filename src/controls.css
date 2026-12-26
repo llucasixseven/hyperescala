@@ -4,7 +4,6 @@
 #modal button.property.due strong{color:#ffac87}
 :root{--foot:62px;--edge:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right))}
 header,footer{left:var(--edge);right:var(--right)}
-#tools{right:var(--right)}
 #dispatch,#activities{left:var(--edge)}
 #dispatch button{padding:5px 9px;gap:3px}
 #dispatch #interval,#dispatch #ocReadout{display:none}

@@ -81,7 +81,7 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   const [cx,cy]=world().project(x,[.9,1.28,.45,.82,1.14,0,.88,1.22,1,1.05][t],z)
   const w=actions.offsetWidth,h=actions.offsetHeight
   const target=cy-h-7
-  const controls=$('activities').getBoundingClientRect()
+  const controls=$('quick').getBoundingClientRect()
   const edge=cx-w/2<controls.right?controls.bottom:$('wallet').getBoundingClientRect().bottom
   const top=target<edge+6?world().project(x,0,z)[1]+14:target
   actions.style.left=Math.max(6,Math.min(innerWidth-w-6,cx-w/2))+'px'

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {fresh,rates,key,build,tick,train,decide,mars,negotiate,eras,startStudy,addNeuron,upgrade} from './src/game.js'
 import {studyPlan,upgradeCost,neurons} from './src/systems.js'
 import {buildings} from './src/game.js'
-import {parcels,cleared,adjacent,buyLand} from './src/land.js'
+import {parcels,properties,landQuote,cleared,adjacent,buyLand} from './src/land.js'
 test('Caixa, terrenos ocupados, limites e demolição',()=>{
  const s=fresh()
  assert.ok(build(s,0,0,3));assert.ok(build(s,4,0,3))
@@ -48,8 +48,8 @@ test('Uma partida completa atravessa as 15 etapas até AGI sem dinheiro extra',(
  function buy(t){
   let plot=parcels.find(p=>p.kind!=='home'&&cleared(s,p)&&!s.tiles[p.k])
   if(!plot){
-   plot=parcels.find(p=>['trees','house'].includes(p.kind)&&!s.land.plots[p.k]&&adjacent(s,p))
-   wait(plot.cost);assert.ok(buyLand(s,plot.k))
+   plot=properties.find(p=>['trees','house'].includes(p.kind)&&!s.land.plots[p.k]&&adjacent(s,p))
+   wait(landQuote(s,plot).cost);assert.ok(buyLand(s,plot.k))
    while(!cleared(s,plot))run()
   }
   wait(buildings[t][1])

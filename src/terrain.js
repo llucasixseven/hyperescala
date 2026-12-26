@@ -2,15 +2,16 @@ import * as T from 'three'
 import {batch} from './models.js'
 import {shrub,rock} from './shapes.js'
 
-export const stream=z=>-5.26+.69*Math.sin(z*.7+.2)
+export const stream=z=>-9.26+.69*Math.sin(z*.7+.2)
 const half=z=>.79+.07*Math.sin(2.6*z+.7)+.027*Math.sin(5.8*z)
 export function height(x,z){
- const d=Math.max(0,-x-6.6,Math.abs(z)-16.5,x-20.5)
- const streets=Math.min(1,Math.abs(Math.abs(z)-2.945),Math.abs(z-4.04),Math.abs(z+6),Math.abs(x-3.945),Math.abs(x-7),Math.abs(x-13),Math.abs(z-9),Math.abs(z+10))
- const field=x<-7&&x>-14&&z>-2.5&&z<2.5
- const plaza=x>19&&x<24&&z>-2.5&&z<2.5
+ const d=Math.max(0,-x-10.6,Math.abs(z)-16.5,x-20.5)
+ const streets=Math.min(Math.abs(Math.abs(z)-2.945),Math.abs(z-4.04),Math.abs(z+6),Math.abs(x-3.945),Math.abs(x-7),Math.abs(x-13),Math.abs(x-20),Math.abs(z-9),Math.abs(z+10))
+ const field=x<-10.45&&x>-21.55&&z>-2.8&&z<2.8
+ const plaza=x>19&&x<24.8&&z>-2.5&&z<2.5
  if(field||plaza)return -.012
- return Math.min(1.72,d*.42)*(.8+.27*Math.sin(x*1.9+z)+.16*Math.cos(z*2.5-x))*Math.max(0,(streets-.86)/.14)*Math.min(1,Math.max(0,Math.abs(x-stream(z))-1.32))-.012
+ // Leave enough flat ground for a full mesh cell beyond either road shoulder.
+ return Math.min(1.72,d*.42)*(.8+.27*Math.sin(x*1.9+z)+.16*Math.cos(z*2.5-x))*Math.min(1,Math.max(0,(streets-1.15)/.58))*Math.min(1,Math.max(0,Math.abs(x-stream(z))-1.32))-.012
 }
 function ribbon(scene,rows,cols,sample,water=false){
  const pos=[],colors=[],idx=[]
@@ -44,7 +45,7 @@ export function terrain(scene,p,rand){
  }
  const x=margin+((side===1?51:-40)-margin)*(k-4)/n
  const y=height(x,z)
- grass.copy(deep).lerp(light,mix(x,z)+(Math.abs(x)<3.53&&Math.abs(z)<2.52?.13:0))
+ grass.copy(deep).lerp(light,mix(x,z)+(Math.abs(x+2)<5.53&&Math.abs(z)<2.52?.13:0))
  return [x,y,z,grass,1]
  })
  }
@@ -72,20 +73,20 @@ export function terrain(scene,p,rand){
  }
  // Irregular turf, small flowers and tall grasses replace the square fill of each lot.
  for(let i=0;i<380;i++){
- const x=rand()*6.91-3.455,z=rand()*4.9-2.45,d=.029+rand()*.11
+ const x=rand()*10.91-7.455,z=rand()*4.9-2.45,d=.029+rand()*.11
  grassClumps.b(x,-.006,z,d,.019,d*.67,i%3?'#80b249':'#add667',0,rand()*3,0,shrub)
  if(i%4===0)for(let j=0;j<3;j++)grassClumps.b(x+j*.017,.005,z+rand()*.034,.017,.04+rand()*.026,.015,j%2?'#568e35':'#86be39',0,.1,j*.42-.43,shrub)
  }
  for(let k=0;k<100;k++){
- const x=rand()*7.1-3.55,z=(k%2?1:-1)*(2.44+rand()*.095)
+ const x=rand()*11.1-7.55,z=(k%2?1:-1)*(2.44+rand()*.095)
  for(let j=0;j<4;j++)grassClumps.b(x+.028*j,.008,z+rand()*.04,.025,.047,.024,j%2?'#ffd744':'#f6f5df',0,0,0,shrub)
  }
  const glints=rip.done(),turf=grassClumps.done()
  turf.traverse(m=>m.castShadow=false);glints.traverse(m=>m.castShadow=false)
  scene.add(glints,turf)
  const guide=batch()
- for(let x=-3.5;x<=3.5;x++)guide.b(x,.01,0,.012,.004,5,'!#e5f8ae')
- for(let z=-2.5;z<=2.5;z++)guide.b(0,.01,z,7,.004,.012,'!#e5f8ae')
+ for(let x=-7.5;x<=3.5;x++)guide.b(x,.01,0,.012,.004,5,'!#e5f8ae')
+ for(let z=-2.5;z<=2.5;z++)guide.b(-2,.01,z,11,.004,.012,'!#e5f8ae')
  const guideMesh=guide.done();scene.add(guideMesh)
  return {riverMesh,glints,guideMesh,turf}
 }

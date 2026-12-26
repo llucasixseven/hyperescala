@@ -2,6 +2,7 @@ import {buildings,rates,upgrade,setGrid,promote,clock,availability} from './game
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota} from './systems.js'
 import {noisy,district} from './district.js'
 import {contracts} from './contracts.js'
+import {favored,museum} from './land.js'
 import {energyOpinion,studyPlan,neurons,qualified,qualifiedServers,effects,serviceBarrier,SERVICE_TIME,patrols,guardCount} from './systems.js'
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>{if($(id))$(id).onclick=fn}
@@ -21,7 +22,7 @@ function attributes(t,lv){
  if(t===9)return [['Guardas na guarita',a.guards+' / 3'],['Atraso em marchas grandes','+'+4*a.guards+' s']]
  return [['Estudos permitidos','Até nível '+lv]]
 }
-export function operations({get,panel,close,world,choose,say,town,neural}){
+export function operations({get,panel,close,world,choose,say,town,neural,settings,council}){
  function place(t){close();choose(t)}
  function inspect(k){
   const s=get(),a=s.tiles[k]
@@ -131,7 +132,7 @@ export function operations({get,panel,close,world,choose,say,town,neural}){
    s.readDay=w.day;s.readBulletin=s.bulletin
    if(w.next-s.time<=10)s.forecastRead=w.day
   }
-  const h=clock(s.time).hour,stamp=Math.floor(h)+':'+String(Math.floor(h*60)%60).padStart(2,'0')
+  const stamp=$('hour').textContent
   const pop=approval(s),power=energyOpinion(s),region=district(s)
   const plan=s.study||studyPlan(s),labs=qualified(s,plan),last=neurons.find(n=>n.id===s.nodes.at(-1))
   const post=(icon,author,tag,title,text,link='',extra='')=>`<article class="storyPost">
@@ -185,14 +186,24 @@ export function operations({get,panel,close,world,choose,say,town,neural}){
    s.contract?'Tem entrega no forno':s.lastContract?.delivered?'Chegou o bônus!':'Quem quer um trabalho extra?',
    (s.contract?'O pedido de '+s.contract.name+' vence em '+Math.ceil(s.contract.deadline-s.time)+' segundos. ':'Os contratos dão bônus por serviço entregue no prazo. ')+
    'Das seis às dez da noite a computação rende mais. O relógio não dá desconto se os servidores pararem.', ['newsContracts','Ver contratos'])
-  const tabs=`<nav id="phoneTabs"><button id="newsTab">Notícias</button><button id="dataTab">Índices</button></nav>`
-  const body=tabs+`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
+  const dockButton=(id,name,path)=>`<button id="${id}" aria-label="${name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${name}</button>`
+  const tabs=`<nav id="phoneTabs">${dockButton('newsTab','Notícias','M4 3h13v17H4zM17 8h4v10q0 2-4 2M7 7h7m-7 4h7m-7 4h4')}
+   ${dockButton('dataTab','Índices','M4 19h16M6 15V9m6 6V4m6 11v-4')}
+   ${dockButton('settingsTab','Ajustes','M10 2h4l.6 2.7 2 .9 2.5-1.3 2.4 3.5-2.1 2 .3 2.3L22 14l-1.9 3.8-2.8-.5-1.7 1.4L15 22H9l-.6-3.3-1.7-1.4-2.8.5L2 14l2.3-1.9.3-2.3-2.1-2 2.4-3.5 2.5 1.3 2-.9ZM8.5 12a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0')}
+   ${dockButton('exitPhone','Sair','M3 10 12 3l9 7v11h-7v-7h-4v7H3z')}</nav>`
+  const heritage=s.land.plots[museum.k]?post('ML','Memória da Lagoa','Patrimônio','Até o fóssil foi despejado',
+   'A demolição do museu custou 22 pontos de revolta. O acervo está de mudança e os vizinhos querem saber quem vai guardar o dinossauro.'):''
+  const deal=s.land.council.deals?post('FO','Folha do Ipê',favored(s)?'Acordo ativo':'Acordo encerrado','Carimbo da prefeitura bate recorde de velocidade',
+   'O último envelope rendeu 6 pontos de revolta. '+(favored(s)?'Compras diretas saem 25% mais baratas e as multas caem 60%.':'O balcão voltou a cobrar o preço cheio.'),['newsCouncil','Visitar a prefeitura']):''
+  const body=`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${heritage+deal}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
    <button id="topFeed">Voltar ao início ↑</button></section>`
-  const data=tabs+`<div id="phoneData"><section><small>NÍVEL ${s.era+1}</small><h3>Vale do Ipê</h3>
+  const data=`<div id="phoneData"><section><small>NÍVEL ${s.era+1}</small><h3>Vale do Ipê</h3>
    <b>${pop}%</b> aprovação<br><b>${region.mood}%</b> satisfação<br><b>${region.level}</b> ruído
    <div class="dataNote">${w.temp}° · ${w.name}</div>
    <button id="waterMap">Terrenos</button><button id="toTown">Bairro</button></section></div>`
-  panel('phone',stamp+' · DIA '+w.day,indices===true?'Painel do vale':'O Correio do Ipê',indices===true?data:body,[])
+  const status=`<span>${stamp}</span><i></i><span>Dia ${w.day} <svg viewBox="0 0 42 13" fill="currentColor"><path d="M1 11V9h2v2m2 0V7h2v4m2 0V4h2v7m2 0V1h2v10"/><rect x="19" y="1" width="20" height="11" rx="2" fill="none" stroke="currentColor"/><rect x="21" y="3" width="14" height="7" rx="1"/><path d="M40 5h2v4h-2z"/></svg></span>`
+  panel('phone',status,indices===true?'Painel do vale':'O Correio do Ipê','<div id="phoneScroll">'+(indices===true?data:body)+'</div>'+tabs,[])
+  on('settingsTab',settings);on('exitPhone',close)
   $(indices===true?'dataTab':'newsTab').className='active'
   on('newsTab',()=>phone());on('dataTab',()=>phone(true))
   if(indices===true){
@@ -201,9 +212,10 @@ export function operations({get,panel,close,world,choose,say,town,neural}){
    return
   }
   on('newsGrid',grid);on('newsAds',marketing);on('newsModel',neural)
+  on('newsCouncil',council)
   on('newsTown',()=>$('r5').click());on('newsNoise',()=>town.hub(1))
   on('newsRiver',()=>$('r4').click());on('newsContracts',()=>contracts(s,panel,close,say))
-  on('topFeed',()=>$('modal').scrollTop=0)
+  on('topFeed',()=>$('phoneScroll').scrollTop=0)
  }
  return {inspect,grid,marketing,phone}
 }

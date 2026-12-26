@@ -1,5 +1,5 @@
 import {effects,level as buildingLevel,specs,activeBarriers} from './systems.js'
-import {residences,trimFence} from './land.js'
+import {residences,trimFence,favored} from './land.js'
 // Fictional household stories and game units. The noise index is not a physical measurement.
 const residents=[
  ['Célia e Davi',3,220,0,'Meu filho vai a pé pra escola. A gente teria que mudar a rotina toda.','Davi manteve a escola e ainda joga bola com os amigos da rua.','Davi agora passa 40 minutos no ônibus para chegar à escola.','Sem vaga perto da casa nova, Davi perdeu um mês de aula.'],
@@ -52,7 +52,7 @@ export function district(s,preview='',active=s.boost){
  const level=Math.round(limit(total/homes.length))
  const mood=Math.round(limit(98-level*.98+trust+effects(s).approval))
  // Every application advances, even if public support falls to zero.
- const duration=Math.round(6+(100-mood)*.34)
+ const duration=favored(s)?6:Math.round(6+(100-mood)*.34)
  return {level,mood,duration,people,sales,staffed,ready,local:noise.map(n=>Math.round(limit(n)))}
 }
 export function insulate(s,k){

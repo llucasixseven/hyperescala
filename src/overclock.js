@@ -4,12 +4,12 @@ const digits=value=>String(value).padStart(2,'0')
 import {cash as money} from './money.js'
 const timeText=hour=>digits(Math.floor(hour))+':'+digits(Math.floor(hour*60+1e-7)%60)
 export function readout(s){
- const c=clock(s.time),r=rates(s),heat=Math.floor(s.heat),time=Math.ceil(c.left)
- $('dispatch').dataset.peak=c.peak?'yes':'no'
+ const c=clock(s.time),r=rates(s),heat=Math.floor(s.heat)
+ $('market').dataset.peak=c.peak?'yes':'no'
  $('hour').textContent=timeText(c.hour)
  $('tariff').textContent=c.peak?'PICO ×1,5':s.autoPeak?'AUTO':'BASE'
- $('now').style.left=c.hour/24*98+'%'
- $('interval').textContent=c.peak?'Até 22h · '+time+' s':(c.left<=10?'Pico em '+time+' s':'Pico 18–22h')+' · '+(s.autoPeak?'Auto':'Ver ›')
+ $('hourHand').setAttribute('transform','rotate('+c.hour*30+' 20 20)')
+ $('minuteHand').setAttribute('transform','rotate('+c.hour*360+' 20 20)')
  const btn=$('boost')
  const state=r.active?'active':s.locked?'cooling':(!r.on||r.shortfall)?'blocked':'ready'
  btn.dataset.state=state
@@ -20,9 +20,9 @@ export function readout(s){
  blocked:r.on?'Faltam '+(+r.shortfall.toFixed(2)).toLocaleString('pt-BR')+' MW':'Sem servidores',
  ready:heat>0?heat+'% calor · Ligar':'Ligar · +60% PF'
  }[state]
- $('ocReadout').textContent=readout
- $('heat').style.width=s.heat+'%'
+ $('heat').style.height=s.heat+'%'
  btn.title=(r.active?'Desligar':'Ligar')+' overclock · '+readout
+ btn.setAttribute('aria-label',btn.title)
 }
 export function toggleBoost(s,say){
  const want=!s.boost,why=setBoost(s,want)

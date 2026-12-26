@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fresh,tick,build,rates,startStudy,upgrade,relocate,eras} from './src/game.js'
 import {studyPlan,patrols,neurons} from './src/systems.js'
-import {parcels,districts,sources,route,buyLand,workFence,fenceQuote,cleared,intercept} from './src/land.js'
-import {purchase,homes} from './src/district.js'
+import {parcels,properties,districts,sources,route,buyLand,workFence,fenceQuote,cleared,intercept,landQuote,payCouncil,favored,BRIBE,museum,restoreLand,avenues,streets} from './src/land.js'
+import {purchase,homes,district} from './src/district.js'
 import {trafficState,crossing,trainX,TRAIN_PERIOD} from './src/traffic.js'
 import {cash} from './src/money.js'
 const city=()=>Object.assign(fresh(),{cash:500000,next:10000})
@@ -13,32 +13,102 @@ function acquire(s,p){
   tick(s,41)
  }else{
   assert.equal(buyLand(s,p.k),true)
-  tick(s,p.duration-.05)
+  tick(s,p.duration+landQuote(s,p).wait-.05)
   assert.ok(!cleared(s,p))
   tick(s,.06)
  }
  assert.ok(cleared(s,p))
 }
+test('Cada propriedade tem uma matrícula. As fachadas dão para a rua e nunca para os trilhos',()=>{
+ const cells=properties.flatMap(p=>p.cells)
+ assert.equal(cells.length,parcels.length)
+ assert.equal(new Set(cells).size,parcels.length)
+ const faces=new Set()
+ for(const p of properties){
+  assert.ok(p.cells.every(k=>districts[k].root===p.k))
+  if(['trees','campus'].includes(p.kind))continue
+  const side=[p.cz+(p.d+1)/2,p.cx+(p.w+1)/2,p.cz-(p.d+1)/2,p.cx-(p.w+1)/2][p.face]
+  assert.ok(p.face%2?avenues.includes(side):side!==4&&streets.includes(side),p.k)
+  if(['house','home'].includes(p.kind))faces.add(p.face)
+ }
+ assert.equal(faces.size,4)
+})
+test('A rota de preservação chega à Lagoa Azul com menor custo e mais propriedades',()=>{
+ const s=city(),short=route(s,2),detour=route(s,2,true)
+ const total=path=>path.reduce((n,p)=>n+landQuote(s,p).cost,0)
+ assert.ok(short.includes(museum)&&!detour.includes(museum))
+ assert.ok(short.length<detour.length&&total(short)>total(detour))
+ for(const p of detour)acquire(s,p)
+ assert.ok(s.land.taps[2]&&!cleared(s,museum))
+ const b=city(),anger=b.anger
+ assert.ok(buyLand(b,museum.k))
+ assert.equal(b.anger,anger+22)
+ assert.ok(!buyLand(b,museum.cells[1]))
+})
+test('Suborno cobra uma vez, reduz multas e licenças e expira no instante previsto',()=>{
+ const s=city(),p=districts['-7,5'],q=landQuote(s,p),anger=s.anger
+ s.cash=BRIBE-1
+ assert.ok(!payCouncil(s))
+ s.cash=5000
+ assert.ok(payCouncil(s)&&!payCouncil(s))
+ assert.equal(s.cash,5000-BRIBE)
+ assert.equal(s.anger,anger+6)
+ assert.equal(district(s).duration,6)
+ assert.ok(!buyLand(s,'8,-2'))
+ const deal=landQuote(s,p)
+ assert.equal(deal.fine,Math.ceil(.4*q.fine))
+ assert.equal(deal.price,Math.ceil(.75*q.price))
+ assert.equal(deal.wait,0)
+ assert.ok(buyLand(s,p.k))
+ assert.equal(s.land.council.fines,deal.fine)
+ assert.equal(s.land.council.saved,q.cost-deal.cost)
+ assert.equal(s.cash,5000-BRIBE-deal.cost)
+ assert.ok(s.planet<100)
+ tick(s,179.9);assert.ok(favored(s))
+ tick(s,.1);assert.ok(!favored(s))
+ assert.deepEqual(landQuote(s,p),q)
+ assert.ok(district(s).duration>6)
+})
+test('Um salvamento com lotes pequenos conserva obras, moradores e destinos das marchas',()=>{
+ const s=city()
+ delete s.land.council
+ s.land.plots['-1,5']={start:0,until:0,done:true}
+ s.land.plots['-2,6']={start:0,until:4,done:false}
+ s.lots[1]={sold:true,progress:1,outcome:1,time:-10}
+ s.tiles['-1,-4']={x:-1,z:-4,t:0,level:2,off:0}
+ s.tiles['-1,5']={x:-1,z:5,t:1,level:1,off:0}
+ s.march.push({k:'-1,-4',progress:0,start:0,large:false,required:1,response:0})
+ restoreLand(s)
+ assert.equal(s.tiles[homes[1].key].level,2)
+ assert.equal(s.march[0].k,homes[1].key)
+ assert.equal(Object.keys(s.tiles).length,4)
+ assert.equal(Object.keys(s.land.plots).length,2)
+ assert.ok(Object.keys(s.tiles).every(k=>cleared(s,districts[k])))
+ assert.ok(!cleared(s,museum))
+ tick(s,5)
+ assert.ok(Object.values(s.land.plots).every(q=>q.done))
+ assert.deepEqual(restoreLand(structuredClone(s)),s)
+})
 test('Terrenos exigem continuidade, saldo e conclusão das duas modalidades de obra',()=>{
  const s=city()
- assert.equal(parcels.filter(p=>cleared(s,p)).length,35)
+ assert.equal(parcels.filter(p=>cleared(s,p)).length,55)
  assert.ok(parcels.length>400)
  assert.ok(!buyLand(s,'15,-11'))
  assert.ok(build(s,-3,-4,0))
  assert.ok(relocate(s,'0,0',-3,-4,0))
- const p=districts['-3,-4'],q=districts['-1,5']
+ const p=districts['-7,5'],q=districts['-7,7'],quote=landQuote(s,p)
  assert.equal(p.kind,'trees');assert.equal(q.kind,'house')
  const initial=s.cash
  s.cash=0;assert.ok(!buyLand(s,p.k))
  s.cash=initial
- assert.ok(buyLand(s,p.k))
+ assert.ok(buyLand(s,p.cells.at(-1)))
  assert.ok(!buyLand(s,p.k))
- assert.ok(!buyLand(s,'-3,-5'))
- assert.ok(build(s,-3,-4,0))
- assert.equal(s.cash,initial-p.cost)
- tick(s,p.duration)
- assert.equal(build(s,-3,-4,0),'')
- assert.ok(buyLand(s,'-3,-5'))
+ assert.ok(!buyLand(s,q.k))
+ assert.ok(build(s,p.x,p.z,0))
+ assert.equal(s.cash,initial-quote.cost)
+ tick(s,p.duration+quote.wait)
+ assert.ok(p.cells.every(k=>cleared(s,districts[k])))
+ assert.equal(build(s,p.x,p.z,0),'')
  const anger=s.anger
  acquire(s,q)
  assert.ok(s.anger>=anger+2)
@@ -49,13 +119,13 @@ test('As três margens têm caminhos compráveis e reservatórios finitos sem ca
  for(const i of sources.keys()){
   const s=city()
   const path=route(s,i)
-  assert.ok(path.length>=5)
+  assert.ok(path.length>=2)
   for(const p of path){
    assert.equal(s.land.taps[i],false)
    acquire(s,p)
   }
   assert.ok(s.land.taps[i])
-  assert.deepEqual(route(s,i),[])
+  assert.equal(route(s,i).length,0)
   tick(s,1);assert.equal(s.land.stock[i],100)
   s.river=50;s.land.stock[i]=.001
   tick(s,3)
@@ -76,18 +146,18 @@ test('A troca de captação não perde água em quadros longos nem consome uma f
 })
 test('Gradil cobra pelo contorno liberado, retira divisórias internas e respeita o nível do vale',()=>{
  const s=city(),initial=s.cash
- assert.equal(fenceQuote(s).count,24)
+ assert.equal(fenceQuote(s).count,32)
  assert.ok(workFence(s,'install'))
- assert.equal(s.cash,initial-120)
+ assert.equal(s.cash,initial-160)
  assert.ok(!workFence(s,'upgrade'))
  assert.ok(!workFence(s,'repair'))
- acquire(s,districts['-1,5'])
- assert.equal(fenceQuote(s).missing,4)
+ acquire(s,districts['-7,5'])
+ assert.equal(fenceQuote(s).missing,8)
  assert.ok(workFence(s,'install'))
- acquire(s,districts['-1,6'])
- assert.equal(fenceQuote(s).count,30)
- assert.equal(fenceQuote(s).missing,3)
- assert.ok(!s.land.fence.parts['-1,5.5'])
+ acquire(s,districts['-7,7'])
+ assert.equal(fenceQuote(s).count,46)
+ assert.equal(fenceQuote(s).missing,8)
+ assert.ok(!s.land.fence.parts['-7,6.5'])
  for(const [n,hp] of [[3,48],[6,84],[10,135],[13,200]]){
   s.era=n-1
   assert.ok(workFence(s,'upgrade'))
@@ -155,7 +225,7 @@ test('Expansões grandes exigem servidores melhorados ativos e preservam o estud
  assert.ok(rates(fresh()).pollution<.004)
 })
 test('Semáforos, paradas, cancelas e cruzamentos mantêm as faixas livres durante três ciclos',()=>{
- const sim=trafficState([-10,-6,-2.945,2.945,9],[3.945,7,13],32)
+ const sim=trafficState([-10,-6,-2.945,2.945,9],[3.945,7,13,20],36)
  let stopped=0,moving=0
  for(let i=0;i<TRAIN_PERIOD*90;i++){
   const time=i/30

@@ -1,33 +1,27 @@
+import {drawProperty} from './architecture.js'
 import * as T from 'three'
 import {batch,release} from './models.js'
 import {pine,rock} from './shapes.js'
-import {parcels,districts,cleared,sources,tiers} from './land.js'
+import {properties,districts,cleared,sources,tiers} from './land.js'
 import {sceneryVisibility} from './visibility.js'
 
 const clamp=n=>Math.max(0,Math.min(1,n))
 const asphalt='#343e48',steel='#667684'
 const hub=new T.CylinderGeometry(.5,.5,1,12)
 const translucent=new T.MeshBasicMaterial({transparent:true,opacity:.14,depthWrite:false})
-function cottage(p,x,z,seed,part='all'){
- const paint=['#f7e4bf','#b7cfce','#ffbf76','#d4dcaa','#f6eae0'][seed%5]
- const tile=['#b7492a','#92422a','#30546b','#ed7137'][seed%4]
- if(part!=='roof'){
-  p.round(x,.226,z,.651,.41,.553,paint)
-  p.b(x,.087,z,.672,.088,.586,'#99573e')
-  p.b(x,.17,z+.288,.126,.27,.022,'#743835')
-  for(const i of [-1,1]){
-   p.b(x+i*.205,.264,z+.282,.154,.166,.029,'#fff5df')
-   p.b(x+i*.205,.262,z+.301,.126,.128,.012,'#335973')
-   p.b(x-.329,.258,z+i*.126,.024,.129,.129,'#37667e')
-  }
+// Reuse the actual property for demolition. Layers pivot around the site,
+// so the upper storey and roof can detach as the excavator strikes.
+function demolition(root,p){
+ const lower=batch(),upper=batch()
+ const split=p.kind==='museum'?1.17:.5
+ for(const layer of [lower,upper])layer.at(-p.cx,0,-p.cz)
+ const place=method=>(x,y,...args)=>{
+  if(y>.055)(y>=split?upper:lower)[method](x,y,...args)
  }
- if(part!=='walls'){
-  for(const i of [-1,1])p.b(x+i*.176,.508,z,.431,.064,.708,tile,0,0,-.52*i)
-  p.b(x,.444,z,.396,.158,.543,paint)
-  p.b(x,.567,z,.17,.11,.534,paint)
-  p.round(x+.21,.571,z-.164,.095,.234,.11,'#8a493a')
-  p.b(x,.659,z,.045,.05,.711,tile)
- }
+ drawProperty({b:place('b'),cyl:place('cyl'),shadow(){}},p)
+ const body=lower.done(),roof=upper.done()
+ root.add(body,roof)
+ return {body,roof}
 }
 function grove(p,x,z,seed){
  const i=seed%4
@@ -46,14 +40,14 @@ function site(scene,p){
  const wood=p.kind==='trees',root=new T.Group()
  const yellow=wood?'#9dbc17':'#ffad15'
  root.name=wood?'Corte e retirada':'Demolição'
- root.position.set(p.x,0,p.z)
+ root.position.set(p.cx,0,p.cz)
  scene.add(root)
  const part=(parent,fn)=>{
   const q=batch();fn(q)
   const m=q.done();parent.add(m);return m
  }
- const body=part(root,q=>wood?grove(q,0,0,seedOf(p)):cottage(q,0,0,seedOf(p),'walls'))
- const roof=wood?null:part(root,q=>cottage(q,0,0,seedOf(p),'roof'))
+ const {body,roof}=wood?{body:part(root,q=>grove(q,0,0,seedOf(p)))}:demolition(root,p)
+ const size=p.kind==='museum'?1.68:wood?1:1.18
  const crawler=part(root,q=>{
   q.shadow(0,.031,0,.651,.494)
   for(const z of [-.114,.114]){
@@ -102,9 +96,9 @@ function site(scene,p){
  return {root,update(u){
   const hit=clamp((u-.26)/.42),tidy=clamp((u-.69)/.31)
   const stroke=Math.sin(u*Math.PI*6)
-  crawler.position.set(-.618+.305*clamp(u*4)+tidy*.31,0,.465)
+  crawler.position.set(size*(-.618+.305*clamp(u*4)+tidy*.31),0,.465*size)
   crawler.rotation.y=.91
-  crawler.scale.setScalar(1-clamp((u-.91)*11))
+  crawler.scale.setScalar(size*(1-clamp((u-.91)*11)))
   arm.rotation.z=wood?.22+.12*stroke:1.12-.76*hit+.38*stroke
   elbow.rotation.z=wood?-1.17:-1.55+.23*stroke
   tool.rotation.z=-arm.rotation.z-elbow.rotation.z+(wood?0:.4*stroke)
@@ -113,7 +107,7 @@ function site(scene,p){
    body.scale.setScalar(1-clamp((u-.656)*10))
   }else{
    roof.rotation.z=.63*hit
-   roof.position.set(.22*hit,-.39*hit*hit,0)
+   roof.position.set(.22*hit,-.39*size*hit*hit,0)
    roof.scale.x=1-.4*hit
    body.rotation.x=-.44*hit
    body.scale.y=1-.93*hit
@@ -128,7 +122,7 @@ function site(scene,p){
    d.scale.setScalar(1-tidy)
   }
   dust.position.y=.05+hit*.221
-  dust.scale.setScalar(Math.sin(hit*Math.PI)*(.81+.18*stroke))
+  dust.scale.setScalar(size*Math.sin(hit*Math.PI)*(.81+.18*stroke))
  }}
 }
 function waters(scene,p){
@@ -158,32 +152,27 @@ export function townscape(scene,p){
  const pools=waters(scene,p),works=new Map()
  let state,version=-1,blocks,front,fence,visibility,shape='',damage='',angle=-1
  function refresh(s){
-  const jobs=parcels.filter(a=>a.kind==='home'?s.lots[a.id].sold&&s.lots[a.id].progress<1:s.land.plots[a.k]&&!s.land.plots[a.k].done)
+  const jobs=properties.filter(a=>a.kind==='home'?s.lots[a.id].sold&&s.lots[a.id].progress<1:s.land.plots[a.k]&&!s.land.plots[a.k].done)
   const signature=Object.keys(s.land.plots).join('/')+'|'+jobs.map(p=>p.k).join('/')+(jobs.length?angle:'')
   if(!blocks||shape!==signature){
    shape=signature
    if(blocks)release(blocks)
    if(front)release(front)
    const q=batch(),fade=batch()
-   for(const a of parcels){
+   for(const a of properties){
     const {x,z,k,kind}=a
     if(kind==='home'||kind==='campus')continue
     if(s.land.plots[k]){
-     q.round(x,.007,z,.988,.039,.988,cleared(s,a)?'#c5c18a':'#bc915d')
-     if(!cleared(s,a))continue
-     for(const i of [-1,1])q.b(x+i*.47,.031,z,.016,.012,.959,'#e4dfa1')
-    }else{
-     const seed=seedOf(a)
-     const pen=jobs.some(p=>Math.hypot(x-p.x,z-p.z)<1.49&&
-      (x-p.x)*Math.sin(angle)+(z-p.z)*Math.cos(angle)>.35)?fade:q
-     q.shadow(x,.009,z,.96,.958)
-     if(kind==='house'){
-      q.round(x,.003,z,.922,.056,.919,'#a7bd77')
-      cottage(pen,x,z,seed)
-     }else{
-      grove(pen,x,z,seed)
-      q.b(x-.26,.115,z+.21,.33,.238,.31,'#699635',0,seed,.15,rock)
+
+     for(const part of a.cells){
+      const {x,z}=districts[part]
+      q.round(x,.007,z,.988,.039,.988,cleared(s,a)?'#c5c18a':'#bc915d')
+      if(cleared(s,a))for(const i of [-1,1])q.b(x+i*.47,.031,z,.016,.012,.959,'#e4dfa1')
      }
+    }else{
+     const pen=jobs.some(p=>Math.hypot(a.cx-p.cx,a.cz-p.cz)<1.94&&
+      (a.cx-p.cx)*Math.sin(angle)+(a.cz-p.cz)*Math.cos(angle)>.35)?fade:q
+     drawProperty(pen,a)
     }
    }
    front=fade.done(true)
@@ -215,7 +204,7 @@ export function townscape(scene,p){
   const f=s.land.fence
   const condition=f.level+':'+Object.values(f.parts).map(a=>a.hp===0?'x':a.hp<tiers[f.level-1].hp*.5?'d':'o').join('')
   if(damage!==condition){rails(s);damage=condition}
-  for(const a of parcels){
+  for(const a of properties){
    const job=a.kind==='home'?s.lots[a.id]:s.land.plots[a.k]
    if(!job||a.kind==='home'&&!job.sold||job.done)continue
    const start=job.start??job.time

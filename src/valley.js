@@ -1,3 +1,5 @@
+import {drawProperty,farm} from './architecture.js'
+import {districts} from './land.js'
 import {homes} from './district.js'
 import {sceneryVisibility} from './visibility.js'
 import {terrain,stream,height} from './terrain.js'
@@ -14,7 +16,9 @@ export function valley(scene){
  const {riverMesh,glints,guideMesh,turf}=terrain(scene,p,rand)
  const city=townscape(scene,p)
  // Historic square at the end of town, and farm plots on the far bank.
+ p.at(.66,0,0)
  p.round(21.65,.008,0,3.66,.07,3.95,'#c6b791')
+ b(21.46,.016,2.245,.64,.045,.692,'#ded0b0')
  p.round(21.47,.518,-.41,1.43,1,1.933,'#ffeac2')
  for(const i of [-1,1]){
   b(21.47+i*.382,1.16,-.41,.877,.101,2.051,'#b44b31',0,0,-.46*i)
@@ -31,14 +35,8 @@ export function valley(scene){
   cyl(x,.351,z,.109,.633,'#7e4e32')
   b(x,.836,z,.633,.708,.615,'#71993a',.23,x,.39,rock)
  }
- for(let j=0;j<3;j++){
-  const x=-12.15+1.58*j
-  p.round(x,.009,0,1.466,.056,4.18,'#a87941')
-  for(let i=-3;i<=3;i++){
-   const color=['#e7b73f','#8ead3c','#cf9731'][j]
-   p.round(x+i*.194,.135,0,.136,.203,3.98,color)
-  }
- }
+ p.at()
+ farm(p)
  function bush(x,y,z,r){
  const c=choose(['#619a28','#559642','#81a731','#377b42'])
  trees.at()
@@ -68,52 +66,6 @@ export function valley(scene){
  b(-.048,.666,0,.39,.341,.365,c[2],.2,a,.31,rock)
  }
  }
- function house(x,z,plot=p,negotiable=false){
- const {b}=plot
- const wall=choose(['#fff8db','#ebcb9d','#b4d4d2','#ffca81','#f4ebe2'])
- const roof=choose(['#ac4934','#325065','#d85830','#436375','#bb4b28'])
- const h=choose([.363,.398,.595,.62]),w=choose([.59,.636,.675])
- const trim='#fff0c7',brick='#88563e'
- plot.shadow(x,.006,z,1.34,1.22)
- plot.round(x,.012,z,.924,.045,.857,'#abc085')
- plot.round(x,h*.5+.058,z,w,h,.553,wall)
- b(x,.081,z,w+.01,.074,.564,brick)
- for(let i of [-1,1]){
- const l=w*.25+.023
- b(x+i*l,h+.14,z,w*.5+.105,.052,.689,roof,0,0,-i*.51)
- for(let a=-2;a<=2;a++)
- b(x+i*l,h+.163,z+a*.129,w*.5+.101,.015,.011,roof,0,0,-i*.51)
- for(let f=0;f<(h>.5?2:1);f++){
- const y=.23+f*.245
- const wx=x+i*.192,wz=z+i*.139
- b(wx,y,z+.276,.135,.158,.023,trim)
- b(wx,y,z+.292,.105,.123,.012,dark)
- b(wx,y,z+.3,.013,.128,.012,trim)
- b(wx,y-.075,z+.299,.16,.025,.05,trim)
- b(x-w*.5,y,wz,.03,.163,.123,trim)
- b(x-w*.5-.019,y,wz,.014,.131,.098,dark)
- }
- }
- b(x,h+.068,z,w*.653,.152,.531,wall)
- b(x,h+.156,z,.172,.088,.522,wall)
- b(x,h+.233,z,.046,.697,.046,roof,Math.PI/2,0,0,silo)
- b(x-.182,h+.208,z-.112,.085,.23,.092,brick);b(x-.182,h+.33,z-.112,.105,.036,.109,trim)
- b(x,.176,z+.285,.128,.246,.034,brick)
- b(x,.089,z+.356,.181,.064,.119,'#dbd2b7')
- b(x,.324,z+.335,.228,.041,.114,roof,.26)
- if(rand()<.37){
- for(let j=-3;j<=3;j++)b(x+j*.078,.326,z+.344,.078,.054,.161,j%2?trim:'#df4328',.28)
- }
- if(negotiable){
- for(const side of [-1,1]){
- b(x+side*.32,.129,z+.337,.195,.197,.172,side<0?'#699d27':'#8bbb34',0,.13,0,rock)
- }
- return
- }
- bush(x-.322,.042,z+.349,.159)
- bush(x+.327,.042,z+.321,.201)
- if(rand()<.7)tree(x+.404,.01,z-.167,.54+rand()*.25)
- }
  function street(pos,vertical=false){
  const line=(x,y,z,a,h,d,c)=>vertical?b(z,y+.004,x,d,h,a,c):b(x,y,z,a,h,d,c)
  line(0,-.014,pos,66,.065,.777,edge)
@@ -128,7 +80,7 @@ export function valley(scene){
  for(let n=-5;n<=5;n++)line(mid+n*.274,.088,pos+j*.363,.042,.153,.046,dark)
  }
  }
- const roads=[-10,-6,-2.945,2.945,9],avenues=[3.945,7,13]
+ const roads=[-10,-6,-2.945,2.945,9],avenues=[3.945,7,13,20]
  for(const z of roads)street(z)
  for(const x of avenues)street(x,true)
  for(const z of roads)for(const x of avenues){
@@ -148,7 +100,7 @@ export function valley(scene){
  // Individual groups let a sold home leave the scene without removing its neighbors.
  const parcels=homes.map(h=>{
  const {x,z}=h,plot=batch(),pad=batch(),green=batch()
- house(x,z,plot,true)
+ drawProperty(plot,districts[h.key])
  pad.round(x,.014,z,.935,.06,.907,'#ccae76')
  for(const dx of [-1,1])for(const dz of [-1,1]){
  pad.cyl(x+dx*.413,.119,z+dz*.39,.04,.18,'#f99017')
@@ -165,21 +117,28 @@ export function valley(scene){
  lot.visible=ready.visible=false;scene.add(roof,lot,ready)
  return {...h,obj:roof,lot,ready}
  })
- for(let i=-21;i<35;i++)for(let j=-29;j<29;j++){
- const x=i*.91+.42,z=j*.91+.42
- if(Math.abs(x-river(z))<1.28||Math.abs(z-4.04)<.78||roads.some(a=>Math.abs(z-a)<.75)||avenues.some(a=>Math.abs(x-a)<.75))continue
- if(x>-3.98&&x<20.1&&z>-16&&z<15)continue
- if(Math.abs(z)<2.65&&(x>19&&x<24.17||x<-7&&x>-14.24))continue
- const a=x+rand()*.316-.158,q=z+rand()*.316-.158
- const y=height(a,q)
- if(rand()<.72)tree(a,y-.018,q,.68+rand()*.96)
- else if(rand()<.53)b(a,y+.051,q,.35,.31,.48,choose(stones),.3,rand()*5,.31,rock)
- else bush(a,y,q,.38)
+
+ // Woodland clearings follow patches of land, independent of the parcel grid.
+ const trunks=new Map()
+ for(let i=0;i<4700;i++){
+  const a=rand()*62-28,q=rand()*57-28
+  if(a>-7.81&&a<19.91&&q>-15.91&&q<14.96)continue
+  if(Math.abs(q)<2.84&&(a>19&&a<24.75||a<-10.7&&a>-21.15))continue
+  if(Math.abs(a-river(q))<1.21||Math.abs(q-4.04)<.824||roads.some(z=>Math.abs(q-z)<.74)||avenues.some(x=>Math.abs(a-x)<.72))continue
+  const thick=.64+.29*Math.sin(a*.59+q*.173)+.264*Math.cos(q*.811-a*.42)
+  if(rand()>thick)continue
+  const cell=Math.floor(a)+'/'+Math.floor(q)
+  if(trunks.has(cell)&&Math.hypot(a-trunks.get(cell).a,q-trunks.get(cell).q)<.513)continue
+  trunks.set(cell,{a,q})
+  const y=height(a,q)
+  if(rand()<.74)tree(a,y-.018,q,.54+rand()*1.153)
+  else if(rand()<.24)b(a,y+.051,q,.35,.31,.48,choose(stones),.3,rand()*5,.31,rock)
+  else bush(a,y,q,.19+rand()*.28)
  }
  for(let z=-2.38;z<2.46;z+=.317){
  const x=river(z)+.93
- if(x<-3.99&&rand()<.62)tree(x+rand()*.36,0,z,.69+rand()*.39)
- else if(x<-3.69)bush(x+.083,0,z,.29)
+ if(x<-7.99&&rand()<.62)tree(x+rand()*.36,0,z,.69+rand()*.39)
+ else if(x<-7.89)bush(x+.083,0,z,.29)
  }
  for(let j=0;j<80;j++){
  const x=rand()*9-4.5
@@ -217,7 +176,7 @@ export function valley(scene){
  train.shadow(x,.091,4.04,1.33,.678)
  }
  const cars=[]
- for(let i=0;i<32;i++){
+ for(let i=0;i<36;i++){
  const a=batch(),c=choose(['#ff5924','#fff6d7','#1f80c3','#ffbc27','#a53543']),truck=i%5===0
  a.round(0,.128,0,.338,.087,.17,c)
  a.round(-.02,.174,0,.232,.102,.154,dark)
