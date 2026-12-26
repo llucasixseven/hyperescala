@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {START,END,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
 import {DAY,approval,weather,studyPlan,campaigns,neurons,campaignCost,protestReport,quota,effects} from './src/systems.js'
 import {district} from './src/district.js'
+import {headlines} from './src/press.js'
+import {fishing,cropStress} from './src/systems.js'
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' ≠ '+b)
 function sandbox(){
  const s=fresh()
@@ -199,6 +201,61 @@ test('A previsão muda à meia-noite e afeta calor, consumo, seca e recuperaçã
  near(s.river,river-DAY*.009)
  assert.equal(weather(s.time).name,'Chuva')
  tick(s,20);near(s.river,river-DAY*.009+20*.018)
+})
+test('Abaixo de 20% não há marcha nem contagem regressiva. O prazo começa ao atingir o limite',()=>{
+ const s=fresh()
+ s.next=1
+ tick(s,97)
+ assert.equal(s.march.length,0)
+ assert.equal(s.next,1)
+ assert.equal(protestReport(s,rates(s)).risk,'Baixo')
+ s.anger=20-rates(s).anger*.5
+ tick(s,1.49)
+ assert.equal(s.march.length,0)
+ tick(s,.01)
+ assert.equal(s.march.length,1)
+ s.anger=8;s.next=.1;tick(s,3)
+ assert.equal(s.march.length,1)
+})
+test('O jornal reserva edições para marcos inéditos e respeita os exemplares guardados',()=>{
+ const s=fresh()
+ for(const time of [0,100,340,580,820]){s.time=time;headlines(s)}
+ assert.deepEqual(s.issues,[])
+ s.time=1340;headlines(s)
+ assert.equal(s.issues[0].value,43)
+ s.issues[0].delivered=true
+ s.time+=DAY*8;headlines(s)
+ s.planet=75;headlines(s)
+ s.planet=50;headlines(s)
+ s.anger=96;headlines(s)
+ const copy=JSON.parse(JSON.stringify(s))
+ copy.anger=23;headlines(copy)
+ copy.anger=97;headlines(copy)
+ assert.deepEqual(copy.issues.map(a=>a.kind),['public','planet','planet','heat'])
+ assert.ok(copy.issues.at(-1).unread&&copy.issues.at(-1).delivered)
+})
+test('A pesca reage ao calor e à vazão. A lavoura seca aos poucos e se recupera na chuva',()=>{
+ const s=fresh(),initial=approval(s)
+ s.river=60
+ assert.equal(approval(s),initial-3)
+ assert.ok(rates(s).anger>rates(fresh()).anger)
+ s.river=100;s.time=101
+ assert.equal(fishing(s).stage,2)
+ assert.equal(approval(s),initial-6)
+ assert.ok(cropStress(s).every(n=>n===0))
+ s.time=170
+ assert.ok(cropStress(s).some(n=>n>.9)&&cropStress(s).some(n=>n<.1))
+ s.time=719
+ assert.ok(cropStress(s).every(n=>n===0))
+ assert.equal(approval(s),initial)
+})
+test('A pressão dos pescadores muda no mesmo instante em quadros longos e curtos',()=>{
+ for(const [time,river] of [[0,65.04],[0,40.04],[600,39.91],[600,65-.03]]){
+  const s=Object.assign(fresh(),{time,river}),copy=structuredClone(s)
+  tick(s,23)
+  for(let i=0;i<230;i++)tick(copy,.1)
+  near(s.anger,copy.anger)
+ }
 })
 test('O noticiário acompanha a revolta, o risco da marcha e as campanhas',()=>{
  const s=fresh()

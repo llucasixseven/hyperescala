@@ -1,9 +1,10 @@
 import {newDistrict,homeAt,advancePermits} from './district.js'
 import {key,inside,districts,cleared,newLand,finishLand,waterSupply,routeTo,sources,parkIndex} from './land.js'
+import {headlines} from './press.js'
 import {cash} from './money.js'
 import {edgeRotation,usableEdge,sides} from './barriers.js'
 export {key,inside}
-import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,studyError,neurons,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols} from './systems.js'
+import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,studyError,neurons,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols,fishing,PROTEST_MIN} from './systems.js'
 export {DAY,HOUR}
 export const buildings=[
  ['Datacenter',100,'Base de $7 mil/s e 1 PF por 3 MW. O pico paga 50% a mais.'],
@@ -64,7 +65,7 @@ export function availability(s,t){
 }
 export function fresh(){
  const s={lots:newDistrict(),cash:650,planet:100,river:100,anger:4,era:0,time:0,heat:0,boost:false,locked:false,autoPeak:false,peakBonus:0,lastBonus:0,tiles:{},march:[],next:46,crisis:false,end:null,
- contract:null,lastContract:null,nodes:[],study:null,promo:null,lastPromo:null,tokens:0,charge:0,allocation:30,mode:'peak',readDay:0,dispersed:0,land:newLand(),bulletin:0,readBulletin:0}
+ issues:[],contract:null,lastContract:null,nodes:[],study:null,promo:null,lastPromo:null,tokens:0,charge:0,allocation:30,mode:'peak',readDay:0,dispersed:0,land:newLand(),bulletin:0,readBulletin:0}
  for(const [x,z,t] of [[0,0,0],[-1,-1,1]])s.tiles[key(x,z)]={x,z,t,off:0,level:1}
  return s
 }
@@ -122,9 +123,10 @@ export function rates(s,requested=s.boost){
  const takingParkWater=s.river<=50&&water+climate.loss>0&&waterSupply(s)===parkIndex
  const strain=(need*factor+input)*.003+water*.09+(takingParkWater?.04:0)
  const dry=s.river<=0&&waterSupply(s)<0&&water+climate.loss>=0
- const anger=compute*.009+strain-relief+(dry?.12:0)+fx.backlash*.002
+ const club=fishing(s,climate,water+climate.loss<0)
+ const anger=compute*.009+strain-relief+(dry?.12:0)+fx.backlash*.002+club.pressure
  return {dc,on,need,power,compute,income:unit*factor*(active?1.6:1)*price,pollution:(coal*.055+compute*.004)/20,
- water,anger,strain,active,heating,cooling,shortfall,baseNeed,boostNeed,baseIncome,urban,waived,tokens,
+  water,anger,strain,club,active,heating,cooling,shortfall,baseNeed,boostNeed,baseIncome,urban,waived,tokens,
  boostIncome:unit*1.6*price,generation,capacity,flow,input,output,factor,climate,studyRate:studying?factor:0}
 }
 export function boostReason(s){
@@ -336,15 +338,24 @@ export function tick(s,dt,rng=Math.random){
  const draw=tap?drain/(sources[supply].capacity||1):0
  if(tap)until=Math.min(until,s.time+s.land.stock[supply]/draw)
  else if(s.river>floor&&drain>0)until=Math.min(until,s.time+(s.river-floor)/drain)
+ if(!tap&&drain)for(const level of r.club.limits){
+  if(level>100||Math.abs(s.river-level)<1e-8)continue
+  const change=(s.river-level)/drain
+  if(change>0)until=Math.min(until,s.time+change)
+ }
  for(const job of Object.values(s.land.plots))if(!job.done)until=Math.min(until,job.until)
  if(s.contract)until=Math.min(until,s.contract.deadline)
  const limit=r.active?s.time+(100-s.heat)/r.heating:s.locked?s.time+s.heat/r.cooling:Infinity
  until=Math.min(until,limit)
- if(s.next>0)until=Math.min(until,s.time+s.next)
+ const organizing=s.anger>PROTEST_MIN||s.anger===PROTEST_MIN&&r.anger>=0
+ const crossing=(PROTEST_MIN-s.anger)/r.anger
+ if(crossing>1e-8)until=Math.min(until,s.time+crossing)
+ if(organizing&&s.next>0)until=Math.min(until,s.time+s.next)
  if(s.land.council.until>s.time)until=Math.min(until,s.land.council.until)
  const teams=patrols(s)
  const blows=new Map()
- for(const {hit,blocked,p,duration,damage,remaining} of teams){
+ for(const {hit,blocked,p,path,duration,damage,remaining} of teams){
+  p.path=path
   if(blocked)blows.set(hit.edge,(blows.get(hit.edge)||0)+damage)
   else until=Math.min(until,s.time+(hit?(hit.u-p.progress)*duration:remaining))
  }
@@ -383,6 +394,7 @@ export function tick(s,dt,rng=Math.random){
   if(s.study.progress>=s.study.duration-1e-8){s.study.progress=s.study.duration;s.study.ready=true}
  }
  s.anger=clamp(s.anger+r.anger*step)
+ if(Math.abs(s.anger-PROTEST_MIN)<1e-9)s.anger=PROTEST_MIN
  s.heat=clamp(s.heat+step*(r.active?r.heating:-r.cooling))
  if(until>=limit||s.heat>=100-1e-8&&r.active||s.locked&&s.heat<1e-8){
  s.heat=r.active?100:0;s.locked=r.active;s.boost=false
@@ -407,8 +419,8 @@ export function tick(s,dt,rng=Math.random){
    s.march.splice(s.march.indexOf(p),1)
   }
  }
- s.next-=step
- if(s.next<=1e-8){
+ if(organizing)s.next-=step
+ if(s.anger>=PROTEST_MIN&&s.next<=1e-8){
  const list=Object.keys(s.tiles).filter(k=>!s.tiles[k].t&&s.tiles[k].off<=s.time)
  if(list.length){
   const large=s.anger>=40
@@ -418,7 +430,7 @@ export function tick(s,dt,rng=Math.random){
   const count=large?8+Math.floor(rng()*7):3+Math.floor(rng()*4)
   const seed=Math.floor(rng()*4294967296)
   s.lastMarch={side:origin.side,formation}
-  s.march.push({k,origin,formation,count,seed,start:s.time,progress:0,response:0,large,required:large?6:s.anger>=20?2:1})
+  s.march.push({k,origin,formation,count,seed,start:s.time,progress:0,response:0,large,required:large?6:s.anger>=30?2:1})
   s.bulletin++
  }
  s.next=Math.max(14,48-.29*s.anger-14*r.strain)
@@ -428,5 +440,6 @@ export function tick(s,dt,rng=Math.random){
  else {s.peakBonus=0;if(s.autoPeak)setBoost(s,true)}
  }
  regulate(s)
+ headlines(s)
  }
 }

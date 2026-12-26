@@ -2,7 +2,7 @@ import * as T from 'three'
 import {batch} from './models.js'
 import {ring,rock,pine,sphere} from './shapes.js'
 import {riverStatus,swimmingSpots} from './systems.js'
-import {stream,halfWidth,waterY} from './river.js'
+import {stream,halfWidth,waterY,fishingX,fishingZ} from './river.js'
 
 const tube=new T.TorusGeometry(.166,.048,8,22).rotateX(Math.PI/2)
 const band=new T.TorusGeometry(.166,.051,8,5,.38).rotateX(Math.PI/2)
@@ -100,6 +100,7 @@ function pool(scene,spot,id){
  const drops=new T.InstancedMesh(sphere,new T.MeshBasicMaterial({color:'#caf8ff'}),18)
  drops.boundingSphere=new T.Sphere(new T.Vector3(),2.4)
  people.add(drops)
+ people.traverse(m=>m.castShadow=false)
  const pose=new T.Object3D()
  return (t,level,active)=>{
   zone.visible=active
@@ -126,11 +127,12 @@ function pool(scene,spot,id){
 }
 
 // Leave a small clearing for picnic gear on the west bank.
-export const atPicnic=(x,z)=>swimmingSpots.some((s,id)=>id!==2&&Math.abs(z-s.z)<1.38&&Math.abs(x-stream(s.z)+halfWidth(s.z)+.71)<1.32)
+export const atPicnic=(x,z)=>Math.abs(x-fishingX)<1.91&&Math.abs(z-fishingZ)<1.42||
+ swimmingSpots.some((s,id)=>id!==2&&Math.abs(z-s.z)<1.38&&Math.abs(x-stream(s.z)+halfWidth(s.z)+.71)<1.32)
 export function riverside(scene,q,rand){
  const pools=swimmingSpots.map((spot,i)=>pool(scene,spot,i))
  // Rocky riffles, reed beds and a fishing landing break up the long reaches.
- for(const [z,side,n] of [[-35,-1,11],[-24,1,7],[-8,-1,12],[5.41,1,6],[11.7,-1,8],[18.6,-1,15],[32.2,1,11],[42,-1,18]]){
+ for(const [z,side,n] of [[-35,-1,11],[-24,1,7],[-8,-1,7],[5.41,1,6],[10.7,-1,8],[18.6,-1,15],[32.2,1,11],[42,-1,18]]){
   for(let j=0;j<n;j++){
    const k=z+(rand()-.5)*1.69,r=.14+rand()*.44
    const x=stream(k)+side*halfWidth(k)*(.23+.59*rand())

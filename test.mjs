@@ -24,7 +24,7 @@ test('Energia, computação, água, marketing e poluição',()=>{
  const r=rates(s);build(s,-1,1,1);assert.ok(rates(s).pollution>r.pollution)
 })
 test('Protestos, acordo, paralisação e retorno',()=>{
- const s=fresh();tick(s,46);assert.equal(s.march.length,1)
+ const s=fresh();s.anger=20;tick(s,46);assert.equal(s.march.length,1)
  const cash=s.cash;assert.ok(negotiate(s,s.march[0]));assert.equal(s.cash,cash-30)
  s.next=0;tick(s,1);tick(s,16);assert.equal(rates(s).income,0)
  tick(s,10);assert.equal(rates(s).income,10.5)

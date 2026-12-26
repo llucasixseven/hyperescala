@@ -43,8 +43,8 @@ export function terrain(scene,p,rand){
  const k=side<0?n+4-i:i,w=halfWidth(z),cx=stream(z),margin=cx+side*w
  if(k<4){
  const beach=shallows(side,z)
- const x=cx+side*w*[0,.41,.77-.12*beach,.947-.13*beach][k]
- return [x,[-.58,-.412,-.208,-.058][k],z,['#805d3d','#b28d5b','#d1ae79',beach>.41?'#f4da9e':'#afbc72'][k],.89+rand()*.11]
+ const x=cx+side*w*[0,.49,.8-.085*beach,.97-.09*beach][k]
+ return [x,[-.58,-.427,-.231,-.058][k],z,['#805d3d','#b28d5b','#d1ae79',beach>.41?'#f4da9e':'#afbc72'][k],.89+rand()*.11]
  }
  const raw=margin+((side===1?111:-40)-margin)*(k-4)/n
  const x=raw+side*Math.max(0,Math.abs(raw-37)-61)**2*.26
@@ -59,7 +59,7 @@ export function terrain(scene,p,rand){
  const colors=['#7cd8c8','#71e0cf','#37bcc0','#1699ae','#167f9f','#198ca4','#219ea6','#3fc0b7','#75d7bc']
  const riverMesh=ribbon(scene,316,8,(i,z)=>{
  const w=halfWidth(z),x=stream(z)+(i-4)*w*.25
- return [x,-.092+Math.sin(z*4+x*6)*.003,z,colors[i],.78+.27*w+rand()*.065]
+ return [x,-.092+Math.sin(z*4+x*6)*.003,z,colors[i],.546+.08*w+rand()*.065]
  },true)
  const rip=batch(),grassClumps=batch()
  for(let j=0;j<1030;j++){

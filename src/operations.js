@@ -1,3 +1,6 @@
+import {media,illustrate} from './photos.js'
+import {article} from './press.js'
+import {cropStress,fishing} from './systems.js'
 import {buildings,rates,upgrade,setGrid,promote,clock,availability,enclose,enclosure} from './game.js'
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota,riverStatus} from './systems.js'
 import {noisy,district} from './district.js'
@@ -22,7 +25,9 @@ function attributes(t,lv){
  if(t===9)return [['Guardas na guarita',a.guards+' / 3'],['Atraso em marchas grandes','+'+4*a.guards+' s']]
  return [['Estudos permitidos','Até nível '+lv]]
 }
-export function operations({get,panel,close,world,choose,say,town,neural,settings,council}){
+export function operations({get,panel,close,world,choose,say,town,neural,settings,openPaper,fishingPanel}){
+ let disconnect
+ function stopPhotos(){disconnect?.();disconnect=null}
  function place(t){close();choose(t)}
  function inspect(k){
   const s=get(),a=s.tiles[k]
@@ -36,7 +41,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const body=`<div class="comparison">${figure(lv)}${max?'':'<span>→</span>'+figure(lv+1)}</div>
    <div class="upgradeStats">${stats}
    ${t===8?`<p class="minor">Resistência atual · ${Math.ceil(a.hp)} pts. ${!a.hp?'Trecho rompido. Repare para conter as marchas.':expired?'Manutenção acústica vencida.':'Manutenção em '+Math.ceil(a.until-s.time)+' s.'}</p>`:''}
-   ${t===9?`<p class="minor">Guardas no vale · ${guardCount(s)}. Um ou dois dispersam marchas pequenas. Contra as grandes, ganham tempo para negociar. Construa mais guaritas para ampliar a equipe.</p>`:''}
+   ${t===9?`<p class="minor">Guardas no vale · ${guardCount(s)}. 1 ou 2 dispersam marchas pequenas. +4 s por guarda nas grandes.</p>`:''}
    ${a.off>s.time?`<p class="warn">Parado por mais ${Math.ceil(a.off-s.time)} s.</p>`:''}
    ${noisy(t)&&!max?'<p class="minor">O ruído aumenta em 12% da emissão original.</p>':''}
    ${!max&&s.cash<cost?`<p class="warn">Faltam ${cash(Math.ceil(cost-s.cash))} para melhorar.</p>`:''}</div>`
@@ -81,8 +86,8 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    <p class="fine" id="modeDesc"></p>
    <label class="bidbar" for="allocation">Parte da geração para guardar <b id="allocationText"></b></label>
    <input id="allocation" type="range" min="0" max="100" step="5" value="${allocation}">
-   <div id="balance"></div>`:`<p>Construa uma bateria para reservar energia para o pico das 18h e para o overclock. Sem bateria, toda a geração vai direto para o vale.</p>`}
-   <p class="fine">A falta de energia reduz a produção e atrasa a pesquisa. Cada 1 MW guardado por um segundo acumula 1 MJ.</p>`
+   <div id="balance"></div>`:`<p>Instale uma bateria para guardar energia.</p>`}
+   <p class="fine">Déficit elétrico reduz produção e pesquisa.</p>`
   const buttons=[]
   if(r.capacity)buttons.push(['Aplicar distribuição',()=>{
    setGrid(s,mode,allocation);close()
@@ -118,7 +123,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const s=get(),p=s.promo,available=campaignCost(s,0)!==null
   let body=`<div class="cellPack"><div class="jobTitle"><b>Tokens por conta</b><strong>${Math.floor(s.tokens)} / ${quota(s)}</strong></div>
    ${meter(s.tokens/quota(s)*100)}<small>${s.tokens>=quota(s)?'Limite atingido · −5 de aprovação. ':''}A cota é renovada à meia-noite.</small></div>
-   <p class="fine">Sua empresa cobre a oferta. A aprovação sobe durante a campanha, mas o consumo extra aumenta a pressão nas ruas. Esgotar a cota custa 5 pontos de aprovação.</p>`
+   <p class="fine">A empresa paga a oferta. Cota esgotada custa 5 pontos de aprovação.</p>`
   if(p)body+=`<div class="story"><strong>${p.name} · ${Math.ceil(p.until-s.time)} s restantes</strong><br>${p.text}<br>+${p.approval} de aprovação · −${p.discount}% de receita<br>Custo até agora · ${cash(p.cost+p.waived)}</div>`
   else if(s.lastPromo)body+=`<p class="fine">Última campanha · ${s.lastPromo.name}<br>${cash(s.lastPromo.cost)} de lançamento e ${cash(s.lastPromo.waived)} em receita cedida.</p>`
   if(!available)body+='<p class="warn">Construa um escritório de marketing para lançar uma campanha.</p>'
@@ -146,12 +151,25 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const plan=s.study||studyPlan(s),labs=qualified(s,plan),last=neurons.find(n=>n.id===s.nodes.at(-1))
   const post=(icon,author,tag,title,text,link='',extra='')=>`<article class="storyPost">
    <div class="postMeta"><i>${icon}</i><b>${author}</b><small>${tag}</small></div>
-   <h3>${title}</h3><p>${text}</p>${extra}
+   ${media(icon,author)}<h3>${title}</h3><p>${text}</p>${extra}
    ${link?`<button id="${link[0]}">${link[1]} <span>›</span></button>`:''}</article>`
   const today=`<article class="frontPage storyPost" data-weather="${w.name}">
    <div class="postMeta"><b>Tempo no Ipê</b><small>Hoje</small></div>
-   <div class="weatherPic"><div><b>${w.temp}°</b><strong>${w.name}</strong></div>${cartoon(w.name)}</div>
+   ${media('weather','Tempo no vale')}
    <h3>${w.title}</h3><p>${w.story}</p><div class="tomorrow">Amanhã · ${next.name} · ${next.temp}°</div></article>`
+  const issues=s.issues||[]
+  const extra=issues.map((issue,i)=>{
+   const story=article(issue)
+   return `<article class="storyPost archived"><div class="postMeta"><b>${issue.unread?'LER AGORA':'EDIÇÃO EXTRA'}</b><small>Dia ${issue.day}</small></div>
+    <h3>${story.title}</h3><button id="issue${i}">${story.legend} · ${story.metric} <span>›</span></button></article>`
+  })
+  const dry=cropStress(s).filter(n=>n>=.5).length
+  const crops=post('FA','Boa Vista',dry+' de 6 campos secos',dry?'Nem o espantalho aguenta':'Deu verde na porteira',
+   dry?'A palha está tomando conta dos canteiros. O vizinho pergunta se a nuvem dos servidores também faz chover.':'A lavoura está de pé. O milho da festa junina está garantido por enquanto.')
+  const f=fishing(s)
+  const fish=post('PE','Clube de pesca',f.label,['O almoço mordeu a isca','Cadê o peixe que estava aqui?','A turma pendurou as varas'][f.stage],
+   f.stage?'O rio mudou e o peixe sumiu. A turma do píer cobra água fresca. A aprovação caiu '+f.penalty+' pontos.':'O pessoal do píer jura que a maior tilápia do vale escapou por um triz.',
+   ['newsFish','Ver pesqueiro'])
   const guards=guardCount(s),teams=patrols(s),repairs=Object.values(s.tiles).some(t=>t.t===8&&t.until<=s.time)
   const streets=post('VR','Voz das Ruas',report.trend,report.headline,report.story,['newsTown','Ver manifestações'],
    `<div class="riskBand"><b>${report.marching?'Marcha nas ruas':'Risco de protesto · '+report.risk.toLowerCase()}</b><span>Aprovação ${pop}%</span></div>`)
@@ -162,6 +180,10 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
     power<0?'A térmica é barata e dá conta do recado. A fumaça é que não respeita o muro. Os painéis solares custam mais, mas ganham a vizinhança.':'Sem fumaça nova na pauta de hoje. Fique de olho na demanda do fim da tarde.')+
    (s.era===0?' A solar chega no nível 2.':''),['newsGrid','Ajustar a rede'])
   const bathing=riverStatus(s,w)
+  const port=post('CA','Mercado do Cais',['Fechado','Sem feira','Sem passeios','Aberto'][bathing.count],
+   ['Até a canoa foi pra casa','Só sobrou o remo','O barqueiro deu meia-volta','A feira chegou de barco'][bathing.count],
+   ['Os vendedores recolheram as barracas. Nem as canoas ficaram.','A feira fechou. Só os canoeiros continuam no rio.','O passeio está suspenso. A feira ainda abre de manhã.','Tem fruta no cais e passeio na ponte. O barco já sai lotado!'][bathing.count],
+   ['newsPort','Ver ponte e mercado'])
   const river=post('RI','Rádio Ribeirinha','Rio em '+Math.ceil(s.river)+'%',
    s.river<=0?'O último peixe foi embora':!bathing.count?'As boias penduraram as chuteiras':bathing.count<3?'Todo mundo no poço do campus!':'A bola caiu no rio. De novo.',
    (s.river<=0?'O leito virou uma estrada de poeira. O povo está perdendo a paciência. ':!bathing.count?(bathing.temp>=30?'O rio virou uma sopa. A turma levou as boias para casa. ':'O rio mal cobre o chinelo. Até o pessoal da boia foi embora. '):bathing.count<3?'A turma está espremida nos trechos mais fundos e frescos. ':'O jogo de bola na água só parou pra buscar o picolé. ')+
@@ -205,15 +227,18 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const heritage=s.land.plots[museum.k]?post('ML','Memória da Lagoa','Patrimônio','Até o fóssil foi despejado',
    'A demolição do museu custou 22 pontos de revolta. O acervo está de mudança e os vizinhos querem saber quem vai guardar o dinossauro.'):''
   const deal=s.land.council.deals?post('FO','Folha do Ipê',favored(s)?'Acordo ativo':'Acordo encerrado','Carimbo da prefeitura bate recorde de velocidade',
-   'O último envelope rendeu 6 pontos de revolta. '+(favored(s)?'Compras diretas saem 25% mais baratas e as multas caem 60%.':'O balcão voltou a cobrar o preço cheio.'),['newsCouncil','Visitar a prefeitura']):''
+   'O último envelope rendeu 6 pontos de revolta. '+(favored(s)?'Compras diretas saem 25% mais baratas e as multas caem 60%.':'O balcão voltou a cobrar o preço cheio.')):''
   const parkNews=s.land.taps[parkIndex]?post('PS','Voz da Serra','Parque','Até o pedalinho entrou em greve',
    'A empresa puxou um cano até a cachoeira. Os banhistas trocaram as boias por cartazes e o clube de pesca agora se reúne na porta do datacenter.'):''
-  const body=`<section class="edition" aria-label="Feed do Vale">${report.marching?streets+watch+today:today+streets}${parkNews+heritage+deal}${repairs?publicPost:''}${energy+river+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market}
+  const saved=unread=>extra.filter((_,i)=>issues[i].unread===unread).join('')
+  const body=`<section class="edition" aria-label="Feed do Vale">${saved(true)}${report.marching?streets+watch+today:today+streets}
+   ${f.stage?fish:''}${dry?crops:''}${parkNews+heritage+deal}${repairs?publicPost:''}${energy+river}${f.stage?'':fish}${dry?'':crops}
+   ${port+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market+saved(false)}
    <button id="topFeed">Voltar ao início ↑</button></section>`
   const data=`<div id="phoneData"><section><small>NÍVEL ${s.era+1}</small><h3>Vale do Ipê</h3>
    <b>${pop}%</b> aprovação<br><b>${region.mood}%</b> satisfação<br><b>${region.level}</b> ruído
    <div class="dataNote">${w.temp}° · ${w.name}</div>
-   <button id="waterMap">Terrenos</button><button id="toTown">Bairro</button></section></div>`
+   <button id="toTown">Bairro</button></section></div>`
   const status=`<span>${stamp}</span><i></i><span>Dia ${w.day} <svg viewBox="0 0 42 13" fill="currentColor"><path d="M1 11V9h2v2m2 0V7h2v4m2 0V4h2v7m2 0V1h2v10"/><rect x="19" y="1" width="20" height="11" rx="2" fill="none" stroke="currentColor"/><rect x="21" y="3" width="14" height="7" rx="1"/><path d="M40 5h2v4h-2z"/></svg></span>`
   panel('phone',status,indices===true?'Painel do vale':'O Correio do Ipê','<div id="phoneScroll">'+(indices===true?data:body)+'</div>'+tabs,[])
   on('settingsTab',settings);on('exitPhone',close)
@@ -221,24 +246,24 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   on('newsTab',()=>phone());on('dataTab',()=>phone(true))
   if(indices===true){
    $('phoneData').append($('stats'));$('stats').hidden=false
-   on('waterMap',()=>$('territory').click());on('toTown',()=>town.hub())
+   on('toTown',()=>town.hub())
    return
   }
   on('newsGrid',grid);on('newsAds',marketing);on('newsModel',neural)
-  on('newsCouncil',council)
+  on('newsFish',fishingPanel)
+  on('newsPort',()=>$('r4').click())
+  issues.forEach((issue,i)=>{
+   on('issue'+i,()=>openPaper(issue,true))
+   const el=$('issue'+i)
+   if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(issue.photo)){
+    const img=document.createElement('img')
+    img.src=issue.photo;img.alt=article(issue).section;el.before(img)
+   }
+  })
+  disconnect=illustrate(world,s,$('phoneScroll'))
   on('newsTown',()=>$('r5').click());on('newsNoise',()=>town.hub(1))
   on('newsRiver',()=>$('r4').click());on('newsContracts',()=>contracts(s,panel,close,say))
   on('topFeed',()=>$('phoneScroll').scrollTop=0)
  }
- return {inspect,grid,marketing,phone}
-}
-function cartoon(name){
- const hot=name==='Onda de calor'||name==='Seca',rain=name==='Chuva'
- const spokes=Array.from({length:12},(_,i)=>`<path transform="rotate(${30*i} 68 48)" d="M68 7v7"/>`).join('')
- return `<svg viewBox="0 0 140 100" fill="none" stroke="#253145" stroke-width="3" stroke-linecap="round" aria-hidden="true">
-  ${spokes}<circle cx="68" cy="48" r="28" fill="${hot?'#ff8647':'#ffdf52'}"/>
-  ${hot?'<path d="m51 39 9 4-8 2m31-6-8 4 8 2M57 61q10-16 20 0z" fill="#453149"/><path d="M98 34q-13 18 0 18t0-18" fill="#75daff"/>':'<path d="M48 43h40m-37 0q7 21 14 0m5 0q7 21 14 0" fill="#253145"/><path d="M61 57q7 9 15 0"/>'}
-  <path d="M13 81a10 10 0 0 1 3-20 14 14 0 0 1 27 3 9 9 0 0 1 3 17z" fill="white"/>
-  ${rain?'<path d="M58 72a15 15 0 0 1 8-29 22 22 0 0 1 43 4 14 14 0 0 1 9 25z" fill="#91abcb"/><path d="m70 80-6 11m24-11-6 11m24-11-6 11" stroke="#2774be" stroke-width="5"/>':''}
- </svg>`
+ return {inspect,grid,marketing,phone,stopPhotos}
 }

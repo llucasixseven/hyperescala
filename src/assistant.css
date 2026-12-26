@@ -1,0 +1,61 @@
+#train strong svg{display:block}
+#pipe{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;overflow:hidden}
+#pipe[data-mood=guide]{pointer-events:auto;background:#081d3042}
+#spotlight{position:absolute;border:2px solid #d3ff91;box-shadow:0 0 0 2000px #040e215e,0 0 0 7px #c2ff5544;border-radius:18px;animation:guideHalo 1.5s infinite ease-in-out}
+#pipe[data-mood=guide]:has(#spotlight[hidden]){background:#0a182c88;backdrop-filter:blur(3px)}
+.buddy{display:flex;align-items:center;position:relative;max-width:calc(100vw - 18px);gap:14px;animation:arrive .37s cubic-bezier(.2,.8,.24,1.32)}
+.pipeBot{display:block;width:clamp(134px,23vw,237px);height:auto;overflow:visible;filter:drop-shadow(0 9px 16px #05133a44)}
+.bubble{position:relative;background:#132231fa;border:1px solid #64848f;border-radius:25px;padding:20px 22px;width:min(386px,51vw);box-shadow:0 5px 0 #0e1727,0 20px 50px #04162955}
+.bubble:before{content:"";position:absolute;left:-10px;top:46%;width:17px;height:17px;border:solid #64848f;border-width:0 0 1px 1px;background:#132231;transform:rotate(45deg)}
+.guideLine{display:flex;align-items:center;justify-content:space-between;gap:9px;color:#82f3dc;font-weight:800;font-size:13px}
+.guideLine button{font-size:13px;padding:6px;color:#c3d3df}
+#pipe h2{font-size:26px;line-height:1.08;margin:12px 0 7px;font-weight:800}
+#pipe p{font-size:15px;margin:0 0 15px;color:#eff8ff}
+#nextGuide{margin-left:auto;background:#c1fa52;color:#192228;padding:12px 18px;border-radius:12px;font-weight:800;font-size:14px}
+#pipe:not([data-mood=guide]) .buddy{position:absolute;top:var(--top);right:calc(var(--pad) + 59px);gap:7px;max-width:min(47vw,380px)}
+#pipe:not([data-mood=guide]) .pipeBot{width:72px}
+#pipe:not([data-mood=guide]) .bubble{pointer-events:auto;width:auto;max-width:295px;border-radius:16px;padding:10px 31px 10px 14px}
+#pipe:not([data-mood=guide]) p{font-size:12px;margin:2px 0 0;line-height:1.4}
+#pipe strong{color:#82f3dc;font-size:12px}
+#pipe[data-mood=alert] strong{color:#ffb25d}
+#pipe[data-mood=alert] .botEyes{fill:#ffb25d}
+#pipe[data-mood=alert] .botMouth{transform:rotate(180deg)}
+#closeTip{position:absolute;right:3px;top:3px;font-size:20px;width:28px;height:28px}
+.floatBot,.botAura,.botEyes,.botMouth,.leaves,.robotHead,.botHand,.waveBot{transform-box:fill-box;transform-origin:center}
+.floatBot{animation:levitate 2.8s ease-in-out infinite}
+.botAura{animation:glowUnder 2.8s ease-in-out infinite}
+.botEyes{animation:blink 4.4s ease-in-out infinite}
+.leaves{transform-origin:50% 100%;animation:sway 3s infinite ease-in-out}
+.robotHead{animation:listen 5s ease-in-out infinite}
+.waveBot{animation:wave 2.8s infinite ease-in-out;transform-origin:6% 40%}
+.botHand{animation:wave 3.3s infinite reverse ease-in-out;transform-origin:90% 40%}
+.propulsion{animation:boostRing .67s ease-in-out infinite}
+.speaking .robotHead{animation:bounceBot .18s ease-in-out 3}
+@keyframes guideHalo{50%{border-color:white;box-shadow:0 0 0 2000px #040e215e,0 0 0 3px #c2ff5521}}
+@keyframes arrive{from{transform:scale(.6) translateY(35px);opacity:0}}
+@keyframes levitate{0%,100%{transform:translateY(3px) rotate(2deg)}50%{transform:translateY(-9px) rotate(-3deg)}}
+@keyframes glowUnder{50%{opacity:.17;transform:scale(.77)}}
+@keyframes sway{50%{transform:rotate(9deg)}}
+@keyframes blink{0%,34%,37%,91%,94%,100%{transform:scaleY(1)}35.5%,92%{transform:scaleY(.084)}}
+@keyframes listen{50%{transform:rotate(6deg) translateX(3px)}}
+@keyframes bounceBot{50%{transform:translateY(-4px) scale(1.034,.956)}}
+@keyframes wave{40%,61%{transform:rotate(-42deg)}51%{transform:rotate(-61deg)}}
+@keyframes boostRing{50%{opacity:.3;transform:translateY(4px)}}
+@media(max-height:540px),(max-width:750px){
+ #pipe .bubble{padding:10px 15px;width:min(345px,54vw);border-radius:16px}
+ #pipe .buddy{gap:9px}
+ #pipe h2{font-size:20px;margin:5px 0 6px}
+ #pipe p{font-size:13px;line-height:1.36;margin-bottom:8px}
+ #pipe .guideLine,#pipe .guideLine button{font-size:12px}
+ #nextGuide{padding:9px 13px}
+ #pipe:not([data-mood=guide]) .buddy{top:calc(var(--top) + 51px);right:var(--pad);max-width:min(340px,75vw)}
+ #pipe:not([data-mood=guide]) .pipeBot{width:55px}
+ .pipeBot{width:clamp(90px,19vw,154px)}
+}
+@media(orientation:portrait) and (max-width:560px){
+ #pipe[data-mood=guide] .buddy{flex-direction:column}
+ #pipe[data-mood=guide] .bubble{width:87vw}
+ #pipe[data-mood=guide] .bubble:before{left:49%;top:-10px;transform:rotate(135deg)}
+ #pipe:not([data-mood=guide]) .buddy{top:calc(var(--top) + 65px);right:var(--pad);max-width:80vw}
+}
+@media(prefers-reduced-motion:reduce){#pipe *{animation:none!important}}

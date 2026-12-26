@@ -12,6 +12,8 @@ import {falls as drop,uplandGround} from './src/uplands.js'
 import {stream,halfWidth,waterY} from './src/river.js'
 import {riverStatus,swimmingSpots} from './src/systems.js'
 import {park,parkIndex} from './src/land.js'
+import {pond,shores} from './src/ponds.js'
+import {bridgeX,bridgeHalf,deckHeight} from './src/river.js'
 test('As quatro formações param do lado de fora do painel, inclusive na aproximação diagonal',()=>{
  for(let formation=0;formation<4;formation++)for(const sign of [-1,1])for(const vertical of [true,false]){
   const origin=vertical?{x:sign*4,z:3}:{x:3,z:sign*4}
@@ -73,7 +75,7 @@ test('A largura e as curvas do rio variam sem invadir o campus nem a fazenda',()
   assert.ok(w>0&&stream(z)+w< -7.5)
   min=Math.min(w,min);max=Math.max(w,max)
  }
- assert.ok(max>min*2.5)
+ assert.ok(min>5.5&&max-min>1.45&&max/min<1.48)
  for(const {z} of swimmingSpots)assert.ok(halfWidth(z)>1.7)
 })
 test('Os banhistas acompanham a superfície, deixam o rio raso ou quente e voltam quando ele se recupera',()=>{
@@ -96,6 +98,35 @@ test('Os banhistas acompanham a superfície, deixam o rio raso ou quente e volta
  check(100,100,0)
  assert.ok(riverStatus(s).temp>=30)
  check(340,100,2);check(580,0,0);check(581,100,3)
+})
+test('O cais, as canoas e os barcos fecham em etapas, com movimento dos animais no pasto',()=>{
+ const s=fresh(),scene=new T.Scene(),cam=new T.OrthographicCamera(-16,16,10,-10,.1,120)
+ cam.position.set(0,20,20);cam.lookAt(0,0,0);cam.updateMatrixWorld()
+ const draw=valley(scene)
+ const visible=()=>['Passeios de barco','Feira aberta','Canoagem'].map(k=>scene.getObjectByName(k).visible)
+ draw(0,s,false,cam,false)
+ const cow=scene.getObjectByName('Vaca 0'),head=cow.getObjectByName('Cabeça')
+ const pos=cow.position.clone(),angle=head.rotation.z
+ draw(2,s,false,cam,false)
+ assert.ok(cow.position.distanceTo(pos)>.1)
+ draw(7,s,false,cam,false)
+ assert.ok(head.rotation.z<angle-.4)
+ for(const [level,n] of [[100,3],[64,2],[49,1],[23,0],[95,3]]){
+  s.river=level;draw(10,s,false,cam,false)
+  assert.deepEqual(visible(),[n>=3,n>=2,n>=1])
+ }
+ assert.equal(deckHeight(bridgeX+bridgeHalf),0)
+ assert.ok(deckHeight(bridgeX)>.9)
+})
+test('Os três lagos cabem nas margens e recuam conforme o volume armazenado',()=>{
+ const s=fresh(),scene=new T.Scene()
+ shores.forEach((rim,i)=>{
+  assert.ok(rim.every(p=>Math.abs(p.x)*1.18<1.52&&Math.abs(p.z)*1.18<1.52))
+  assert.ok(rim.some(p=>p.length()<.95)&&rim.some(p=>p.length()>1.2))
+  const draw=pond(scene,i),water=scene.children.at(-1).getObjectByName('Espelho de água')
+  s.land.stock[i]=25;draw(s,null,3);assert.equal(water.scale.x,.5)
+  s.land.stock[i]=0;draw(s,null,4);assert.equal(water.visible,false)
+ })
 })
 test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
  for(const t of [0,1,2,3,4,6,7,8,9])for(const lv of [1,2,3]){

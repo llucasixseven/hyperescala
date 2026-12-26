@@ -3,7 +3,7 @@ import {model,release} from './models.js'
 import {marchModel,positionMarch} from './crowd.js'
 import {valley} from './valley.js'
 import {catalog,clock,invalid,key} from './game.js'
-import {specs,level,patrols} from './systems.js'
+import {specs,level,patrols,riverStatus,fishing,cropStress} from './systems.js'
 import {districts,bounds,parcels,forSale,deed} from './land.js'
 import {propertyModel} from './architecture.js'
 import {edgeRotation,snapEdge} from './barriers.js'
@@ -73,7 +73,7 @@ export function view(canvas,api){
    over=districts[key(p.x,p.z)]
    mouse=null
   }
-  const lot=forSale(s,over)?deed(over):null
+  const lot=over?.civic||forSale(s,over)?deed(over):null
   const selected=lot&&update.models.get(lot.k)
   border.visible=!!selected?.visible
   if(border.visible){
@@ -159,7 +159,7 @@ export function view(canvas,api){
  const box=new T.Box3(),point3=new T.Vector3()
  for(let x=Math.round(a.x)-2;x<=Math.round(a.x)+2;x++)for(let z=Math.round(a.z)-2;z<=Math.round(a.z)+2;z++){
   const lot=districts[key(x,z)]
-  if(!lot?.civic)continue
+  if(lot?.kind!=='farm')continue
   const r=.435
   box.min.set(x-r,.04,z-r);box.max.set(x+r,1.19,z+r)
   if(!ray.ray.intersectBox(box,point3))continue
@@ -217,7 +217,7 @@ export function view(canvas,api){
  prev=d;return
  }
  const delta=point(a.x,a.y).sub(point(x,y))
- center.add(delta);center.x=clamp(center.x,bounds.left-3,bounds.right+4);center.z=clamp(center.z,bounds.north,bounds.south);camera()
+ center.add(delta);center.x=clamp(center.x,bounds.left-23,bounds.right+4);center.z=clamp(center.z,bounds.north,bounds.south);camera()
  }
  canvas.onpointerup=e=>{
  if(!moved&&fingers.has(e.pointerId)){
@@ -240,7 +240,7 @@ export function view(canvas,api){
  const fx=new T.InstancedMesh(new T.TorusGeometry(.122,.011,5,22).rotateX(-Math.PI/2),new T.MeshBasicMaterial({toneMapped:false}),parcels.length*4)
  fx.frustumCulled=false;fx.count=0;scene.add(fx)
  const hub=new T.Object3D(),led=new T.Color(),tint=new T.Color()
- let lastTime=0,spin=0
+ let lastTime=0,spin=0,shadowState=''
  function peakLighting(s,t){
  const {hour}=clock(s.time)
  const fade=(a,b)=>T.MathUtils.smoothstep(hour,a,b)
@@ -287,6 +287,11 @@ export function view(canvas,api){
  if(count){fx.instanceMatrix.needsUpdate=true;fx.material.color.copy(tint)}
  }
  function frame(s,t,dt){
+ const footprint=[riverStatus(s).count,fishing(s).stage,...cropStress(s).map(v=>Math.round(v*2))].join()
+ if(footprint!==shadowState){
+  renderer.shadowMap.needsUpdate=true
+  shadowState=footprint
+ }
  if(land!==s.land||revision!==s.land.version)sync(s)
  if(land!==s.land||revision!==s.land.version||Math.hypot(sun.target.position.x-center.x,sun.target.position.z-center.z)>3){
   land=s.land;revision=s.land.version
@@ -379,10 +384,29 @@ export function view(canvas,api){
   return cachedImage
  }
  function renderPreview(item,camera,w,h){
-  const scene=new T.Scene(),target=new T.WebGLRenderTarget(w,h,{samples:4,colorSpace:T.SRGBColorSpace})
+  const scene=new T.Scene()
   const light=new T.DirectionalLight(0xfff2df,2.9)
   light.position.set(-3,6,4)
   scene.add(item,light,new T.HemisphereLight(0xecf5ff,0xb8cadd,1.9))
+  try{return capture(scene,camera,w,h)}finally{release(item)}
+ }
+ function photo(s,x,z,size,y=.24,angle=.56,elevation=.63){
+  const half=size*.5
+  const lens=new T.OrthographicCamera(-half,half,half*.51,-half*.51,.1,180)
+  lens.position.set(x+Math.sin(angle)*31,y+31*Math.tan(elevation),z+Math.cos(angle)*31)
+  lens.lookAt(x,y,z);lens.updateMatrixWorld()
+  const tools=[border,cursor,range,edgeCursor,...Object.values(ghosts)].filter(obj=>obj.visible)
+  for(const obj of tools)obj.visible=false
+  try{
+   update(lastTime,s,false,lens,false,true)
+   return capture(scene,lens,540,276,true)
+  }finally{
+   update(lastTime,s,api.tool()>=0||!!api.moving(),cam,false,true)
+   for(const obj of tools)obj.visible=true
+  }
+ }
+ function capture(scene,camera,w,h,photo=false){
+  const target=new T.WebGLRenderTarget(w,h,{samples:photo?0:4,colorSpace:T.SRGBColorSpace})
   const data=new Uint8Array(w*h*4)
   const previous=renderer.getRenderTarget()
   try{
@@ -391,14 +415,14 @@ export function view(canvas,api){
    renderer.readRenderTargetPixels(target,0,0,w,h,data)
   }finally{
    renderer.setRenderTarget(previous)
-   release(item);target.dispose()
+   target.dispose()
   }
   const image=document.createElement('canvas')
   image.width=w;image.height=h
   const ctx=image.getContext('2d'),pixels=ctx.createImageData(w,h),stride=w*4
   for(let y=0;y<h;y++)pixels.data.set(data.subarray(y*stride,(y+1)*stride),(h-1-y)*stride)
   ctx.putImageData(pixels,0,0)
-  return image.toDataURL()
+  return photo?image.toDataURL('image/jpeg',.86):image.toDataURL()
  }
  function focus(x,z,scale=1.6){
  clearHover()
@@ -409,5 +433,5 @@ export function view(canvas,api){
  }else goal=scale
  camera()
  }
- return {sync,frame,reset,magnify,preset,project,preview,lotPreview,focus,parkZoom,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
+ return {sync,frame,reset,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }

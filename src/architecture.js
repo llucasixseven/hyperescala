@@ -1,3 +1,5 @@
+import * as T from 'three'
+import {cropStress} from './systems.js'
 import {farmland} from './land.js'
 import {batch} from './models.js'
 import {rock,pine,dome,ring} from './shapes.js'
@@ -306,7 +308,8 @@ export function propertyModel(a,preview=false){
  if(!preview)item.position.set(a.cx,0,a.cz)
  return item
 }
-export function farm(q){
+export function farm(q,scene){
+ const plots=[]
  const {b,cyl}=q,rand=generator(27,63)
  const left=farmland.x-.39,right=left+farmland.w-.22,top=farmland.z-.39,bottom=top+farmland.d-.22
  const fence=(x,z,len,along)=>{
@@ -328,12 +331,34 @@ export function farm(q){
   b(-1.3+i*.717,.478,-4.66,.145,.071,.145,ivory)
  }
  function field(x,z,w,d,c,light,along=false){
-  b(x,.034,z,w,.045,d,'#8e6038')
-  const n=Math.floor((along?d:w)/.19)
-  for(let i=0;i<n;i++){
-   const offset=((i+.5)/n-.5)*(along?d:w),h=.074+rand()*.127
-   b(x+(along?0:offset),.059+h/2,z+(along?offset:0),along?w-.14:.126,h,along?.126:d-.14,i%5?c:light)
+  const rows=batch(),n=Math.floor((along?d:w)/.19),len=((along?w:d)-.14)/6
+  b(x,.034,z,w,.045,d,'#915835')
+  const stalks=[]
+  for(let i=0;i<n;i++)for(let j=0;j<6;j++){
+   const across=((i+.5)/n-.5)*(along?d:w),offset=((j+.5)/6-.5)*((along?w:d)-.14)
+   const h=.094+rand()*.124
+   rows.b(x+(along?offset:across),.059+h/2,z+(along?across:offset),along?len:.13,h,along?.13:len,i%5?c:light)
+   stalks.push({h,loss:.38*rand()+.24*Math.sin(i*.6+j*.84),dry:new T.Color(rand()<.68?'#c19359':'#f0c97d')})
   }
+  const patch=rows.done(),mesh=patch.children[0]
+  patch.name='Lavoura '+plots.length
+  scene.add(patch)
+  const colors=mesh.instanceColor.array.slice(),tint=new T.Color()
+  let last=-1
+  plots.push(stress=>{
+   stress=Math.round(stress*48)/48
+   if(stress===last)return
+   last=stress
+   const m=mesh.instanceMatrix.array
+   stalks.forEach(({h,loss,dry},i)=>{
+    const fade=T.MathUtils.smoothstep(stress*1.54-loss,0,1)
+    const size=h*(1-.87*fade)
+    m[i*16+5]=size;m[i*16+13]=.059+size/2
+    m[i*16+(along?0:10)]=len*(1-.6*fade)
+    mesh.setColorAt(i,tint.fromArray(colors,3*i).lerp(dry,fade))
+   })
+   mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+  })
  }
  field(-4.974,-14.24,4.13,6.95,'#daa53c','#f0c855')
  field(-.521,-14.24,4.1,6.95,'#669638','#91b543',true)
@@ -351,13 +376,41 @@ export function farm(q){
  }
  b(8.46,.137,-6.97,.28,.212,.795,'#7d6445')
  b(8.46,.248,-6.97,.21,.027,.734,'#6bbdce')
- for(const [x,z,dir] of [[9,-5.51,1],[10.67,-6.86,-1],[9.6,-8.23,-1],[12.11,-5.96,1],[10,-7.05,1]]){
-  for(const i of [-1,1])for(const j of [-1,1])b(x+i*.125,.146,z+j*.074,.048,.213,.045,ink)
-  q.round(x,.284,z,.389,.195,.202,ivory)
-  b(x-.062*dir,.32,z,.173,.134,.211,'#463832')
-  q.round(x+.217*dir,.313,z,.151,.171,.159,'#483732')
-  b(x+.289*dir,.29,z,.055,.077,.112,'#f3b28d')
- }
+ const cows=[[9.17,-5.76,1],[10.85,-6.38,-1],[9.65,-8.45,-1],[11.91,-5.53,1],[11.58,-7.69,1]].map(([x,z,dir],i)=>{
+  const cow=new T.Group(),neck=new T.Group(),torso=batch(),head=batch(),legs=[]
+  cow.name='Vaca '+i;neck.name='Cabeça'
+  torso.shadow(0,.039,0,.764,.434)
+  torso.round(0,.282,0,.421,.214,.217,ivory)
+  torso.b(-.062,.31,0,.173,.154,.221,'#463832')
+  torso.b(-.226,.226,0,.026,.214,.027,ink,0,0,-.13)
+  head.round(.079,.008,0,.183,.166,.169,'#483732')
+  head.round(.163,-.046,0,.074,.087,.142,'#f3b28d')
+  for(const sign of [-1,1]){
+   head.b(.106,.023,.084*sign,.029,.03,.013,ivory)
+   head.b(.019,.081,.09*sign,.082,.03,.084,'#332935',sign*.44)
+   head.b(.206,-.031,.027*sign,.013,.022,.019,'#8d615a')
+   for(const j of [-1,1]){
+    const leg=batch()
+    leg.b(0,-.096,0,.052,.177,.051,ivory)
+    leg.b(0,-.183,0,.056,.038,.055,ink)
+    const part=leg.done()
+    part.position.set(j*.131,.239,sign*.072)
+    cow.add(part);legs.push(part)
+   }
+  }
+  neck.position.set(.172,.3,0);neck.add(head.done())
+  cow.add(torso.done(),neck);cow.traverse(m=>m.castShadow=false);scene.add(cow)
+  return t=>{
+   const phase=(t+i*3.42)%(12+i*.82),step=Math.min(1,phase/4.7)
+   const theta=Math.PI*2*step
+   const graze=T.MathUtils.smoothstep(phase,4,5.7)*(1-T.MathUtils.smoothstep(phase,10+i*.82,12+i*.82))
+   cow.position.set(x+dir*.371*Math.sin(theta),.012,z+.254*Math.cos(theta))
+   cow.rotation.y=Math.atan2(Math.sin(theta)*.254,dir*Math.cos(theta)*.371)
+   neck.rotation.z=-.075-graze*(.99+.113*Math.cos(t*3+i))
+   neck.rotation.y=.12*Math.cos(t*1.4+i)
+   legs.forEach((leg,j)=>leg.rotation.z=(j===0||j===3?1:-1)*.356*Math.sin(theta*5))
+  }
+ })
  // A farmhouse faces the gravel driveway. The barn and silos sit behind it.
  house(local(q,{cx:.536,cz:-5.638,w:2.156,d:1.494,face:0}),generator(99,47),false,'')
  q.at(13.61,0,-7.32,1)
@@ -391,5 +444,9 @@ export function farm(q){
   const r=j<0?.364:.249
   b(tractor+i*.199,.05+r/2,-6.911+j*.225,r,.111,r,'#253543',0,0,Math.PI/2,rock)
   b(tractor+i*.216,.05+r/2,-6.911+j*.225,.087,r*.61,r*.61,'#ffd965')
+ }
+ return (s,t)=>{
+  cropStress(s).forEach((stress,i)=>plots[i](stress))
+  for(const cow of cows)cow(t)
  }
 }

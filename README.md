@@ -4,6 +4,10 @@
 
 Construa datacenters e laboratórios, escolha os atributos do modelo Ipê e decida como dividir energia entre o vale e as baterias. A população reage ao barulho, às cobranças e ao consumo de água e eletricidade.
 
+## Pipê e o tutorial
+
+Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove etapas e destaca os controles no mapa. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação. Em **Celular → Ajustes**, é possível rever o tutorial, silenciar a voz eletrônica e desligar as dicas separadamente. Os sons são gerados no navegador após a primeira interação.
+
 ## Executar localmente
 
 Com Node.js 24 e npm, execute na raiz do projeto
@@ -81,11 +85,17 @@ Quando a reserva acaba, o overclock desliga se a geração for insuficiente. A b
 
 ## Celular, clima e opinião pública
 
-O smartphone no canto superior direito vibra na tela e mostra **!** quando chega uma notícia do clima ou uma marcha. A barra inferior do aparelho reúne **Notícias**, **Índices**, **Ajustes** e **Sair**. Os índices de energia, cálculo, planeta, rio e revolta aparecem em uma coluna. O caixa fica sempre visível no mapa. A aba **Notícias** abre **O Correio do Ipê**. Cada dia completo dura quatro minutos. A edição muda à meia-noite e traz nove posts sobre clima e previsão, manifestações, guardas, energia, água, ciência, campanhas, vizinhança e contratos. Acordos com a prefeitura e a demolição do museu também viram notícia. As matérias mudam conforme a situação do vale. O risco acompanha a revolta, a proximidade da próxima marcha e os protestos em curso. A tendência acompanha a variação da revolta.
+O smartphone no canto superior direito vibra na tela e mostra **!** quando chega uma notícia do clima ou uma marcha. A barra inferior do aparelho reúne **Notícias**, **Índices**, **Ajustes** e **Sair**. Os índices de energia, cálculo, planeta, rio e revolta aparecem em uma coluna. O caixa fica sempre visível no mapa. A aba **Notícias** abre **O Correio do Ipê**. Cada dia completo dura quatro minutos. A edição muda à meia-noite e traz fotos do vale, previsão, manifestações, energia, pesca, feira, lavoura, ciência e outros assuntos locais. Acordos com a prefeitura e a demolição do museu também viram notícia. As matérias mudam conforme a situação do vale. O risco acompanha a revolta, a proximidade da próxima marcha e os protestos em curso. A tendência acompanha a variação da revolta.
+
+Uma **edição extra** pausa o jogo quando a saúde do planeta cai para 75%, 50%, 25% ou 10%, quando a aprovação atinge 40%, 25% ou 10%, ou quando o calor supera o recorde de 42 °C da década. Cada marco aparece uma vez por partida. **Ler mais tarde** envia a edição com a foto original para o topo do feed. O arquivo de edições lidas fica no fim do feed e acompanha a partida salva.
 
 O clima segue um ciclo de oito dias. Ondas de calor aceleram o aquecimento em 50% e aumentam o consumo de água em 35%. A seca aumenta o consumo em 20% e retira mais 0,009 ponto do rio por segundo. A chuva devolve 0,018 ponto por segundo. Toque em **Rio** para ver o saldo, a temperatura da água e a presença de banhistas. Use **Ver o poço do campus** para ir à margem.
 
 Há três pontos de banho. Os moradores do píer saem quando o nível chega a 68% ou a água atinge 27,5 °C. Perto da fazenda, os limites são 56% e 29 °C. O poço do campus esvazia por último, a 45% ou 30 °C. A temperatura simulada aumenta com o calor, o overclock e a queda do nível. Os moradores voltam quando o rio se recupera.
+
+Em **Celular → Índices → Rio**, use **Ver ponte e mercado** para acompanhar o tráfego na ponte suspensa e a feira junto ao campus. Os barcos de passeio, a feira e as canoas saem nessa ordem, à medida que os pontos de banho fecham.
+
+**Clube de pesca** mostra como está o píer. O primeiro alerta acontece com 65% de água ou 28 °C e custa 3 pontos de aprovação e 0,012 ponto de revolta por segundo. A pesca para com 40% de água ou 30 °C, dobrando os dois efeitos até a recuperação do rio.
 
 **Marketing** fica no celular, no indicador Revolta e no próprio escritório. Para lançar uma campanha, construa pelo menos um escritório. O melhor escritório define o desconto no lançamento. A empresa absorve o custo inicial, a receita cedida e a demanda adicional. A barra verde sob Revolta acompanha o tempo restante.
 
@@ -104,11 +114,13 @@ A aprovação combina a resposta aos atributos, as fontes de energia, as barreir
 
 O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 160 espaços, 158 estão livres no início da partida. Uma faixa de mata separa o campus dos bairros. A prefeitura fica no centro urbano, mais de 40 espaços a leste do datacenter. Cada lote residencial ou comercial tem de 16 a 42 espaços.
 
-Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Toque nela para ver a fazenda inteira. Use **Terrenos → Voltar ao campus** para retornar à área inicial.
+Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Os campos secam em ritmos diferentes com o calor e a redução da vazão. As vacas caminham e pastam. Toque na propriedade para ver a situação dos seis campos. Use **Terrenos → Voltar ao campus** para retornar à área inicial.
 
 O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços públicos ocupam 711 espaços protegidos. O gradil inicial tem 52 trechos e custa $260 mil.
 
-Passe o mouse sobre uma propriedade negociável para ver o contorno branco de todo o lote. Toque em uma casa, comércio ou área de mata para abrir a proposta com uma imagem do terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
+Os lagos menores têm margens próprias. Procure as garças, a barragem de pedra e o mirante de madeira junto ao museu.
+
+Passe o mouse sobre uma propriedade negociável ou espaço público, como as pistas de skate, para ver o contorno branco do lote. Toque em uma casa, comércio ou área de mata para abrir a proposta com uma imagem do terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar as ruas e a ferrovia. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
 
 - Uma área de mata leva quatro segundos para limpar. A equipe de corte retira as árvores e a madeira.
 - Uma casa comum leva seis segundos para demolir. A compra inclui a mudança e acrescenta dois pontos de revolta. Demolir um comércio acrescenta cinco. A licença leva mais quatro segundos em lotes comuns, dez nas margens e vinte no museu.
@@ -137,11 +149,11 @@ As barreiras ativas reduzem o ruído das máquinas dentro do raio indicado no ma
 
 Após três minutos, a barreira perde os benefícios de ruído e aprovação. A tela segura as marchas até romper. Uma ruptura permite a manutenção imediata, que também recupera a resistência. Toque em um trecho e em **Reparar** ou entre em **Bairro → Isolamento** para reparar todos os trechos vencidos. Cada reparo restaura os efeitos por mais três minutos. Ao carregar uma partida antiga, cada barreira quadrada vira um contorno com o nível e o prazo de manutenção anteriores.
 
-As marchas podem vir de diferentes pontos do perímetro, com quatro formações, 3 a 6 pessoas nos grupos pequenos e 8 a 14 nos grandes. Ao tocar em uma cerca intacta, o grupo para. A faixa **Retida** mostra o tempo estimado até o rompimento. Se outro grupo pressionar o mesmo trecho, a resistência cai mais rápido.
+As marchas podem vir de diferentes pontos do perímetro, com quatro formações, 3 a 6 pessoas nos grupos pequenos e 8 a 14 nos grandes. A faixa **Desvio** identifica um grupo que está contornando obstáculos. A marcha procura passagens livres, recalcula a rota se uma brecha abrir ou fechar e só força um trecho se precisar romper uma cerca para chegar ao servidor. A faixa **Retida** mostra o tempo estimado até o rompimento. Se outro grupo pressionar o mesmo trecho, a resistência cai mais rápido.
 
 A **guarita** custa $320 mil e já traz um guarda. Melhorar a guarita acrescenta um guarda por nível, até três. Para ir além, construa outra guarita. As equipes atendem primeiro a marcha mais antiga. O painel **Revolta** mostra os guardas e o tempo até cada chegada ou dispersão.
 
-- Abaixo de 20% de revolta, um guarda dispersa uma marcha pequena em três segundos. Entre 20% e menos de 40%, são necessários dois.
+- A contagem para a próxima marcha só corre com pelo menos 20% de revolta. De 20% até menos de 30%, um guarda dispersa a marcha em três segundos. De 30% até menos de 40%, são necessários dois.
 - Com 40% ou mais na saída, a marcha é grande. Cada guarda acrescenta quatro segundos ao trajeto normal de 16 segundos, até seis guardas por marcha. Essa regra de atraso também vale quando falta gente para dispersar uma marcha pequena.
 - A faixa vermelha permite negociar por $30 mil. Se uma marcha alcançar o servidor, ele para por dez segundos. Os guardas ficam livres ao fim da ocorrência.
 
@@ -231,7 +243,12 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/park.js | Lago, cachoeira e estação de captação do Parque da Serra |
 | src/river.js e src/bathers.js | Traçado do rio, margens e animação dos banhistas |
 | src/uplands.js | Rio acima da cachoeira, encosta e distribuição de árvores na serra |
-| src/crowd.js | Pessoas, formações e posicionamento das marchas diante do gradil |
+| src/crowd.js e src/navigation.js | Pessoas, formações e rotas das manifestações |
+| src/bridge.js, src/waterfront.js e src/residents.js | Ponte, feira, navegação, pesca e pedestres |
+| src/ponds.js | Margens e recuo da água nos três lagos menores |
+| src/assistant.js e src/assistant.css | Pipê, tutorial e efeitos eletrônicos |
+| src/press.js, src/photos.js e src/press.css | Edições extras e fotos do noticiário |
+| src/motion.js e src/office.js | Animações dos painéis e gabinete do prefeito |
 | src/money.js | Apresentação do caixa e das mensalidades |
 | src/main.js | Ações, HUD e simulação |
 | src/view.js | Câmera, seleção, renderização, qualidade e interação por toque |
@@ -252,11 +269,11 @@ O caixa interno é contabilizado em milhares de dólares. As mensalidades indivi
 
 A partida começa com $650 mil, um datacenter e uma térmica. No nível 1, com tempo normal, sem atributos, campanhas, overclock ou tarifa de pico, cada datacenter no terreno original entrega até 1 PF e $7 mil por segundo, consome 3 MW e reduz a água em até 0,0048 ponto por segundo. A térmica fornece 9 MW e a solar, 5 MW. A refrigeração consome 2 MW e reduz o gasto de água de até três datacenters em 80%. A energia insuficiente reduz a produção proporcionalmente.
 
-Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo. A poluição aumenta proporcionalmente à potência da térmica e cada PF acrescenta 0,0002 ponto por segundo. Um rio seco acrescenta 0,12 ponto de revolta por segundo enquanto não houver reposição líquida. A primeira marcha ocorre após 46 segundos e as seguintes dependem da revolta e do uso de recursos. Sem intervenção, cada marcha leva 16 segundos. Abafar uma crise custa de $100 mil a $1,4 mi e aumenta a revolta em 4 pontos. Assumir aumenta a revolta em 18 pontos.
+Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo. A poluição aumenta proporcionalmente à potência da térmica e cada PF acrescenta 0,0002 ponto por segundo. Um rio seco acrescenta 0,12 ponto de revolta por segundo enquanto não houver reposição líquida. O prazo inicial para a primeira marcha é de 46 segundos acima do limite de revolta. A captação no parque pode reduzir esse prazo. As marchas levam 16 segundos em linha reta. Desvios e confrontos prolongam o trajeto. Abafar uma crise custa de $100 mil a $1,4 mi e aumenta a revolta em 4 pontos. Assumir aumenta a revolta em 18 pontos.
 
 ## Validação da V4
 
-Os 86 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os 95 testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |

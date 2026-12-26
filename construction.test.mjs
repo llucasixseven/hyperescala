@@ -50,7 +50,7 @@ test('Mover e girar conserva melhorias, alvo da marcha e parada. O bônus de fib
  assert.equal(dc.rotation,2)
  Object.assign(s.lots[0],{sold:true,progress:1,outcome:0})
  assert.ok(relocate(s,'-1,-1',lot.x,lot.z,1))
- s.next=1;tick(s,1)
+ s.anger=21;s.next=1;tick(s,1)
  const income=rates(s).income
  assert.equal(relocate(s,'0,0',lot.x,lot.z,3),'')
  assert.equal(s.march[0].k,lot.key)
@@ -180,14 +180,14 @@ function march(anger,guards){
  return s
 }
 test('Equipes suficientes dispersam marchas pequenas. Reforços podem chegar durante a marcha',()=>{
- for(const [anger,guards] of [[4,1],[21,2]]){
+ for(const [anger,guards] of [[20,1],[31,2]]){
   const s=march(anger,guards)
   assert.ok(patrols(s)[0].dispersing)
   tick(s,2.9);assert.equal(s.march.length,1)
   tick(s,.1);assert.equal(s.dispersed,1)
   assert.equal(s.march.length,0);assert.equal(rates(s).on,1)
  }
- const s=march(25,1)
+ const s=march(35,1)
  tick(s,16)
  assert.equal(patrols(s)[0].dispersing,false)
  upgrade(s,'1,0')
@@ -210,7 +210,7 @@ test('A guarda apenas retarda marchas grandes e permite negociar antes da parali
  assert.equal(rates(s).on,1)
 })
 test('Duas marchas não compartilham o mesmo guarda. O tempo independe do tamanho do passo',()=>{
- const s=march(10,1)
+ const s=march(21,1)
  s.next=1;tick(s,1)
  assert.deepEqual(patrols(s).map(t=>t.guards),[1,0])
  const copy=structuredClone(s)

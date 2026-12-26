@@ -66,7 +66,7 @@ test('O prazo corta um quadro longo e impede que a produção posterior conte',(
 
 test('Protesto, paralisação e energia insuficiente reduzem o trabalho entregue',()=>{
  const s=fresh()
- s.next=1
+ s.anger=20;s.next=1
  tick(s,16)
  acceptContract(s,0)
  tick(s,11)

@@ -1,4 +1,5 @@
 import {rates,eras,startStudy,addNeuron,train,availability} from './game.js'
+import {badge} from './assistant.js'
 import {neurons,connected,effects,approval,studyPlan,qualified,qualifiedServers,studyError} from './systems.js'
 
 const $=id=>document.getElementById(id)
@@ -7,7 +8,6 @@ import {cash,dollars} from './money.js'
 const signed=n=>(n>0?'+':'')+n
 const root={id:'core',label:'Ipê',col:0,row:0}
 const icons={
- core:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',
  voz:'M3 10v4m4-9v14m5-17v20M17 6v12m4-8v4',
  arte:'M3 4h18v16H3zM3 17l6-7 5 5 2-3 5 5M16 8h.1',
  logica:'M12 3v18M8 6a3 3 0 0 1 4-3 3 3 0 0 1 5 3q9 5 2 10-1 8-7 4-6 4-7-4-7-6 3-10M5 16l3-2m11 2-3-2M8 6v3m9-3v3',
@@ -46,7 +46,7 @@ function graph(s,selected){
   const active=n===root||s.nodes.includes(n.id)
   const status=active?'owned':connected(s,n)?'open':'locked'
   return `<button id="node-${n.id}" aria-pressed="${selected===n}" class="neuron ${status}" style="left:${x(n)}%;top:${y(n)}%">
-  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="${icons[n.id]}"/></svg></i>
+  <i>${n===root?badge:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="${icons[n.id]}"/></svg>`}</i>
   <span>${n.label}</span></button>`
  }).join('')
  return `<div class="network"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${links}</svg>${dots}</div>

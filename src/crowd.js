@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pathPoint} from './navigation.js'
 import {batch} from './models.js'
 
 const clothes=['#e34632','#ffa62d','#1ba897','#ffda35','#536dda','#f1efe3','#b45185','#2d405d','#9ec648']
@@ -15,34 +16,51 @@ export function formationSlot(style,i,n){
  return {x:x*.19+(style===3?row%2*.084-.042:0),z:-.16-row*.223-stagger}
 }
 
+// Both pedestrians and marchers use this silhouette and wardrobe.
+export function resident(q,random,style=-1){
+ const pick=a=>a[Math.floor(random()*a.length)]
+ const shirt=pick(clothes),skin=pick(complexions),top=pick(hair),pants=pick(['#435370','#483b46','#276084'])
+ for(const j of [-1,1]){
+  q.b(j*.071,.186,0,.036,.088,.052,shirt,0,0,j*.15)
+  q.b(j*.077,.136,.009,.032,.052,.041,skin)
+  q.b(j*.033,.06,j*.016,.044,.12,.059,pants)
+  q.b(j*.033,.013,j*.016+.01,.048,.027,.076,'#202c36')
+ }
+ q.round(0,.18,0,.124,.15,.09,shirt)
+ q.round(0,.299,0,.118,.12,.116,skin)
+ q.round(0,.349,-.012,.128,.057,.123,top)
+ const hat=random()
+ if(style===5){
+  q.cyl(0,.362,0,.203,.023,'#e3bc62')
+  q.cyl(0,.391,0,.123,.043,'#b17c35')
+ }else if(hat<.27){
+  const cap=pick(clothes)
+  q.cyl(0,.375,0,.143,.058,cap)
+  q.b(0,.354,.064,.118,.016,.09,cap)
+ }else if(hat<.56)q.b(0,.293,-.058,.13,.115,.05,top)
+ else if(hat>.83)q.cyl(0,.371,0,.114,.043,top)
+ if(style>=0){
+  for(const side of [-1,1])q.b(side*.028,.302,.059,.012,.016,.005,'#2b2637')
+  if(style===1)q.b(0,.193,0,.129,.03,.097,'#fff4df')
+  if(style===2)q.round(0,.183,-.067,.113,.127,.062,'#92482a')
+  if(style===3)q.b(0,.132,0,.145,.069,.124,shirt)
+  if(style===4||style===5)for(const j of [-1,1])q.b(j*.04,.191,.045,.044,.134,.018,style===4?'#24486d':'#617248')
+ }
+}
+
 export function marchModel(p){
- const group=new T.Group(),steps=[batch(),batch(),batch()]
+ const group=new T.Group(),steps=[]
  let seed=p.seed??Math.trunc(p.start*1000)
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  const pick=a=>a[Math.floor(random()*a.length)]
  const count=p.count??(p.large?9:4),style=p.formation??0
  const lead=Math.floor(random()*Math.min(count,style===1?2:3))
  for(let i=0;i<count;i++){
-  const q=steps[i%3],pos=formationSlot(style,i,count)
-  const shirt=pick(clothes),skin=pick(complexions),top=pick(hair),pants=pick(['#435370','#483b46','#276084'])
+  const q=batch(),pos=formationSlot(style,i,count)
+  steps.push({q,pos})
   const size=.84+random()*.22
-  q.at(pos.x+(random()-.5)*.022,0,pos.z-random()*.03,size)
-  for(const j of [-1,1]){
-   q.b(j*.033,.06,j*.016,.044,.12,.059,pants)
-   q.b(j*.033,.013,j*.016+.01,.048,.027,.076,'#202c36')
-   q.b(j*.071,.186,0,.036,.088,.052,shirt,0,0,j*.15)
-   q.b(j*.077,.136,.009,.032,.052,.041,skin)
-  }
-  q.round(0,.18,0,.124,.15,.09,shirt)
-  q.round(0,.299,0,.118,.12,.116,skin)
-  q.round(0,.349,-.012,.128,.057,.123,top)
-  const hat=random()
-  if(hat<.27){
-   const cap=pick(clothes)
-   q.cyl(0,.375,0,.143,.058,cap)
-   q.b(0,.354,.064,.118,.016,.09,cap)
-  }else if(hat<.56)q.b(0,.293,-.058,.13,.115,.05,top)
-  else if(hat>.83)q.cyl(0,.371,0,.114,.043,top)
+  q.at((random()-.5)*.022,0,-random()*.03,size)
+  resident(q,random)
   if(i===lead||i===lead+6||i===lead+11){
    const h=.538+random()*.069,paper=pick(signs),tilt=(random()-.5)*.19
    q.b(.018,.354,.066,.019,.427,.019,'#804f33')
@@ -51,15 +69,34 @@ export function marchModel(p){
     q.b(.018,h+j*.026,.065+side*.012,j===1?.238:.17,.022,.006,'#3a3944',0,0,tilt)
   }
  }
- for(const step of steps)group.add(step.done())
+ for(const {q,pos} of steps){
+  const person=q.done()
+  person.userData.slot=pos;person.position.set(pos.x,0,pos.z)
+  group.add(person)
+ }
  group.traverse(o=>o.castShadow=false)
  return group
 }
 
 export function positionMarch(model,team,target,time){
- const {p,hit,blocked}=team
- const dx=target.x-p.origin.x,dz=target.z-p.origin.z
- let x=p.origin.x+dx*p.progress,z=p.origin.z+dz*p.progress
+ const {p,hit,blocked,path}=team
+ if(path?.length&&path.detour){
+  const front=pathPoint(path,p.progress)
+  model.position.set(front.x,.034,front.z)
+  model.rotation.y=0
+  model.children.forEach((person,i)=>{
+   const {x,z}=person.userData.slot
+   const at=pathPoint(path,p.progress+z*(1-path.base)/path.length)
+   const offset=x*.76
+   person.position.set(at.x-front.x+Math.cos(at.angle)*offset,.023*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),at.z-front.z-Math.sin(at.angle)*offset)
+   person.rotation.y=at.angle
+  })
+  return
+ }
+ const start=path?.points[0]||p.origin
+ const progress=path?(p.progress-path.base)/(1-path.base||1):p.progress
+ const dx=target.x-start.x,dz=target.z-start.z
+ let x=start.x+dx*progress,z=start.z+dz*progress
  let angle=Math.atan2(dx,dz)
  if(hit){
   const {vertical,edge}=hit
@@ -74,6 +111,8 @@ export function positionMarch(model,team,target,time){
  model.position.set(x,.034,z)
  model.rotation.y=angle
  model.children.forEach((row,i)=>{
-  row.position.y=(blocked?.009:.028)*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19))
+  const {x,z}=row.userData.slot
+  row.rotation.y=0
+  row.position.set(x,(blocked?.009:.028)*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),z)
  })
 }

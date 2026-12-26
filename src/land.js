@@ -1,3 +1,4 @@
+import {navigate,firstBarrier} from './navigation.js'
 // Public streets and the railway carry utility crossings. Neither is a saleable parcel.
 export const avenues=[14,32,40,50,60,71,82],roads=[-24,-15,-10,-4,7,15,21,31,41],railZ=8
 export const streets=[...roads,railZ]
@@ -410,20 +411,11 @@ export function routeTo(tile,s,random=()=>.5){
  const {x:ox,z:oz,side}=prefer[Math.floor(random()*prefer.length)]
  return {x:ox,z:oz,side}
 }
-export function intercept(s,p){
- const tile=s.tiles[p.k],a=p.origin||routeTo(tile)
- const dx=tile.x-a.x,dz=tile.z-a.z
- let hit=null
- function visit(edge){
-  if(!edge.hp)return
-  const vertical=!Number.isInteger(edge.x)
-  const u=vertical?(edge.x-a.x)/dx:(edge.z-a.z)/dz
-  if(!(u>=p.progress-1e-7&&u<1)||hit&&u>=hit.u)return
-  const off=vertical?a.z+dz*u-edge.z:a.x+dx*u-edge.x
-  if(Math.abs(off)<=.50001)hit={edge,u,vertical}
- }
- // Both systems can cover one edge. The perimeter takes the first impact.
- for(const edge of Object.values(s.land.fence.parts))visit(edge)
- for(const tile of Object.values(s.tiles))if(tile.t===8)visit(tile)
- return hit
+export function marchPath(s,p){
+ const free=(x,z)=>cleared(s,districts[key(x,z)])
+ const walkable=(x,z)=>free(x,z)||steps.some(([dx,dz])=>free(x+dx,z+dz))
+ return navigate(s,p.origin?p:{...p,origin:routeTo(s.tiles[p.k])},walkable)
+}
+export function intercept(s,p,path=marchPath(s,p)){
+ return firstBarrier(s,p,path)
 }

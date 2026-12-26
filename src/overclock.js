@@ -1,4 +1,4 @@
-import {rates,clock,boostReason,setBoost,DAY,START,END} from './game.js'
+import {rates,clock,boostReason,setBoost} from './game.js'
 const $=id=>document.getElementById(id)
 const digits=value=>String(value).padStart(2,'0')
 import {cash as money} from './money.js'
@@ -39,10 +39,10 @@ export function tariffs(s,modal,close,say){
  ]
  const card='<div class="peakTable">'+rows.map(([k,v],i)=>'<div class="step '+(i===3?'peakText':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'
  modal('market',timeText(c.hour)+' • '+(c.peak?'Pico ativo':'Próximo pico às 18h'),'Horário de pico',
- '<p class="fine">Das <b class="peakText">18h às 22h</b>, cada PF rende 50% a mais. Lotes do bairro têm mais 25% pela fibra local. O pico dura '+(END-START)+' segundos de simulação. Um dia dura '+DAY/60+' minutos.</p>'+card+
- '<p class="fine">O overclock dá +60% de processamento e dobra a energia e a água dos servidores. Ao atingir 100% de calor, volta à potência normal por 12 s. Ar frio prolonga o impulso. Em ondas de calor, as máquinas aquecem 50% mais rápido.</p>'+
- '<p class="fine">Reserva de '+Math.floor(s.charge)+' MJ. Toque em Energia para reservar carga para o pico e o overclock.</p>'+
- '<p class="fine">No automático, o jogo tenta ligar o overclock às 18h de cada dia. Às 22h ele desliga, mesmo no modo manual.</p>',
+ '<div class="step">18h – 22h <b class="peakText">+50% de receita</b></div>'+card+
+ '<div class="step">Overclock <b>+60% PF · 2× água e energia</b></div>'+
+ '<div class="step">Reserva <b>'+Math.floor(s.charge)+' MJ</b></div>'+
+ '<p class="fine">A 100% de calor, o impulso para por 12 s. Desliga às 22h.</p>',
  [[s.autoPeak?'Cancelar agendamento':'Agendar overclock às 18h',()=>{
  s.autoPeak=!s.autoPeak;close()
  say(s.autoPeak?'Agendado para o próximo pico às 18h.':'Agendamento cancelado.')

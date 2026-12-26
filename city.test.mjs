@@ -7,6 +7,7 @@ import {parcels,properties,districts,sources,route,buyLand,workFence,fenceQuote,
 import {purchase,homes,district} from './src/district.js'
 import {trafficState,crossing,trainX,TRAIN_PERIOD} from './src/traffic.js'
 import {cash} from './src/money.js'
+import {pathPoint} from './src/navigation.js'
 const city=()=>Object.assign(fresh(),{cash:500000,next:10000})
 function acquire(s,p){
  if(p.kind==='home'){
@@ -264,8 +265,56 @@ function stopMarch(anger){
  tick(s,hit.u*16+1)
  return {s,hit}
 }
+test('Uma marcha contorna a barreira em L sem desgastá-la e entra pelo lado livre',()=>{
+ const s=city()
+ for(const [x,z] of [[0,.5],[-.5,0]])assert.equal(build(s,x,z,8),'')
+ s.anger=26;s.next=1;tick(s,1)
+ const p=s.march[0]
+ p.origin={x:0,z:3}
+ const team=patrols(s)[0]
+ assert.equal(team.hit,null)
+ assert.ok(team.path.detour&&team.duration>16)
+ const approach=pathPoint(team.path,.91)
+ assert.ok(approach.x>0||approach.z<0)
+ tick(s,team.duration+.1)
+ assert.equal(s.march.length,0)
+ assert.equal(rates(s).on,0)
+ assert.equal(s.tiles['0,0.5'].hp,18)
+ assert.equal(s.tiles['-0.5,0'].hp,18)
+})
+test('A marcha muda de rota no meio do trajeto se uma brecha abrir ou fechar',()=>{
+ const s=city()
+ enclose(s,'0,0')
+ s.anger=25;s.next=1;tick(s,1)
+ const p=s.march[0]
+ p.origin={x:0,z:3}
+ tick(s,14)
+ assert.ok(patrols(s)[0].blocked)
+ const hp=s.tiles['0,0.5'].hp
+ assert.equal(build(s,.5,0,5),'')
+ const open=patrols(s)[0]
+ assert.ok(open.path.detour&&!open.hit)
+ const at=pathPoint(open.path,p.progress)
+ assert.ok(Math.abs(at.z-.5)<.00001)
+ tick(s,1)
+ assert.equal(s.tiles['0,0.5'].hp,hp)
+ assert.equal(build(s,.5,0,8),'')
+ assert.ok(patrols(s)[0].hit)
+})
+test('Uma brecha distante no perímetro dá passagem sem derrubar as outras arestas',()=>{
+ const s=city()
+ workFence(s,'install')
+ s.land.fence.parts['5,-3.5'].hp=0
+ s.anger=21;s.next=1;tick(s,1)
+ const p=s.march[0]
+ p.origin={x:0,z:-4}
+ const t=patrols(s)[0]
+ assert.ok(t.path.detour&&!t.hit)
+ assert.ok(t.path.points.some(pt=>pt.x===5&&pt.z===-4))
+ assert.ok(t.path.points.some(pt=>pt.x===5&&pt.z===-3))
+})
 test('O trecho atingido sofre dano por tempo e porte. A marcha volta a andar se ele romper',()=>{
- for(const [anger,damage] of [[5,1],[25,2],[50,6]]){
+ for(const [anger,damage] of [[20,1],[32,2],[50,6]]){
   const {s,hit}=stopMarch(anger)
   assert.ok(Math.abs(hit.edge.hp-22+damage)<1e-6)
   assert.ok(patrols(s)[0].blocked)
@@ -325,7 +374,7 @@ test('Todas as aproximações encontram o alambrado do datacenter, mesmo sem gra
  const styles=new Set(),sizes=new Set(),entry=new Set(),seeds=new Set()
  let last
  for(let i=0;i<50;i++){
-  s.next=.5;s.anger=i%2?50:5
+  s.next=.5;s.anger=i%2?50:22
   tick(s,.5,random)
   const p=s.march[0],hit=intercept(s,p)
   assert.ok(hit&&hit.edge.t===8&&hit.u>0&&hit.u<1)

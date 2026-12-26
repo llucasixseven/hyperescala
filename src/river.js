@@ -24,8 +24,16 @@ function interpolate(z,column){
  }
  return a[column]+(b[column]-a[column])*t*t*(3-2*t)+length*t*(1-t)*((1-t)*slope(i)-t*slope(i+1))
 }
-export const stream=z=>interpolate(z,1)+.058*Math.sin(z*1.43)+.039*Math.sin(z*.81)
-export const halfWidth=z=>interpolate(z,2)+.049*Math.sin(2.34*z)+.032*Math.cos(z*3.86)
+// Open up the narrow reaches towards the wooded bank, away from the lots.
+export const stream=z=>interpolate(z,1)-5.9+.17*interpolate(z,2)+.058*Math.sin(z*1.43)+.039*Math.sin(z*.81)
+export const halfWidth=z=>4.85+1.18*interpolate(z,2)+.049*Math.sin(2.34*z)+.032*Math.cos(z*3.86)
+export const bridgeX=stream(-4)
+export const bridgeHalf=halfWidth(-4)+1.08
+export const deckHeight=x=>Math.abs(x-bridgeX)<bridgeHalf ? .49*(1+Math.cos(Math.PI*(x-bridgeX)/bridgeHalf)) : 0
+export const quayZ=1.12
+export const quayX=stream(quayZ)+halfWidth(quayZ)
+export const fishingZ=13.14
+export const fishingX=stream(fishingZ)-halfWidth(fishingZ)
 export const waterY=level=>-.092-(100-level)*.00458
 export const byRiver=(x,z)=>Math.abs(x-stream(z))<halfWidth(z)+.48
 // A broad sandy margin on the inside of a bend; steep, stony banks elsewhere.

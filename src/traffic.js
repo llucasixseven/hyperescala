@@ -1,9 +1,10 @@
 import * as T from 'three'
+import {deckHeight} from './river.js'
 import {batch} from './models.js'
 import {railZ,roadStart,avenueEnd} from './land.js'
 
 export const TRAIN_PERIOD=116
-export const trainX=t=>(t%TRAIN_PERIOD)*2.1-23
+export const trainX=t=>(t%TRAIN_PERIOD)*2.1-58
 export const crossing=(t,x)=>trainX(t)>x-7&&trainX(t)<x+5.65
 export function green(t,x,z,vertical){
  const phase=(t+x*.77+(z+11)*.51+22)%22
@@ -54,10 +55,14 @@ let context,enabled=true
 export const bellEnabled=()=>enabled
 export function toggleBell(){enabled=!enabled;return enabled}
 export function armBell(){
- if(!enabled||!globalThis.AudioContext)return
+ if(enabled)audioOutput()
+}
+export function audioOutput(){
+ if(!globalThis.AudioContext)return
  try{
   context??=new AudioContext()
   if(context.state==='suspended')context.resume().catch(()=>{})
+  return context
  }catch{}
 }
 function bell(){
@@ -124,8 +129,9 @@ export function traffic(scene,rail,cars,roads,avenues){
    const {vertical,pos,sign,a}=sim.vehicles[i],along=pos*sign
    const y=vertical?.058*Math.max(0,1-Math.max(0,Math.abs(along-railZ)-.31)/.23):0
    if(vertical)car.position.set(a-sign*.136,y,along)
-   else car.position.set(along,0,a+sign*.137)
+   else car.position.set(along,a===-4?deckHeight(along):0,a+sign*.137)
    car.rotation.y=vertical?-sign*Math.PI/2:sign===1?0:Math.PI
+   if(!vertical&&a===-4)car.rotation.z=sign*Math.atan2(deckHeight(along+.1)-deckHeight(along-.1),.2)
   })
  }
 }

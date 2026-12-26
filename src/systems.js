@@ -1,4 +1,4 @@
-import {intercept,park,parkIndex} from './land.js'
+import {intercept,marchPath,park,parkIndex} from './land.js'
 import {cash} from './money.js'
 // All durations use simulation seconds. The first day begins at 14:00.
 export const HOUR=10,DAY=24*HOUR
@@ -24,10 +24,29 @@ export const swimmingSpots=[
  {z:-15.2,minLevel:56,limit:29},
  {z:26.4,minLevel:68,limit:27.5}
 ]
+const baseTemp=(s,climate)=>10+climate.temp*.5+(s.boost?1.3:0)
 export function riverStatus(s,climate=weather(s.time)){
- const temp=Math.round((10+climate.temp*.5+(100-s.river)*.105+(s.boost?1.3:0))*10)/10
+ const temp=Math.round((baseTemp(s,climate)+(100-s.river)*.105)*10)/10
  const open=swimmingSpots.map(spot=>s.river>spot.minLevel&&temp<spot.limit)
  return {temp,open,count:open.filter(Boolean).length}
+}
+// The fishing association reacts to shallows and hot water even before the river dries.
+export function fishing(s,climate=weather(s.time),rising=false){
+ const limit=(level,temp)=>Math.max(level,100-(temp-.05-baseTemp(s,climate))/.105)
+ const limits=[limit(65,28),limit(40,30)]
+ const stage=limits.filter(l=>s.river<=l+(rising?-1:1)*1e-8).length
+ return {stage,limits,penalty:stage*3,pressure:stage*.012,
+  label:['Boa pescaria','Poucos peixes','Pesca suspensa'][stage]}
+}
+
+// Soil holds heat for a while after the weather changes. Fields nearer the
+// river and the irrigated patch keep their colour longer.
+export function cropStress(s){
+ const w=weather(s.time),prev=w.day>1?weather(s.time,-1):w
+ const elapsed=DAY-(w.next-s.time)
+ const heat=prev.temp+(w.temp-prev.temp)*Math.min(1,elapsed/(w.temp<prev.temp?68:48))
+ const drought=heat+(100-s.river)*.062
+ return [34,31,39,36,44,33].map(threshold=>Math.min(1,Math.max(0,(drought-threshold)/6)))
 }
 export const level=t=>t.level||1
 export const upgradeCost=(tile,base)=>Math.ceil(base*level(tile)*.8)
@@ -109,7 +128,7 @@ export function serviceBarrier(s,k){
  s.land.version++
  return true
 }
-export const approval=s=>Math.max(0,Math.min(100,Math.round(65+effects(s).approval+energyOpinion(s)+barrierBonus(s)-s.anger*.25-(s.tokens>=quota(s)?5:0)-(s.land.taps[parkIndex]?park.penalty:0))))
+export const approval=s=>Math.max(0,Math.min(100,Math.round(65+effects(s).approval+energyOpinion(s)+barrierBonus(s)-s.anger*.25-(s.tokens>=quota(s)?5:0)-(s.land.taps[parkIndex]?park.penalty:0)-fishing(s).penalty)))
 export function guardCount(s){
  return Object.values(s.tiles).reduce((sum,t)=>sum+(t.t===9?specs(9,level(t)).guards:0),0)
 }
@@ -121,12 +140,12 @@ export function patrols(s){
   const guards=Math.min(free,p.required)
   free-=guards
   const dispersing=!p.large&&guards>=p.required
-  const duration=16+guards*4
-  const hit=dispersing?null:intercept(s,p)
+  const path=marchPath(s,p),duration=16*path.factor+guards*4
+  const hit=dispersing?null:intercept(s,p,path)
   const damage=p.large?6:p.required===2?2:1
   const blocked=hit&&hit.u<=p.progress+1e-7
   const remaining=dispersing?3-p.response:(1-p.progress)*duration+(hit?hit.edge.hp/damage:0)
-  return {p,guards,dispersing,duration,remaining,hit,blocked,damage}
+  return {p,path,guards,dispersing,duration,remaining,hit,blocked,damage}
  })
  for(const team of teams)if(team.blocked){
   const force=teams.reduce((n,t)=>n+(t.blocked&&t.hit.edge===team.hit.edge?t.damage:0),0)
@@ -165,9 +184,10 @@ export function campaignCost(s,id){
  if(!best||!Number.isInteger(id)||!campaigns[id])return null
  return Math.ceil(campaigns[id].cost*(100-specs(4,best).discount)/100)
 }
+export const PROTEST_MIN=20
 export function protestReport(s,r){
  const marching=s.march.length>0
- const risk=marching||s.anger>=65||s.next<=10?2:s.anger>=30||s.next<=24?1:0
+ const risk=!marching&&s.anger<PROTEST_MIN?0:marching||s.anger>=65||s.next<=10?2:s.anger>=30||s.next<=24?1:0
  const trend=r.anger>.05?'Piorando':r.anger<-.02?'Melhorando':'Estável'
  const headline=marching?'O panelaço já virou bloco de rua!':[
   'As panelas ainda estão no fogão',

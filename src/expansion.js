@@ -1,51 +1,55 @@
+import {office} from './office.js'
+import {cropStress} from './systems.js'
+import {shores} from './ponds.js'
 import {cash} from './money.js'
 import {parcels,sources,cleared,adjacent,buyLand,route,fenceQuote,workFence,BRIBE,landQuote,
- favored,payCouncil,districts,properties,museum,hall,bounds,park,parkIndex,connectPark,lakeAt} from './land.js'
+ favored,payCouncil,districts,properties,museum,bounds,park,parkIndex,connectPark,lakeAt} from './land.js'
 const $=id=>document.getElementById(id)
 export function expansion({get,world,panel,close,events,town,say}){
  let lake=2,preserve=false
  function focus(x,z,scale=1.35){close();world.focus(x,z,scale)}
  function goHome(){close();world.reset()}
- function council(){
+ function council(rain=false){
   const s=get(),c=s.land.council,active=favored(s)
-  const info=`<div class="step">Multas ambientais pagas <b>${cash(c.fines)}</b></div>
-   <div class="step">Descontos obtidos <b>${cash(c.saved)}</b></div>
-   <p>Terrenos de mata geram multa por desmatamento. Nas margens dos lagos ela é cinco vezes maior. O museu também exige compensação ambiental.</p>
-   <h3>${active?'Acordo em vigor · '+Math.ceil(c.until-s.time)+' s':'Acordo por fora'}</h3>
-   <p class="fine">Um suborno dá 25% de desconto nas compras diretas e reduz as multas em 60% por 180 s. A prefeitura libera a obra sem a espera da licença. Nas nove casas de família, a licença leva 6 s e o valor continua negociado.</p>
-   <p class="warn">O acordo acrescenta 6 pontos de revolta. Os danos ambientais permanecem.</p>`
-  const buttons=[]
-  if(!active)buttons.push(['Subornar · '+cash(BRIBE),()=>{
+  const info=office(active,rain===true)+`<section class="deal">
+   <div class="metrics"><div><b>−25%</b><small>Terrenos</small></div><div><b>−60%</b><small>Multas</small></div><div><b>+6 pts</b><small>Revolta</small></div></div>
+   <div class="step">Compras diretas <b>Sem espera de licença</b></div>
+   <div class="step">Multas pagas <b>${cash(c.fines)}</b></div>
+   <div class="step">Economia <b>${cash(c.saved)}</b></div>
+   ${active?`<div class="agreement">Acordo ativo · ${Math.ceil(c.until-s.time)} s</div>`:''}</section>`
+  const buttons=active?[]:[['Subornar · '+cash(BRIBE)+' · 180 s',()=>{
    if(payCouncil(s)){
-    if(s.end){close();events()}else council()
+    if(s.end){close();events()}else council(true)
    }
-  },'primary',s.cash<BRIBE])
-  buttons.push(['Localizar prefeitura',()=>focus(hall.cx,hall.cz,1.2)],['Mapa de terrenos',map])
-  panel('council','Vale do Ipê · '+cash(s.cash),'Prefeitura',info,buttons)
+  },'primary',s.cash<BRIBE]]
+  panel('council','Gabinete do prefeito · '+cash(s.cash),'Prefeitura',info,buttons)
  }
  function parcel(p){
   const s=get()
   if(p.kind==='home')return town.house(p.id)
   if(p.kind==='hall')return council()
-  if(p.kind==='farm')return panel('farm','Vizinha do campus · Zona rural',p.name,
-   `<p>A porteira do outro lado da estrada dá acesso à casa, ao celeiro e aos silos da família. As lavouras e o pasto ocupam a mesma propriedade.</p>
-   <div class="step">Dimensões <b>${p.w} × ${p.d} espaços</b></div>
-   <div class="step">Área total <b>${p.cells.length} espaços</b></div>
-   <p class="fine">A família mantém a fazenda em produção. A expansão pode seguir pela mata em direção à cidade.</p>`,
-   [['Ver fazenda inteira',()=>focus(p.cx,p.cz,.45),'primary'],['Voltar ao campus',goHome],['Mapa de terrenos',map]])
+  if(p.kind==='farm'){
+   const stress=cropStress(s)
+   const fields=stress.map(n=>`<i style="background:hsl(${90-68*n} 45% 51%)"></i>`).join('')
+   return panel('farm','Zona rural · '+p.w+' × '+p.d,p.name,
+    `<img class="lotPreview" alt="Vista da fazenda" src="${world.photo(s,3,-11.4,25,.3,.23,.81)}">
+    <div class="step">Campos secos <b>${stress.filter(n=>n>=.5).length} de 6</b></div><div class="fields">${fields}</div>
+    <p class="fine">Calor e pouca água secam a lavoura. A chuva ajuda na recuperação.</p>`,
+    [['Ver fazenda',()=>focus(p.cx,p.cz,.45),'primary']])
+  }
   if(p.civic){
    const detail={plaza:'O monumento homenageia as famílias que fundaram o vale.',park:'A vizinhança se encontra à sombra das árvores e junto ao chafariz.',court:'A quadra recebe o campeonato de basquete do bairro.',skate:'A antiga área ferroviária virou uma pista de skate.',chapel:'A capela é ponto de encontro da comunidade.'}[p.kind]
-   return panel('civic','Patrimônio do vale',p.name,'<p>'+detail+'</p><p>Este espaço está protegido. A expansão precisa contorná-lo.</p>',[['Mapa de terrenos',map,'primary'],['Localizar',()=>focus(p.cx,p.cz)]])
+   return panel('civic','Patrimônio protegido',p.name,`<img class="lotPreview" src="${world.lotPreview(p)}" alt="${p.name}"><p>${detail}</p>`,[['Ver no vale',()=>focus(p.cx,p.cz),'primary']])
   }
   const job=s.land.plots[p.root],ok=adjacent(s,p),q=landQuote(s,p)
   const title=p.name||(p.kind==='house'?'Casa de bairro':'Área de mata')
   const text={
-   house:'A compra inclui a mudança dos moradores. A revolta sobe 2 pontos.',
-   shop:'Os comerciantes perdem este endereço. A revolta sobe 5 pontos.',
-   museum:'O acervo guarda a história do vale. Demolir o museu elimina o patrimônio e acrescenta 22 pontos de revolta. É possível contorná-lo.',
-   trees:'O corte da mata diminui a saúde do planeta e gera multa por área desmatada.'
+   house:'Mudança inclusa · +2 de revolta.',
+   shop:'Comércio fechado · +5 de revolta.',
+   museum:'Perda do acervo · +22 de revolta.',
+   trees:'Desmatamento · multa e dano ao planeta.'
   }[p.kind]
-  const info=job?(s.time<job.start+p.duration?'Máquinas no terreno. ':'Aguardando licença. ')+'Faltam '+Math.ceil(job.until-s.time)+' s para liberar o lote.':!ok?'Compre primeiro um lote vizinho ligado ao campus. Ruas e trilhos permitem passagem.':text
+  const info=job?(s.time<job.start+p.duration?'Máquinas no terreno. ':'Aguardando licença. ')+'Faltam '+Math.ceil(job.until-s.time)+' s para liberar o lote.':!ok?'Conecte um lote vizinho ao campus.':text
   const buttons=[]
   if(!job&&ok)buttons.push(['Comprar e '+(p.kind==='trees'?'limpar':'demolir')+' · '+cash(q.cost),()=>{
    if(buyLand(s,p.k)){
@@ -54,7 +58,7 @@ export function expansion({get,world,panel,close,events,town,say}){
    }
   },'primary',s.cash<q.cost])
   if(p.kind==='museum'&&!job)buttons.push(['Preservar e ver o desvio',()=>{preserve=true;map(2)}])
-  buttons.push(['Mapa de terrenos',map],['Ver no vale',()=>focus(p.cx,p.cz,1.72)])
+  buttons.push(['Ver no vale',()=>focus(p.cx,p.cz,1.72)])
   const costs=`<div class="step">Terreno · ${p.w} × ${p.d} (${p.cells.length} espaços) <b>${cash(q.price)}</b></div>
    <div class="step">Multa ambiental <b>${cash(q.fine)}</b></div>
    <div class="step">Obra · ${p.duration} s <b>${q.wait?'Licença +'+q.wait+' s':'Liberação imediata'}</b></div>`
@@ -79,16 +83,16 @@ export function expansion({get,world,panel,close,events,town,say}){
    <div class="step">Trechos sem proteção <b>${q.missing+q.broken}</b></div>
    <div class="step">Integridade do perímetro <b>${hp}%</b></div>
    <div class="meter"><span style="width:${hp}%"></span></div>
-   <p class="fine">Cada trecho custa ${cash((q.current||q.next).cost)} e suporta ${(q.current||q.next).hp} de dano. Uma marcha pequena causa 1 ou 2 por segundo. Uma grande causa 6. Se o trecho ceder, a marcha continua.</p>
-   <p class="fine">Ao expandir, os trechos internos saem do mapa. Estenda o gradil pelas novas bordas. Melhorar renova todo o perímetro.</p>`
-  panel('fence',status+' · '+cash(s.cash),'Gradil',text,[...buttons,['Voltar aos terrenos',map]])
+   <div class="step">Por trecho <b>${cash((q.current||q.next).cost)} · ${(q.current||q.next).hp} de resistência</b></div>
+   <p class="fine">Marchas procuram brechas. Um cerco fechado perde 1 a 6 pontos por segundo de ataque.</p>`
+  panel('fence',status+' · '+cash(s.cash),'Gradil',text,buttons)
  }
  function intake(){
   const s=get()
-  const message=`<p>A cachoeira abastece o lago onde as famílias nadam e pescam. A bomba reserva para o campus o equivalente a cinco lagos comuns.</p>
+  const message=`<p>Reserva de 5 lagos · instalação permanente.</p>
    <div class="step">Revolta imediata <b>+${park.revolt} pontos</b></div>
    <div class="step">Aprovação pela perda do parque <b>−${park.penalty} pontos</b></div>
-   <p class="warn">Uma marcha se organiza em até 8 s. Durante a captação, a revolta sobe mais 0,04 ponto por segundo. A instalação é permanente.</p>
+   <p class="warn">Marcha em até 8 s · +0,04 de revolta/s ao captar.</p>
    ${s.anger+park.revolt>=100?'<p class="warn">Com a revolta atual, essa decisão encerra a partida.</p>':''}`
   panel('intake','Parque da Serra · '+cash(s.cash),'Captar água do lago?',message,[
    ['Instalar bomba · '+cash(park.price),()=>{
@@ -107,7 +111,11 @@ export function expansion({get,world,panel,close,events,town,say}){
    const color=cleared(s,p)?'#bdf55f':s.land.plots[p.k]?'#ffc453':colors[p.kind]||'#bd8564'
    return `<rect x="${p.cx-p.w/2+.055}" y="${p.cz-p.d/2+.055}" width="${p.w-.11}" height="${p.d-.11}" fill="${color}"/>`
   }).join('')
-  const water=sources.map((a,i)=>`<ellipse cx="${a.x}" cy="${a.z}" rx="${a.rx||1.44}" ry="${a.rz||1.44}" fill="#4abcec" stroke="${i===lake?'white':'none'}" stroke-width=".45"/>`).join('')
+  const water=sources.map((a,i)=>{
+   const shape=i===parkIndex?`ellipse cx="${a.x}" cy="${a.z}" rx="${a.rx}" ry="${a.rz}"`:
+    `polygon points="${shores[i].map(v=>(a.x+v.x).toFixed(2)+','+(a.z+v.z).toFixed(2)).join(' ')}"`
+   return `<${shape} fill="#4abcec" stroke="${i===lake?'white':'none'}" stroke-width=".45"/>`
+  }).join('')
   const trail=path.map(p=>`<circle cx="${p.cx}" cy="${p.cz}" r=".72" fill="#fff"/>`).join('')
   const lots=parcels.filter(p=>cleared(s,p)).length
   const atPark=lake===parkIndex,ready=atPark&&!next&&!s.land.taps[lake]

@@ -4,6 +4,7 @@ import {batch,release,chainLink} from './models.js'
 import {pine,rock} from './shapes.js'
 import {properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
 import {sceneryVisibility} from './visibility.js'
+import {pond} from './ponds.js'
 import {mountainPark} from './park.js'
 
 const clamp=n=>Math.max(0,Math.min(1,n))
@@ -126,34 +127,10 @@ function site(scene,p){
   dust.scale.setScalar(size*Math.sin(hit*Math.PI)*(.81+.18*stroke))
  }}
 }
-function waters(scene,p){
- return sources.map(({x,z},i)=>{
-  if(i===parkIndex)return mountainPark(scene)
-  for(let j=0;j<3;j++)p.cyl(x,-.012+j*.026,z,3.88-j*.125,.071,['#749c46','#c3b778','#5b9180'][j])
-  const lake=batch()
-  lake.cyl(0,.087,0,3.481,.046,'#279fba')
-  lake.cyl(0,.102,0,3.21,.032,'#56d7cf')
-  lake.cyl(-.09,.107,.123,2.893,.037,'#208faa')
-  for(let j=0;j<23;j++)lake.b(Math.sin(28*j)*1.05,.136,Math.cos(j*5)*1.08,.12+.11*(j%3),.009,.02,'!#9ef4ee')
-  for(let j=0;j<26;j++){
-   const a=j*1.58
-   p.b(x+1.75*Math.cos(a),.084,z+1.75*Math.sin(a),.21,.245,.21,j%3?'#a8b9a1':'#748e89',0,j,.34,rock)
-  }
-  const pond=lake.done();pond.position.set(x,0,z);scene.add(pond)
-  const q=batch()
-  q.round(x,.229,z,.72,.235,.49,'#fff2c6');q.cyl(x,.385,z,.36,.163,'#126b89')
-  q.cyl(x,.509,z,.105,.093,'!#bfff3f')
-  const pump=q.done();scene.add(pump)
-  return s=>{
-   const k=Math.sqrt(s.land.stock[i]/100)
-   pond.scale.set(k,1,k);pond.visible=k>0;pump.visible=s.land.taps[i]
-  }
- })
-}
 export function townscape(scene,p,models){
- const pools=waters(scene,p),works=new Map()
+ const pools=sources.map((_,i)=>i===parkIndex?mountainPark(scene):pond(scene,i)),works=new Map()
  for(const a of properties){
-  if(a.civic||a.kind==='campus'||a.kind==='home')continue
+  if(['farm','campus','home'].includes(a.kind))continue
   const obj=propertyModel(a)
   models.set(a.k,obj)
  }

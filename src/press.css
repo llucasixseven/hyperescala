@@ -1,0 +1,90 @@
+/* The phone uses pictures taken with a second camera in the current valley. */
+.edition{padding:4px;gap:12px}
+#phoneScroll .storyPost{min-width:0;transition:transform .18s,box-shadow .18s;transform-origin:center}
+@media(hover:hover){
+ #phoneScroll .storyPost:hover{transform:scale(1.012);box-shadow:0 0 0 1.5px white,0 4px 12px #12213462;position:relative;z-index:1}
+}
+.clip,.archived img{position:relative;margin:9px 0 8px;overflow:hidden;border-radius:10px;aspect-ratio:2.1;width:100%;display:block;background:#8fada6;object-fit:cover}
+.clip img{display:block;width:100%;height:100%;object-fit:cover;opacity:0}
+.clip.loaded img{opacity:1;animation:panPhoto 12s ease-in-out infinite alternate}
+@keyframes panPhoto{to{transform:scale(1.09) translate(1.1%,-1.1%)}}
+.forecast{position:absolute;inset:0;background:linear-gradient(90deg,#0d273bba,transparent 80%);display:flex;align-items:center;padding:0 8%;color:white;gap:13px}
+.forecast div{display:grid;font-size:12px}
+.forecast b{font:italic 900 clamp(34px,6vh,49px)/1 Barlow}
+.forecast i{width:13px;height:52%;border:3px solid white;border-radius:14px;background:linear-gradient(0deg,#ff492d var(--heat),#cfeff6 var(--heat));position:relative}
+.forecast i:after{content:"";background:#ff492d;border:3px solid white;border-radius:50%;position:absolute;width:14px;height:14px;bottom:-7px;left:-6.5px}
+.hot img{filter:sepia(.3) saturate(1.2)}
+.shower img{filter:brightness(.78) hue-rotate(24deg)}
+.shower:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(109deg,transparent 0 13px,#d7fbff75 13px 14px);background-size:41px 36px;animation:rain .52s linear infinite;mask-image:linear-gradient(to right,transparent 23%,black)}
+@keyframes rain{to{background-position:-14px 72px}}
+.archived{background:#f2dfb4;color:#27201c}
+.archived .postMeta b{color:#9e321d}
+#modal .archived img{filter:grayscale(1) sepia(.4)}
+#modal .archived h3{font:900 21px/1 Georgia,serif}
+/* Printed special edition. A raised fold, layered paper edges and ink screen. */
+#modal[data-area=paper]{--ink:#221e19;--print:#a92f20;width:min(93vw,904px,121dvh);max-height:89dvh;padding:clamp(15px,3.6dvh,34px);border:1px solid #b7a990;border-radius:2px 5px 7px 3px;transform:rotate(-2.2deg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;box-shadow:1px 3px #c7bda5,3px 5px #766651,2px 7px #e6dec5,2px 9px #a18d70,0 20px 60px #090d16c9;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;scrollbar-width:thin;background:linear-gradient(91deg,#0000 49%,#87745518 49.8%,#fff6 50%,transparent 51%),linear-gradient(180deg,#f7eed4 0%,#ebe0c5 48%,#cfc3ab 50%,#fff9e6 50.6%,#f3edd9 55%,#f0e6cf)}
+#modal[data-area=paper] :is(.kicker,h2){display:none}
+.paperFold{grid-column:1/-1;border-bottom:3px double;padding-bottom:2%}
+.masthead{text-align:center;font:bold clamp(28px,min(8.7vw,10dvh),86px)/1.05 Georgia,serif;letter-spacing:-.069em}
+.folio{border-top:3px double;border-bottom:1px solid;margin-top:1.3%;padding:.74% 0;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;font:800 clamp(8px,1.55dvh,13px) Inter,sans-serif;letter-spacing:.065em}
+.folio b:first-child{background:var(--print);color:#fff5df;padding:3px 7px}
+.paperFold h1{font:900 clamp(23px,min(5.72vw,6.8dvh),60px)/.98 Georgia,serif;letter-spacing:-.055em;margin:2.1% 0;text-align:center}
+.columns{display:grid;grid-template-columns:58% 1fr;gap:2.6%;align-items:center}
+.columns figure{margin:0;position:relative}
+.columns img{width:100%;display:block;filter:grayscale(1) contrast(1.15) sepia(.27);mix-blend-mode:multiply}
+.columns figure:after{content:'';position:absolute;inset:0 0 19px;background:radial-gradient(#17110955 .6px,transparent 1px);background-size:3px 3px}
+.columns figcaption{margin-top:4px;font:italic clamp(10px,1.6vh,13px) Georgia,serif}
+.columns strong{font:bold clamp(29px,min(6vw,7.5dvh),70px)/.93 Georgia,serif;letter-spacing:-.05em;color:var(--print)}
+.columns em{display:block;font:italic 700 clamp(12px,2.7dvh,22px) Georgia,serif;border-bottom:1px solid;padding:1% 0 3%;margin-bottom:3%}
+#modal .paperFold p{font:normal clamp(13px,min(2.28dvh,2vw),20px)/1.24 Georgia,serif;color:inherit;margin:0}
+#modal[data-area=paper] button{border-radius:2px;background:transparent;border:1px solid var(--ink);color:inherit;text-transform:uppercase;font:800 clamp(11px,1.89dvh,15px) Inter,sans-serif;letter-spacing:.053em;padding:clamp(8px,1.9dvh,17px) 4px}
+#modal[data-area=paper] .primary{background:var(--ink);color:#fff4da}
+#modal[data-area=paper] button:hover{background:var(--print);color:white;border-color:var(--print)}
+.inDepth{margin-top:1.8%;display:grid;grid-template-columns:1fr 1fr;gap:3%;border-top:1px solid;padding-top:1.75%}
+#modal[data-area=paper].reading button{grid-column:1/-1}
+@media(max-height:540px) and (orientation:landscape){
+ #modal[data-area=paper]{width:min(91vw,157dvh);padding:2.9dvh 2.8vw}
+ .masthead{font-size:8.8dvh}
+ .folio{margin-top:1%;padding:2px 0}
+ .paperFold h1{margin:1.5% 0;font-size:6.8dvh}
+ .columns{grid-template-columns:47% 1fr}
+ .columns em{padding-bottom:1%;margin-bottom:1%}
+ #modal .paperFold p{font-size:clamp(11px,3.2dvh,15px)}
+ .paperFold{padding-bottom:1.4%}
+ #modal[data-area=paper] button{margin-top:6px}
+}
+@media(max-width:540px) and (orientation:portrait){
+ .columns{grid-template-columns:1fr}
+ .columns strong{float:left;margin-right:12px}
+ .columns em{font-size:16px}
+ .folio{letter-spacing:0;font-size:8px}
+ .inDepth{grid-template-columns:1fr}
+ .paperFold{padding-bottom:16px}
+}
+/* The mayor stays at his desk while the agreement is processed. */
+.office{position:relative;overflow:hidden;border-radius:14px;background:#375957}
+.office svg{width:100%;height:100%;display:block}
+.mayor{animation:nod 4.1s infinite ease-in-out;transform-origin:210px 100px}
+@keyframes nod{50%{transform:translateY(2px) rotate(2deg)}}
+.office i{position:absolute;top:-15%;width:10%;aspect-ratio:2;background:#b0df7b;border:2px solid #387549;box-shadow:0 2px 3px #0004,inset 0 0 0 1px #eef5b1;display:grid;place-items:center;animation:payout 1.3s linear forwards}
+.office i b{font:800 11px Inter;background:#438f4e;color:white;border-radius:50%;width:40%;text-align:center}
+@keyframes payout{0%{transform:rotate(22deg)}40%{transform:translateX(var(--drift)) rotate(-32deg) rotateX(155deg)}100%{top:115%;transform:rotate(33deg) rotateX(320deg)}}
+.deal .metrics>div{display:grid;background:#253749;border-radius:10px;padding:10px 4px;gap:5px;text-align:center;color:var(--lime)}
+.deal .metrics>div:last-child{color:#ff9b72}
+.agreement{padding:12px;background:#31614b;color:#baf4ba;text-align:center;border-radius:11px;margin-top:9px}
+.fields{display:flex;gap:4px;margin-top:12px}
+.fields i{flex:1;height:18px;border-radius:4px}
+#modal:is([data-area=river],[data-area=fishing],[data-area=farm]) .lotPreview{object-fit:cover;aspect-ratio:1.7;align-self:center}
+#modal[data-area=civic] .lotDetails{align-self:center}
+@media(min-width:650px) and (max-height:610px){
+ #modal[data-area=council]{width:min(94vw,796px);display:grid;grid-template-columns:1.17fr 1fr;column-gap:14px;padding:14px}
+ #modal[data-area=council]>:is(.kicker,h2){grid-column:1/-1}
+ #modal[data-area=council]>h2{margin:1px 0 7px;font-size:22px}
+ .office{grid-row:3/5;align-self:center}
+ .deal .step{padding:6px 0;font-size:11px}
+ .deal .metrics{margin:0 0 4px!important}
+ #modal[data-area=council] button.primary{font-size:13px;padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mayor,.office i,.clip.loaded img,.shower:after{animation:none}
+}

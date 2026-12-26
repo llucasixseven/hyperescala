@@ -5,7 +5,12 @@ import {homeAt,district} from './district.js'
 import {operations} from './operations.js'
 import {modelPanel} from './network.js'
 import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots} from './systems.js'
-import {stream} from './river.js'
+import {stream,fishingX,fishingZ,bridgeX,quayX,quayZ} from './river.js'
+import {fishing} from './systems.js'
+import {article} from './press.js'
+import {issuePhoto} from './photos.js'
+import {panelMotion} from './motion.js'
+import {companion,badge} from './assistant.js'
 import {readout,toggleBoost,tariffs,changes} from './overclock.js'
 import {contracts,contractHud,contractResult} from './contracts.js'
 import {clock,eras,endings,key,fresh,build,tick,mars,rates,negotiate,decide} from './game.js'
@@ -33,7 +38,7 @@ const paths={
 }
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 const names=['Caixa','Energia','Cálculo','Planeta','Rio','Revolta']
-const info=['Seu saldo paga as obras, treinamentos e negociações. Cada PF rende $7 mil/s. Das 18h às 22h, o valor sobe para $10,50 mil/s. Abra Bairro para comprar casas, ver o impacto nas famílias e instalar isoladores. Toque no relógio para agendar o overclock.','A tela mostra os MW disponíveis, descontado o consumo. Um saldo negativo reduz o desempenho dos datacenters. Construa térmicas ou painéis solares.','Cada datacenter de nível 1 produz 1 PF ou 1,6 PF com overclock. Toque no prédio para aumentar a capacidade. A renda depende da energia, dos atributos e das campanhas.','Térmicas e datacenters poluem o vale. Se o planeta chegar a zero, a partida acaba.','Os servidores consomem água. Ar frio atende de 3 a 7 datacenters e reduz em 80% o uso dos servidores cobertos. Ondas de calor e secas aumentam o consumo. Sem água, a revolta sobe.','Toque na faixa vermelha para negociar por $30 mil antes que os manifestantes parem um datacenter por 10 segundos. Marketing reduz a revolta. A 100%, o povo assume o controle.']
+const info=['Cada PF rende $7 mil/s. No pico, rende $10,50 mil/s.','Se faltar energia, a produção cai.','1 PF por datacenter básico. Com overclock, 1,6 PF.','A fumaça das térmicas e a expansão desgastam o planeta. A zero, a partida termina.','Ar frio reduz o uso de água dos servidores cobertos em 80%.','Negocie por $30 mil ou perca 10 s de produção. Com 100% de revolta, a partida termina.']
 $('stats').innerHTML=names.map((n,i)=>'<button id="r'+i+'" aria-label="'+n+'" style="--accent:'+['#befb54','#ffcd43','#bb9bff','#74eaa1','#55cfff','#ff806a'][i]+'">'+icon(['money','bolt','chip','planet','water','people'][i])+'<small>'+n+'</small><strong id="v'+i+'"></strong>'+(i>2?'<i><span id="g'+i+'"></span></i>':'')+'</button>').join('')
 for(const [resource,id] of [['r1','reserve'],['r5','promoBar']])$(resource).insertAdjacentHTML('beforeend','<span id="'+id+'" hidden><span></span></span>')
 $('wallet').append($('r0'))
@@ -58,6 +63,8 @@ function pick(x,z){
  const tool=site.tool()
  if(tool===8)return site.installEdge(x,z)
  if(tool<0&&s.tiles[key(x,z)]?.t===8)return site.select(s.tiles[key(x,z)])
+ if(tool<0&&Math.abs(x-fishingX-.32)<1.24&&Math.abs(z-fishingZ)<1.05)return fishingPanel()
+ if(tool<0&&x< -7.5&&x>quayX-4&&Math.abs(z-quayZ)<2.2)return $('r4').click()
  const lot=districts[key(x,z)],lake=lakeAt(x,z)
  if(lake>=0)return land.map(lake)
  if(lot&&!cleared(s,lot))return land.parcel(districts[lot.root])
@@ -87,7 +94,13 @@ try{
 const town=community({get:()=>s,panel,close,world,events,choose,select:site.select,say})
 const land=expansion({get:()=>s,panel,close,world,town,events,say})
 click('territory',()=>land.map())
-const ops=operations({get:()=>s,panel,close,world,choose,say,town,neural,settings:menu,council:land.council})
+const motion=panelMotion($('modal'),$('overlay'),$('phone'))
+const guide=companion()
+function advise(text,mood){
+ if(dialog||site.open()||site.moving()||site.tool()>=0||!guide.warn(text,mood))say(text,4800)
+ else say('')
+}
+const ops=operations({get:()=>s,openPaper,fishingPanel,panel,close,world,choose,say,town,neural,settings:menu})
 function neural(){modelPanel({get:()=>s,panel,close,choose,say,events,inspect:ops.inspect})}
 const num=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1})
 function put(id,v){if($(id).innerHTML!==v)$(id).innerHTML=v}
@@ -100,19 +113,26 @@ function hud(){
  $('v1').style.color=r.need>r.power?'#ff9379':'white'
  const w=r.climate
  const forecast=w.next-s.time<=10
- $('phone').classList.toggle('unread',w.day>s.readDay||s.readBulletin<s.bulletin||forecast&&s.forecastRead!==w.day)
+ $('phone').classList.toggle('unread',s.issues?.some(i=>i.unread)||w.day>s.readDay||s.readBulletin<s.bulletin||forecast&&s.forecastRead!==w.day)
  $('reserve').hidden=!r.capacity
  if(r.capacity)$('reserve').firstElementChild.style.width=s.charge*100/r.capacity+'%'
  $('promoBar').hidden=!s.promo
  if(s.promo)$('promoBar').firstElementChild.style.width=(s.promo.until-s.time)*100/s.promo.duration+'%'
  const percent=s.study?Math.floor(s.study.progress*100/s.study.duration):s.nodes.length>s.era?100:0
- put('train','<strong>'+icon('chip')+'Modelo de IA</strong><i class="modelTrack"><i style="width:'+percent+'%"></i></i>')
+ put('train','<strong>'+badge+'Modelo de IA</strong><i class="modelTrack"><i style="width:'+percent+'%"></i></i>')
  $('train').setAttribute('aria-label','Modelo de IA · '+percent+'% · Nível '+(s.era+1))
  $('train').classList.toggle('ready',!!s.study?.ready)
  if(!r.on&&s.cash<100&&!r.dc&&!dialog&&!$('notice').className)say('Sem servidores e sem caixa. Reinicie em Ajustes no celular.',7000)
 }
-function close(){dialog='';$('overlay').hidden=true;last=performance.now();hud()}
+function close(toPhone=false){
+ ops.stopPhotos()
+ motion.hide(toPhone===true)
+ dialog='';last=performance.now();hud()
+}
 function modal(id,k,h,body,buttons){
+ guide.dismiss()
+ ops.stopPhotos()
+ motion.show(id,id===dialog)
  site.clear()
  if($('stats').parentElement===$('phoneData')){document.querySelector('header').append($('stats'));$('stats').hidden=true}
  delete $('modal').dataset.area
@@ -136,6 +156,37 @@ function panel(id,k,h,body,buttons=[]){
  const dismiss=document.createElement('button')
  dismiss.className='dismiss';dismiss.setAttribute('aria-label','Fechar');dismiss.textContent='×'
  dismiss.onclick=close;$('modal').prepend(dismiss)
+}
+let currentIssue
+function openPaper(issue,reading=false){
+ currentIssue=issue
+ const {section,title,lead,story,tip,metric,legend}=article(issue)
+ const photo=issuePhoto(world,s,issue)
+ issue.delivered=true
+ if(reading)issue.unread=false
+ const content=`<div class="paperFold">
+  <div class="masthead">O Correio do Ipê</div>
+  <div class="folio"><b>EDIÇÃO EXTRA</b><span>Vale do Ipê &nbsp; • &nbsp; Dia ${issue.day}</span><b>${section}</b></div>
+  <h1>${title}</h1>
+  <div class="columns"><figure><img src="${photo}" alt="${section} no vale"><figcaption>${legend} &nbsp; / &nbsp; Vale do Ipê</figcaption></figure>
+   <div><strong>${metric}</strong><em>${legend}</em><p>${lead}</p></div></div>
+  ${reading?`<div class="inDepth"><p>${story}</p><p>${tip}</p></div>`:''}
+  </div>`
+ const buttons=reading?[['Concluir leitura',close,'primary']]:[['Ler agora',()=>openPaper(issue,true),'primary'],['LER MAIS TARDE',()=>close(true)]]
+ modal('paper','','',content,buttons)
+ $('modal').dataset.area='paper'
+ $('modal').classList.toggle('reading',reading)
+ if(reading)$('modal').querySelector('.inDepth').animate([{opacity:0},{opacity:1}],250)
+}
+function fishingPanel(){
+ const f=fishing(s),{temp}=riverStatus(s)
+ const photo=world.photo(s,fishingX+.62,fishingZ,4.12,.23,.88,.48)
+ const summary=['O clube saiu cedo. Hoje tem peixe na brasa!','A água mudou. Metade da turma voltou com o balde vazio.','O clube suspendeu a pesca e cobra a recuperação do rio.'][f.stage]
+ panel('fishing','Clube de pesca · '+f.label,'Pesqueiro do Ipê',
+  `<img src="${photo}" class="lotPreview" alt="Pescadores no píer"><p>${summary}</p>
+   <div class="step">Rio <b>${Math.ceil(s.river)}% · ${s.river?num(temp)+' °C':'Leito seco'}</b></div>
+   <div class="step">Aprovação <b>${-f.penalty} pts</b></div><div class="step">Revolta <b>+${f.pressure.toLocaleString('pt-BR')}/s</b></div>`,
+  [['Ver píer',()=>{close();world.focus(fishingX+.58,fishingZ,2.55)},'primary']])
 }
 function restart(){
  s=fresh();t=0;world.reset();world.sync(s);choose(-1);say('');close()
@@ -183,7 +234,8 @@ function menu(){
  ])
  const body=`<p id="saveStatus" class="fine">${saved?'Última partida salva · Dia '+weather(saved.time).day+' · Nível '+(saved.era+1):'Salve neste navegador antes de fechar a partida.'}</p>
   <div class="smallButtons"><button id="saveGame">Salvar partida</button><button id="restoreGame" ${saved?'':'disabled'}>Retomar partida</button></div>
-  <p class="fine">A loja libera construções por nível. Toque em um prédio para mover ou melhorar. Abra Índices no celular para ajustar a energia. Em Terrenos, expanda até a água e instale o gradil.</p>
+  <div class="kicker">Pipê · Assistente</div>
+  <div class="smallButtons"><button id="replayGuide">Ver tutorial</button><button id="botSound"></button><button id="botTips"></button></div>
   <div class="kicker">Qualidade gráfica</div><div class="row" id="quality"></div>`
  modal('menu','Hyperescala · Pausa','Configurações',body,[
   ['Continuar',close,'primary'],
@@ -192,6 +244,7 @@ function menu(){
   ['Reiniciar partida',()=>modal('reset','Reiniciar','Começar de novo?','<p>O progresso sem salvar será perdido.</p>',[['Cancelar',menu,'primary'],['Reiniciar',restart,'danger']]),'danger']
  ])
  click('saveGame',saveGame);click('restoreGame',restore)
+ guide.controls(close)
  ;['Baixa','Média','Alta'].forEach((n,i)=>{
  const b=document.createElement('button');b.textContent=n;b.className=i===world.quality()?'primary':'';b.onclick=()=>{world.preset(i);menu()};$('quality').append(b)
  })
@@ -214,25 +267,35 @@ click('r4',()=>{
  const {temp,count}=riverStatus(s,w)
  const crowd=count===0?'Os banhistas foram embora.':count===1?'Só o poço do campus ainda tem banhistas.':count+' trechos com banhistas.'
  const waterInfo=`<div class="step">Temperatura da água <b>${s.river>0?temp.toLocaleString('pt-BR')+' °C':'Rio seco'}</b></div>
-  <p class="fine">${crowd} Quando a água esquenta ou o rio fica raso, as famílias deixam as margens.</p>`
+  <div class="step">Pesca <b>${fishing(s).label}</b></div>
+  <div class="step">Cais <b>${['Atividades suspensas','Só canoas','Feira e canoas','Feira e passeios'][count]}</b></div><p class="fine">${crowd}</p>`
  const visit=()=>{close();const {z}=swimmingSpots[0];world.focus(stream(z)-.35,z,1.96)}
  const detail=(w.loss>0?'A seca baixa o rio mesmo com as máquinas paradas. ':w.loss<0?'A chuva repõe água no rio. ':'')+
   (tap<0?'Sem reserva conectada.':(s.river<=50&&trend>0?'Captando de ':'Reserva · ')+sources[tap].name+' · '+Math.ceil(s.land.stock[tap])+'%.')
- panel('river','Hoje · '+w.name,'Água do vale','<p>'+info[4]+'</p>'+waterInfo+'<div class="step">Consumo <b>'+water(r.water/10)+' ponto/s</b></div><div class="step">Efeito do tempo <b>'+water(-w.loss/10)+' ponto/s</b></div><div class="step">Saldo da rede <b>'+water(-trend)+' ponto/s</b></div><p class="fine">'+detail+' Amanhã, '+weather(s.time,1).name.toLowerCase()+'.</p>',[['Fontes de água e terrenos',()=>land.map(),'primary'],['Ver o poço do campus',visit],['Ver previsão no celular',()=>ops.phone()],['Voltar ao vale',close]])
+ const photo=`<img class="lotPreview" alt="Ponte e mercado" src="${world.photo(s,bridgeX,-1.7,22,.81,.51,.73)}">`
+ panel('river',w.name+' · Rio em '+Math.ceil(s.river)+'%','Água do vale',photo+waterInfo+'<div class="step">Saldo da rede <b>'+water(-trend)+' ponto/s</b></div><p class="fine">'+detail+'</p>',[['Ver ponte e mercado',()=>{close();world.focus(bridgeX,-2,.56)},'primary'],['Ver o poço do campus',visit],['Clube de pesca',fishingPanel]])
 })
 click('r5',()=>{
  const r=rates(s)
  const teams=patrols(s)
  const list=teams.map(({p,guards,dispersing,remaining,blocked,hold})=>`<div class="step"><span>${p.count?p.count+' pessoas':p.large?'Grande':'Pequena'} · ${guards} guarda${guards===1?'':'s'}</span><b>${dispersing?'Dispersão em':blocked?'Gradil resiste por':'Chegada em'} ${Math.ceil(blocked?hold:remaining)} s</b></div>`).join('')
  const team=`<div class="step"><span>Aprovação das barreiras</span><b>+${num(barrierBonus(s))} pts</b></div><div class="step"><span>Guardas no vale</span><b>${guardCount(s)}</b></div>${list}
- <p>As guaritas chegam no nível 3. Abaixo de 20% de revolta, um guarda dispersa a marcha. A partir de 20%, são dois. Com 40% ou mais, a marcha é grande. Cada guarda dá mais 4 s para negociar, até seis por marcha.</p>`
- panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><p>Energia e água acrescentam '+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+' ponto/s à revolta. Quanto maior a pressão, mais cedo a próxima marcha se organiza.</p>',[['Campanhas de marketing',ops.marketing,'primary'],['Abrir gradil',land.fence],['Ver o noticiário',()=>ops.phone()]])
+ <div class="step">Pescadores <b>${-fishing(s).penalty} de aprovação</b></div>
+ <div class="step">20% de revolta <b>1 guarda dispersa</b></div><div class="step">30% <b>2 guardas dispersam</b></div>
+ <div class="step">40% · marcha grande <b>+4 s por guarda</b></div>`
+ panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><div class="step">Consumo extra <b>+'+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+'/s</b></div>',[['Campanhas de marketing',ops.marketing,'primary'],['Abrir gradil',land.fence],['Ver o noticiário',()=>ops.phone()]])
 })
 document.onkeydown=e=>{
+ if(guide.active()){
+  if(e.key==='Escape')guide.dismiss()
+  if((e.key==='Enter'||e.key==='ArrowRight')&&!e.repeat){e.preventDefault();$('nextGuide').click()}
+  return
+ }
  if(!dialog&&e.code==='KeyO'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)$('boost').click()
  if(e.key==='Escape'){
  if(e.repeat||s.crisis||s.end)return
- if(dialog&&dialog!=='phone')close()
+ if(dialog==='paper')close(currentIssue.unread)
+ else if(dialog&&dialog!=='phone')close()
  else if(site.open()||site.moving()||site.tool()>=0||site.selected())choose(-1)
  else menu()
  }
@@ -249,7 +312,7 @@ function flags(){
  }
  const el=markers.get(a),pos=a.k?a.screen:world.project(a.x,.94,a.z)
  const team=a.k&&teams.find(t=>t.p===a)
- const label=team?.blocked?'Retida · '+Math.ceil(team.hold)+'s · $30 mil':team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
+ const label=team?.path.detour&&!team.blocked&&!team.dispersing?'Desvio · '+Math.ceil(team.remaining)+'s · $30 mil':team?.blocked?'Retida · '+Math.ceil(team.hold)+'s · $30 mil':team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
  if(el.textContent!==label)el.textContent=label
  el.disabled=!!team?.dispersing
  el.style.left=Math.max(90,Math.min(innerWidth-90,pos[0]))+'px'
@@ -260,16 +323,23 @@ document.onvisibilitychange=()=>last=performance.now()
 function frame(now){
  const dt=Math.min(1,Math.max(0,(now-last)/1000));last=now
  if(!document.hidden){
- if(!dialog&&!site.open()&&!site.moving()){
- const before={...clock(s.time),boost:s.boost,locked:s.locked,contract:s.contract,time:s.time,ready:s.study?.ready,promo:s.promo,dispersed:s.dispersed,taps:s.land.taps.filter(Boolean).length,bulletin:s.bulletin}
+ if(!guide.active()&&!dialog&&!site.open()&&!site.moving()){
+ const before={...clock(s.time),boost:s.boost,locked:s.locked,contract:s.contract,time:s.time,ready:s.study?.ready,promo:s.promo,dispersed:s.dispersed,taps:s.land.taps.filter(Boolean).length,bulletin:s.bulletin,anger:s.anger,river:s.river}
  tick(s,dt);t+=dt
  if(s.end)events()
  changes(s,before,say);town.check()
  const today=weather(s.time)
- if(!s.end&&before.time<today.next-10&&s.time>=today.next-10)say('Previsão de amanhã · '+weather(s.time,1).name+'. Confira o celular.',4200)
+ if(!s.end&&before.time<today.next-10&&s.time>=today.next-10){
+  const next=weather(s.time,1)
+  if(next.temp>=36)advise('Amanhã, '+next.temp+' °C! Vou fritar meus circuitos. Prepare o ar frio e poupe água.')
+  else say('Previsão de amanhã · '+next.name+'. Confira o celular.',4200)
+ }
+ if(!s.end&&before.anger<20&&s.anger>=20)advise('Ouvi panelas! Com 20% de revolta já podem surgir marchas. Confira as brechas no gradil.')
+ if(!s.end&&!before.locked&&s.locked)advise('Ufa! Bati no limite de calor. Preciso de 12 s para esfriar.')
+ if(!s.end&&before.river>56&&s.river<=56)advise('A feira fechou! Abra Rio no celular e confira o consumo de água.')
  if(!s.end&&before.time<today.next-DAY)say('Correio do Ipê · '+today.name+' hoje. Amanhã, '+weather(s.time,1).name.toLowerCase()+'. Veja o celular.',5200)
  if(!s.end&&before.promo&&!s.promo)say('Fim da campanha · '+before.promo.name)
- if(!s.end&&!before.ready&&s.study?.ready)say('Estudo concluído! Escolha um atributo em Modelo de IA.',5000)
+ if(!s.end&&!before.ready&&s.study?.ready)advise('Terminei o estudo! Escolha meu próximo atributo em Modelo de IA.','happy')
  if(!s.end&&before.contract&&!s.contract)say(s.lastContract.name+' · '+contractResult(s.lastContract),4000)
  if(Object.values(s.tiles).some(a=>a.t===8&&before.time<a.until&&s.time>=a.until)){
   if(site.selected()?.t===8)site.select(site.selected())
@@ -290,9 +360,13 @@ function frame(now){
  }
  if(now-frameStep>160){hud();frameStep=now}
  world.frame(s,t,dt);flags();site.position()
+ if(!guide.active()&&!dialog&&$('overlay').hidden&&!site.open()&&!site.moving()&&site.tool()<0&&!s.end&&!s.crisis){
+  const pending=s.issues?.find(i=>!i.delivered)
+  if(pending){say('');openPaper(pending)}
+ }
  if($('boot')){$('boot').remove();window.removeEventListener('error',window.bootError);last=performance.now()}
  }
  requestAnimationFrame(frame)
 }
-hud();last=performance.now();requestAnimationFrame(frame)
+hud();guide.start();last=performance.now();requestAnimationFrame(frame)
 if(location.hash==='#test')window.audit={world,state:()=>s}
