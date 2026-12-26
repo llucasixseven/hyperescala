@@ -2,7 +2,7 @@ import {construction} from './construction.js'
 import {restoreBarriers} from './barriers.js'
 import {community} from './neighbors.js'
 import {homeAt,district} from './district.js'
-import {operations} from './operations.js'
+import {operations,hasNews} from './operations.js'
 import {modelPanel,stopBrain} from './network.js'
 import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots,fishing,restoreModel} from './systems.js'
 import {stream,fishingX,fishingZ,bridgeX,quayX,quayZ} from './river.js'
@@ -112,7 +112,7 @@ function hud(){
  $('v1').style.color=r.need>r.power?'#ff9379':'white'
  const w=r.climate
  const forecast=w.next-s.time<=10
- $('phone').classList.toggle('unread',s.issues?.some(i=>i.unread)||w.day>s.readDay||s.readBulletin<s.bulletin||forecast&&s.forecastRead!==w.day)
+ $('phone').classList.toggle('unread',s.issues?.some(i=>i.unread)||w.day>s.readDay||s.readBulletin<s.bulletin||forecast&&s.forecastRead!==w.day||hasNews(s,r))
  $('reserve').hidden=!r.capacity
  if(r.capacity)$('reserve').firstElementChild.style.width=s.charge*100/r.capacity+'%'
  $('promoBar').hidden=!s.promo
@@ -124,12 +124,14 @@ function hud(){
  if(!r.on&&s.cash<100&&!r.dc&&!dialog&&!$('notice').className)say('Sem servidores e sem caixa. Reinicie em Ajustes no celular.',7000)
 }
 function close(toPhone=false){
+ if(dialog==='land')land.leave()
  stopBrain()
  ops.stopPhotos()
  motion.hide(toPhone===true)
  dialog='';last=performance.now();hud()
 }
 function modal(id,k,h,body,buttons){
+ if(dialog==='land'&&id!=='land')land.leave()
  stopBrain()
  guide.dismiss()
  ops.stopPhotos()
@@ -297,7 +299,7 @@ document.onkeydown=e=>{
  if(e.key==='Escape'){
  if(e.repeat||s.crisis||s.end)return
  if(dialog==='paper')close(currentIssue.unread)
- else if(dialog&&dialog!=='phone')close()
+ else if(dialog)close()
  else if(site.open()||site.moving()||site.tool()>=0||site.selected())choose(-1)
  else menu()
  }
@@ -361,7 +363,8 @@ function frame(now){
  }
  }
  if(now-frameStep>160){hud();frameStep=now}
- if(dialog!=='network'){world.frame(s,t,dt);flags();site.position()}
+ if(dialog!=='network'&&!$('phone').classList.contains('inHand')){world.frame(s,t,dt);flags();site.position()}
+ if(dialog==='land')land.paint()
  if(!guide.active()&&!dialog&&$('overlay').hidden&&!site.open()&&!site.moving()&&site.tool()<0&&!s.end&&!s.crisis){
   const pending=s.issues?.find(i=>!i.delivered)
   if(pending){say('');openPaper(pending)}

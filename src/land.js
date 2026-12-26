@@ -2,7 +2,9 @@ import {navigate,firstBarrier} from './navigation.js'
 // Public streets and the railway carry utility crossings. Neither is a saleable parcel.
 export const avenues=[14,32,40,50,60,71,82],roads=[-24,-15,-10,-4,7,15,21,31,41],railZ=8
 export const streets=[...roads,railZ]
-export const roadStart=z=>z<-4?avenues[0]:z>15?-7.5:-70
+export const roadStart=z=>z<-4?avenues[0]:z===-4?-70:z===7?-7.98:-8.2
+export const depotX=-8.15
+export const depotLength=6.24
 export const roadEnd=z=>z>=-4&&z<=15?142:avenues.at(-1)
 export const avenueEnd=x=>x===14||x===50?94:roads.at(-1)
 export const bounds={left:-7,right:81,north:-44,south:40}

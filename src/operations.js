@@ -10,6 +10,24 @@ import {energyOpinion,studyPlan,neurons,qualified,qualifiedServers,effects,servi
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>{if($(id))$(id).onclick=fn}
 const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
+// Only changes in a story's stage raise a new notification. Continuous
+// values such as the balance, temperatures and timers are kept out of it.
+export function newsTopics(s,r){
+ const water=riverStatus(s,r.climate),tiles=Object.values(s.tiles)
+ const repairs=tiles.some(t=>t.t===8&&t.until<=s.time)
+ return {
+  streets:s.anger>=20?Math.floor(s.anger/20):0,
+  fish:fishing(s).stage,crops:cropStress(s).filter(n=>n>=.5).length,
+  noise:repairs?2:district(s).level>=30?1:0,
+  energy:r.power<r.need?3:energyOpinion(s)>0?2:r.active||r.dc>1?1:0,
+  river:s.river<90||water.temp>=28?1:0,port:3-water.count,
+  science:s.study?.ready?'ready':s.study?'research':s.nodes.at(-1)||(tiles.some(t=>t.t===7)?'lab':''),
+  promo:s.promo?'campaign':s.lastPromo?'end':s.tokens>=quota(s)?'limit':'',
+  watch:s.march.length?3:s.dispersed?2:guardCount(s)?1:0,
+  market:s.contract?'order':s.lastContract?'result':clock(s.time).peak?'peak':''
+ }
+}
+export const hasNews=(s,r)=>Object.entries(newsTopics(s,r)).some(([key,value])=>value&&s.readTopics?.[key]!==value)
 import {cash,dollars} from './money.js'
 const row=(label,value)=>`<div class="step"><span>${label}</span><b>${value}</b></div>`
 const meter=p=>`<div class="meter"><span style="width:${p}%"></span></div>`
@@ -143,7 +161,9 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
  }
  function phone(indices=false){
   const s=get(),r=rates(s),w=r.climate,next=weather(s.time,1),report=protestReport(s,r)
+  const topics=newsTopics(s,r)
   if(indices!==true){
+   s.readTopics=topics
    s.readDay=w.day;s.readBulletin=s.bulletin
    if(w.next-s.time<=10)s.forecastRead=w.day
   }
@@ -164,14 +184,14 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    return `<article class="storyPost archived"><div class="postMeta"><b>${issue.unread?'LER AGORA':'EDIÇÃO EXTRA'}</b><small>Dia ${issue.day}</small></div>
     <h3>${story.title}</h3><button id="issue${i}">${story.legend} · ${story.metric} <span>›</span></button></article>`
   })
-  const dry=cropStress(s).filter(n=>n>=.5).length
+  const dry=topics.crops
   const crops=post('FA','Boa Vista',dry+' de 6 campos secos',dry?'Nem o espantalho aguenta':'Deu verde na porteira',
    dry?'A palha está tomando conta dos canteiros. O vizinho pergunta se a nuvem dos servidores também faz chover.':'A lavoura está de pé. O milho da festa junina está garantido por enquanto.')
   const f=fishing(s)
   const fish=post('PE','Clube de pesca',f.label,['O almoço mordeu a isca','Cadê o peixe que estava aqui?','A turma pendurou as varas'][f.stage],
    f.stage?'O rio mudou e o peixe sumiu. A turma do píer cobra água fresca. A aprovação caiu '+f.penalty+' pontos.':'O pessoal do píer jura que a maior tilápia do vale escapou por um triz.',
    ['newsFish','Ver pesqueiro'])
-  const guards=guardCount(s),teams=patrols(s),repairs=Object.values(s.tiles).some(t=>t.t===8&&t.until<=s.time)
+  const guards=guardCount(s),teams=patrols(s),repairs=topics.noise===2
   const streets=post('VR','Voz das Ruas',report.trend,report.headline,report.story,['newsTown','Ver manifestações'],
    `<div class="riskBand"><b>${report.marching?'Marcha nas ruas':'Risco de protesto · '+report.risk.toLowerCase()}</b><span>Aprovação ${pop}%</span></div>`)
   const energy=post('NL','Na tomada',power>0?'Ar mais limpo':power<0?'Fumaça':'Rede',
@@ -232,10 +252,17 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const parkNews=s.land.taps[parkIndex]?post('PS','Voz da Serra','Parque','Até o pedalinho entrou em greve',
    'A empresa puxou um cano até a cachoeira. Os banhistas trocaram as boias por cartazes e o clube de pesca agora se reúne na porta do datacenter.'):''
   const saved=unread=>extra.filter((_,i)=>issues[i].unread===unread).join('')
-  const body=`<section class="edition" aria-label="Feed do Vale">${saved(true)}${report.marching?streets+watch+today:today+streets}
-   ${f.stage?fish:''}${dry?crops:''}${parkNews+heritage+deal}${repairs?publicPost:''}${energy+river}${f.stage?'':fish}${dry?'':crops}
-   ${port+science+promo}${repairs?'':publicPost}${report.marching?'':watch}${market+saved(false)}
-   <button id="topFeed">Voltar ao início ↑</button></section>`
+  const posts=[
+   saved(true),report.marching&&streets+watch,today,
+   !report.marching&&topics.streets&&streets,
+   topics.fish&&fish,dry&&crops,parkNews,heritage,deal,
+   topics.noise&&publicPost,topics.energy&&energy,
+   topics.river&&river,topics.port&&port,
+   topics.science&&science,topics.promo&&promo,
+   !report.marching&&topics.watch&&watch,topics.market&&market,saved(false)
+  ].filter(Boolean)
+  const body=`<section class="edition" aria-label="Feed do Vale">${posts.join('')}
+   ${posts.length>2?'<button id="topFeed">Voltar ao início ↑</button>':''}</section>`
   const data=`<div id="phoneData"><section><small>NÍVEL ${s.era+1}</small><h3>Vale do Ipê</h3>
    <b>${pop}%</b> aprovação<br><b>${region.mood}%</b> satisfação<br><b>${region.level}</b> ruído
    <div class="dataNote">${w.temp}° · ${w.name}</div>

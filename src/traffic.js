@@ -1,7 +1,6 @@
 import * as T from 'three'
-import {deckHeight} from './river.js'
 import {batch} from './models.js'
-import {railZ,roadStart,avenueEnd} from './land.js'
+import {railZ,roadStart,avenueEnd,depotX,depotLength} from './land.js'
 
 export const TRAIN_PERIOD=116
 export const trainX=t=>(t%TRAIN_PERIOD)*2.1-58
@@ -107,7 +106,7 @@ export function traffic(scene,rail,cars,roads,avenues){
   while(last+1/30<=time){last+=1/30;sim.step(last,1/30)}
   const tx=trainX(time)
   const distant=camera.right/camera.zoom>34
-  rail.visible=tx<128;rail.position.x=tx
+  rail.visible=tx>=depotX+depotLength-.65&&tx<128;rail.position.x=tx
   for(const {x,z,vertical,obj} of lamps){
    obj.visible=!distant
    if(distant)continue
@@ -129,9 +128,8 @@ export function traffic(scene,rail,cars,roads,avenues){
    const {vertical,pos,sign,a}=sim.vehicles[i],along=pos*sign
    const y=vertical?.058*Math.max(0,1-Math.max(0,Math.abs(along-railZ)-.31)/.23):0
    if(vertical)car.position.set(a-sign*.136,y,along)
-   else car.position.set(along,a===-4?deckHeight(along):0,a+sign*.137)
+   else car.position.set(along,0,a+sign*.137)
    car.rotation.y=vertical?-sign*Math.PI/2:sign===1?0:Math.PI
-   if(!vertical&&a===-4)car.rotation.z=sign*Math.atan2(deckHeight(along+.1)-deckHeight(along-.1),.2)
   })
  }
 }

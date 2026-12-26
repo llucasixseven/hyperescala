@@ -2,7 +2,7 @@ import {suspension} from './bridge.js'
 import {waterfront} from './waterfront.js'
 import {streetLife,fishingPier} from './residents.js'
 import {propertyModel,farm} from './architecture.js'
-import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ,park} from './land.js'
+import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ,park,depotX,depotLength} from './land.js'
 import {homes} from './district.js'
 import {sceneryVisibility,distantLots} from './visibility.js'
 import {terrain,height} from './terrain.js'
@@ -89,13 +89,27 @@ export function valley(scene){
   return
  }
  asphalt(start,end)
- if(vertical||start>river(pos))return
- const mid=river(pos),span=2*halfWidth(pos)+1.22,n=Math.ceil(span/.28)
- for(const j of [-1,1]){
- line(mid,-.071,pos+j*.363,span,.164,.084,dark)
- line(mid,.141,pos+j*.363,span,.034,.044,'#ffeece')
- for(let k=0;k<=n;k++)line(mid+span*(k/n-.5),.088,pos+j*.363,.042,.153,.046,dark)
+ // The local streets end on the east bank. The station has a turning
+ // circle and two short waterfront streets close the southern blocks.
+ if(!vertical&&pos===7){
+  cyl(start,.016,pos,1.17,.025,edge)
+  cyl(start,.033,pos,1.06,.018,road)
+  cyl(start,.048,pos,.49,.034,paint)
+  cyl(start,.072,pos,.41,.05,'#84aa49')
+  cyl(start,.147,pos,.166,.126,steel)
+  cyl(start,.31,pos,.042,.27,steel)
+  p.b(start,.48,pos,.124,.125,.124,'!#ffe8ae',0,0,0,shrub)
  }
+ }
+ for(const z of [15,31]){
+  const end=z===15?21:41,x=roadStart(z),mid=(z+end)/2
+  b(x,-.014,mid,.777,.065,end-z,edge)
+  b(x,.025,mid,.594,.018,end-z,road)
+  for(let i=z+.44;i<end-.2;i+=.49)b(x,.034,i,.024,.008,.235,paint)
+  for(const j of [z,end]){
+   cyl(x,.016,j,.777,.02,edge)
+   cyl(x,.035,j,.607,.017,road)
+  }
  }
  for(const z of roads)street(z)
  for(const x of avenues)street(x,true)
@@ -149,6 +163,7 @@ export function valley(scene){
   if(q< -38)continue
   if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
   if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue
+  if(a>-8.94&&a<-7.36&&q>=6.3&&q<=41.56)continue
   if(byRiver(a,q)||atPicnic(a,q)||Math.abs(q-railZ)<.824||roads.some(z=>a>=roadStart(z)&&a<roadEnd(z)&&Math.abs(q-z)<.74)||q>=roads[0]&&avenues.some(x=>q<avenueEnd(x)&&Math.abs(a-x)<.72))continue
   const thick=.64+.29*Math.sin(a*.59+q*.173)+.264*Math.cos(q*.811-a*.42)
   if(rand()>thick)continue
@@ -193,22 +208,29 @@ export function valley(scene){
  }
  for(let j=0;j<80;j++){
  const x=rand()*20-7
- bush(x,0,7.457+rand()*.103,.095+rand()*.213)
+ if(x>depotX+depotLength+.2)bush(x,0,7.457+rand()*.103,.095+rand()*.213)
  }
 
  for(let j=-3;j<=3;j++){
- if(rand()<.64)tree(j+.26,0,7.48,.48+rand()*.32)
+ if(j>=-1&&rand()<.64)tree(j+.26,0,7.48,.48+rand()*.32)
  }
- b(36,-.025,railZ,212,.129,.515,'#786b5e')
- for(const z of [railZ,7,15]){
-  const w=halfWidth(z),x=river(z)
-  for(let j=-2;j<=2;j++){
-   b(x+w*.38*j,-.311,z,.185,.568,z===railZ?.626:.749,'#696f72')
-   b(x+w*.38*j,-.095,z,.295,.134,z===railZ?.707:.85,'#a3a499')
+ // A covered terminus fits the whole train before it departs east.
+ const mid=depotX+depotLength/2,length=142-depotX
+ b(depotX+length/2,-.025,railZ,length,.129,.515,'#786b5e')
+ for(let i=Math.ceil(depotX/.17);i<833;i++)b(i*.17,.047,railZ,.064,.042,.444,'#583d30')
+ for(const j of [-1,1]){
+  b(depotX+length/2,.081,railZ+j*.138,length,.041,.024,'#a4a6a3')
+  b(mid,.406,railZ+j*.364,depotLength,.816,.062,'#a8573d')
+  b(mid,.814,railZ+j*.213,depotLength+.08,.063,.475,steel,j*.28)
+  for(let i=0;i<10;i++){
+   const x=depotX+.316+i*.618
+   b(x,.482,railZ+j*.399,.429,.235,.027,'#a8d7d8')
+   b(x,.482,railZ+j*.416,.03,.235,.018,dark)
+   b(x-.269,.4,railZ+j*.401,.06,.8,.048,'#f4cf99')
   }
  }
- for(let i=-410;i<833;i++)b(i*.17,.047,railZ,.064,.042,.444,'#583d30')
- for(let j of [-1,1])b(36,.081,railZ+j*.138,212,.041,.024,'#a4a6a3')
+ b(depotX,.403,railZ,.08,.821,.78,'#964e39')
+ b(mid,.886,railZ,depotLength+.114,.049,.07,'#aabfbd')
  for(const x of avenues){
   b(x,.07,railZ,.645,.044,.64,road)
   for(const d of [-1,1])b(x,.091,railZ+d*.138,.655,.014,.033,steel)

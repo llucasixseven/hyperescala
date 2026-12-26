@@ -2,7 +2,7 @@ import * as T from 'three'
 import {batch} from './models.js'
 import {ring,rock,pine,sphere} from './shapes.js'
 import {riverStatus,swimmingSpots} from './systems.js'
-import {stream,halfWidth,waterY,fishingX,fishingZ} from './river.js'
+import {stream,halfWidth,waterY,riverDrop,fishingX,fishingZ} from './river.js'
 
 const tube=new T.TorusGeometry(.166,.048,8,22).rotateX(Math.PI/2)
 const band=new T.TorusGeometry(.166,.051,8,5,.38).rotateX(Math.PI/2)
@@ -136,7 +136,7 @@ export function riverside(scene,q,rand){
   for(let j=0;j<n;j++){
    const k=z+(rand()-.5)*1.69,r=.14+rand()*.44
    const x=stream(k)+side*halfWidth(k)*(.23+.59*rand())
-   q.b(x,-.31,k,r,.51+.38*rand(),r*1.16,j%3?'#85928b':'#aea88c',.12,rand()*6,.093,rock)
+   q.b(x,-.31-riverDrop(k),k,r,.51+.38*rand(),r*1.16,j%3?'#85928b':'#aea88c',.12,rand()*6,.093,rock)
   }
  }
  for(const [z,side] of [[-40,1],[-33,-1],[11,1],[21.3,-1],[29,1],[38,-1]]){

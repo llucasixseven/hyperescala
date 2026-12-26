@@ -1,12 +1,12 @@
 import {office} from './office.js'
 import {cropStress} from './systems.js'
-import {shores} from './ponds.js'
+import {cadastre,sheet} from './cadastre.js'
 import {cash} from './money.js'
-import {parcels,sources,cleared,adjacent,buyLand,route,fenceQuote,workFence,BRIBE,landQuote,
- favored,payCouncil,districts,properties,museum,bounds,park,parkIndex,connectPark,lakeAt} from './land.js'
+import {adjacent,buyLand,fenceQuote,workFence,BRIBE,landQuote,
+ favored,payCouncil,park,parkIndex,connectPark,sources} from './land.js'
 const $=id=>document.getElementById(id)
 export function expansion({get,world,panel,close,events,town,say}){
- let lake=2,preserve=false
+ let plan,preserve=false
  function focus(x,z,scale=1.35){close();world.focus(x,z,scale)}
  function goHome(){close();world.reset()}
  function council(rain=false){
@@ -104,57 +104,9 @@ export function expansion({get,world,panel,close,events,town,say}){
   ])
  }
  function map(index){
-  if(Number.isInteger(index))lake=index
-  const s=get(),path=route(s,lake,preserve),next=path[0],goal=sources[lake]
-  const colors={trees:'#3f7955',farm:'#e6be61',shop:'#feaf55',park:'#8fcf89',hall:'#ece7bd',museum:'#e393f6',skate:'#5dacc1',court:'#5dacc1',plaza:'#c9c5ab',chapel:'#dad7c1'}
-  const tiles=properties.map(p=>{
-   const color=cleared(s,p)?'#bdf55f':s.land.plots[p.k]?'#ffc453':colors[p.kind]||'#bd8564'
-   return `<rect x="${p.cx-p.w/2+.055}" y="${p.cz-p.d/2+.055}" width="${p.w-.11}" height="${p.d-.11}" fill="${color}"/>`
-  }).join('')
-  const water=sources.map((a,i)=>{
-   const shape=i===parkIndex?`ellipse cx="${a.x}" cy="${a.z}" rx="${a.rx}" ry="${a.rz}"`:
-    `polygon points="${shores[i].map(v=>(a.x+v.x).toFixed(2)+','+(a.z+v.z).toFixed(2)).join(' ')}"`
-   return `<${shape} fill="#4abcec" stroke="${i===lake?'white':'none'}" stroke-width=".45"/>`
-  }).join('')
-  const trail=path.map(p=>`<circle cx="${p.cx}" cy="${p.cz}" r=".72" fill="#fff"/>`).join('')
-  const lots=parcels.filter(p=>cleared(s,p)).length
-  const atPark=lake===parkIndex,ready=atPark&&!next&&!s.land.taps[lake]
-  const cards=sources.map((a,i)=>{
-   const n=route(s,i,preserve).length
-   const desc=s.land.taps[i]?'Conectada · '+Math.ceil(s.land.stock[i])+'%':!n?'Acesso liberado':n===1?'1 terreno até a margem':n+' terrenos até a margem'
-   return `<button id="lake${i}" class="${i===lake?'chosen':''}">${a.name}${a===park?' · 5×':''}<small>${desc}</small></button>`
-  }).join('')
-  const x=bounds.left-1,z=bounds.north-1,w=bounds.right-x+2,d=bounds.south-z+2
-  const plot=`<svg id="townMap" viewBox="${x} ${z} ${w} ${d}" aria-label="Mapa de expansão, caminho em branco"><rect x="${x}" y="${z}" width="${w}" height="${d}" fill="#27394a"/>${tiles+water+trail}
-   <g font-size="3.1" font-weight="800" text-anchor="middle" fill="#283523"><text x="3" y="-10">Fazenda</text><text x=".5" y="2.6">Campus</text></g></svg>`
-  const dilemma=lake===2&&!s.land.plots[museum.k]&&!s.land.taps[2]&&route(s,2).includes(museum)
-  const total=path.reduce((sum,p)=>sum+(s.land.plots[p.root]||p.kind==='home'?0:landQuote(s,p).cost),0)
-  const content=`<div class="smallButtons landActions"><button id="openCouncil">Prefeitura${favored(s)?' · Acordo ativo':''}</button><button id="openFence">Gradil · ${s.land.fence.level?'Nível '+s.land.fence.level:'Instalar'}</button></div>
-   <div class="landMap"><div>${plot}<small>Verde claro · área liberada<br>Branco · caminho sugerido</small></div><div>${cards}
-   <button id="nextLot" class="primary">${next?'Próximo lote ›':ready?'Avaliar captação':'Ver captação'}</button><button id="seeLake">${atPark?'Ver cachoeira':'Localizar lago'}</button></div></div>
-   ${atPark?`<p class="fine">Parque da Serra · A cachoeira alimenta uma reserva cinco vezes maior. ${s.land.taps[lake]?'Bomba instalada. A população perdeu parte da área de lazer.':'Bomba opcional de '+cash(park.price)+' · +'+park.revolt+' de revolta e −'+park.penalty+' de aprovação direta.'}</p>`:''}
-   ${dilemma?`<p class="fine">${preserve?'Desvio pela mata':'Rota curta pelo Museu da Lagoa'} · ${cash(total)} em compras e multas.</p>
-   <button id="detour">${preserve?'Comparar rota pelo museu':'Contornar o museu'}</button>`:''}
-   <p class="fine">Toque no mapa para consultar um terreno. A rede usa as reservas conectadas quando o rio chega a 50%.</p>`
-  panel('land',lots+' espaços liberados · '+cash(s.cash),'Terrenos',content,[['Ver cidade inteira',()=>focus((bounds.left+bounds.right)/2,(bounds.north+bounds.south)/2,0)],['Voltar ao campus',goHome]])
-  $('openCouncil').onclick=council
-  $('openFence').onclick=fence
-  if($('detour'))$('detour').onclick=()=>{preserve=!preserve;map()}
-  const svg=$('townMap')
-  svg.onclick=e=>{
-   const at=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
-   const water=lakeAt(at.x,at.y)
-   if(water>=0)return map(water)
-   const tile=districts[Math.round(at.x)+','+Math.round(at.y)]
-   if(tile){
-    if(cleared(s,tile))focus(tile.x,tile.z)
-    else parcel(districts[tile.root])
-   }
-  }
-  sources.forEach((p,i)=>$('lake'+i).onclick=()=>{lake=i;map()})
-  const locate=()=>focus(goal.x,goal.z-(atPark?1:0),atPark?world.parkZoom():.82)
-  $('nextLot').onclick=()=>next?parcel(next):ready?intake():locate()
-  $('seeLake').onclick=locate
+  panel('land','','Planta do vale',sheet)
+  plan=cadastre(get(),world,{focus,home:goHome,fence,parcel,intake,preserve},index)
  }
- return {map,parcel,fence,council}
+ function leave(){plan?.leave();plan=null}
+ return {map,parcel,fence,council,leave,paint:()=>plan?.paint()}
 }

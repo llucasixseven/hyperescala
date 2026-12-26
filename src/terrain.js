@@ -3,7 +3,7 @@ import {batch} from './models.js'
 import {shrub,rock} from './shapes.js'
 import {avenues,roads,roadStart,roadEnd,avenueEnd,railZ,campus,bounds} from './land.js'
 
-import {stream,halfWidth,shallows} from './river.js'
+import {stream,halfWidth,shallows,riverDrop,waterY} from './river.js'
 export function height(x,z){
  const d=Math.max(0,Math.min(-x-10.6,stream(z)-halfWidth(z)-x-1.6),bounds.north-1.7-z,z-bounds.south-1.7,x-bounds.right-1.7)
  if(!d||x>81&&x<87&&Math.abs(z)<3.2)return -.012
@@ -39,27 +39,30 @@ export function terrain(scene,p,rand){
  
  for(const side of [-1,1]){
  const n=side===1?212:56
- ribbon(scene,316,n+4,(i,z)=>{
- const k=side<0?n+4-i:i,w=halfWidth(z),cx=stream(z),margin=cx+side*w
- if(k<4){
+ ribbon(scene,316,n+6,(i,z)=>{
+ const k=side<0?n+6-i:i,w=halfWidth(z),cx=stream(z),margin=cx+side*w
+ if(k<6){
  const beach=shallows(side,z)
- const x=cx+side*w*[0,.49,.8-.085*beach,.97-.09*beach][k]
- return [x,[-.58,-.427,-.231,-.058][k],z,['#805d3d','#b28d5b','#d1ae79',beach>.41?'#f4da9e':'#afbc72'][k],.89+rand()*.11]
+ const drop=riverDrop(z),ledge=drop>.05
+ const x=cx+side*w*[0,.49,.8-.085*beach,.94-.065*beach,.964,.979][k]
+ const y=[-.58,-.427,-.231,-.051,-.037,-.024][k]-drop*[1,1,1,1,.42,.11][k]
+ const sand=beach>.41?'#f4da9e':'#afbc72'
+ return [x,y,z,['#805d3d','#b28d5b','#d1ae79',ledge?'#66574d':sand,ledge?'#85746a':sand,ledge?'#afa47e':'#9fae67'][k],.89+rand()*.11]
  }
- const raw=margin+((side===1?111:-40)-margin)*(k-4)/n
+ const raw=margin+((side===1?111:-40)-margin)*(k-6)/n
  const x=raw+side*Math.max(0,Math.abs(raw-37)-61)**2*.26
  const y=height(x,z)
  grass.copy(deep).lerp(light,mix(x,z)+(x>campus.x-.5&&x<campus.x+campus.w-.5&&z>campus.z-.5&&z<campus.z+campus.d-.5?.13:0))
  return [x,y,z,grass,1]
  })
  }
- ribbon(scene,1,1,(i,z)=>[i?112:-66,-.55,z,'#a3825a'])
+ ribbon(scene,1,1,(i,z)=>[i?112:-66,-1.86,z,'#a3825a'])
  const backdrop=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshLambertMaterial({color:'#679754'}))
- backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.58;scene.add(backdrop)
+ backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-1.9;scene.add(backdrop)
  const colors=['#7cd8c8','#71e0cf','#37bcc0','#1699ae','#167f9f','#198ca4','#219ea6','#3fc0b7','#75d7bc']
  const riverMesh=ribbon(scene,316,8,(i,z)=>{
  const w=halfWidth(z),x=stream(z)+(i-4)*w*.25
- return [x,-.092+Math.sin(z*4+x*6)*.003,z,colors[i],.546+.08*w+rand()*.065]
+ return [x,waterY(100,z)+Math.sin(z*4+x*6)*.003,z,colors[i],.546+.08*w+rand()*.065-riverDrop(z)*.25]
  },true)
  const rip=batch(),grassClumps=batch()
  for(let j=0;j<1030;j++){
@@ -71,7 +74,7 @@ export function terrain(scene,p,rand){
  }
  if(j%2===0){
  const len=rand()*.18+.035
- rip.b(stream(z)+(rand()-.5)*1.56*w,-.084,z,len,.004,.009,rand()<.6?'!#87e5eb':'!#d4ffef',0,-.1+rand()*.15,0,shrub)
+ rip.b(stream(z)+(rand()-.5)*1.56*w,waterY(100,z)+.008,z,len,.004,.009,rand()<.6?'!#87e5eb':'!#d4ffef',0,-.1+rand()*.15,0,shrub)
  }
  if(j%5===0&&shallows(side,z)<.55){
  for(let k=0;k<6;k++)grassClumps.b(x+side*(.05+rand()*.14),.023,z+rand()*.09,.018,.09+rand()*.12,.026,k%2?'#b5c932':'#649246',rand()*.53,0,rand()-.5,shrub)

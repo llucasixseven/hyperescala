@@ -9,11 +9,12 @@ import {fresh,tick} from './src/game.js'
 import {marchModel,positionMarch} from './src/crowd.js'
 import {mountainPark} from './src/park.js'
 import {falls as drop,uplandGround} from './src/uplands.js'
-import {stream,halfWidth,waterY} from './src/river.js'
+import {stream,halfWidth,waterY,riverDrop} from './src/river.js'
 import {riverStatus,swimmingSpots} from './src/systems.js'
 import {park,parkIndex} from './src/land.js'
 import {pond,shores} from './src/ponds.js'
-import {bridgeX,bridgeHalf,deckHeight} from './src/river.js'
+import {roads,roadStart,depotX} from './src/land.js'
+import {suspension} from './src/bridge.js'
 test('As quatro formações param do lado de fora do painel, inclusive na aproximação diagonal',()=>{
  for(let formation=0;formation<4;formation++)for(const sign of [-1,1])for(const vertical of [true,false]){
   const origin=vertical?{x:sign*4,z:3}:{x:3,z:sign*4}
@@ -115,8 +116,17 @@ test('O cais, as canoas e os barcos fecham em etapas, com movimento dos animais 
   s.river=level;draw(10,s,false,cam,false)
   assert.deepEqual(visible(),[n>=3,n>=2,n>=1])
  }
- assert.equal(deckHeight(bridgeX+bridgeHalf),0)
- assert.ok(deckHeight(bridgeX)>.9)
+})
+test('Um único tabuleiro plano cruza o rio e os trilhos começam na margem leste',()=>{
+ assert.deepEqual(roads.filter(z=>roadStart(z)<stream(z)+halfWidth(z)),[-4])
+ assert.ok(depotX>stream(railZ)+halfWidth(railZ))
+ const deck=[]
+ suspension({b:(...args)=>{if(args[6]==='#4b505e')deck.push(args)}})
+ assert.equal(deck.length,80)
+ assert.ok(deck.every(part=>part[1]===.017&&part[9]===0))
+ assert.ok(waterY(100,-4)<-1&&waterY(100,1)>-.1)
+ assert.equal(riverDrop(-4),riverDrop(-4.5))
+ assert.equal(riverDrop(-12),0)
 })
 test('Os três lagos cabem nas margens e recuam conforme o volume armazenado',()=>{
  const s=fresh(),scene=new T.Scene()

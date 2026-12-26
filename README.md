@@ -8,6 +8,16 @@ Construa datacenters e laboratórios, escolha os atributos do modelo Ipê e deci
 
 Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove etapas e destaca os controles no mapa. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação. Em **Celular → Ajustes**, é possível rever o tutorial, silenciar a voz eletrônica e desligar as dicas separadamente. Os sons são gerados no navegador após a primeira interação.
 
+## Modelo de IA
+
+Arraste a rede para girar e use a roda do mouse ou dois dedos para aproximar. Selecione um ponto para ver os efeitos e toque nos requisitos em vermelho para resolver o que falta. Cada estudo libera uma das 15 ferramentas. Os 300 ajustes menores usam o caixa e exigem laboratórios, mas preservam o estudo disponível.
+
+Toque no Pipê no centro da rede para avançar de nível. Um toque no fundo fecha a ficha e outro volta ao vale. A tecla **Esc** fecha a rede.
+
+## Terrenos
+
+Abra **Terrenos** para ver a cidade de cima. Arraste a planta, use a roda ou faça uma pinça para mudar a escala. Toque em um lote para centralizá-lo e em **Consultar terreno** para abrir a ficha. As gotas indicam fontes de água. Toque em uma delas para ver o caminho desde a área liberada. **Cidade inteira** restaura a visão geral.
+
 ## Executar localmente
 
 Com Node.js 24 e npm, execute na raiz do projeto

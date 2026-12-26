@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {START,END,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
 import {DAY,approval,weather,studyPlan,campaigns,neurons,campaignCost,protestReport,quota,effects,graphNodes,missingPath,byId,restoreModel} from './src/systems.js'
 import {makeFibers,openingPulse} from './src/synapses.js'
+import {newsTopics,hasNews} from './src/operations.js'
 import {district} from './src/district.js'
 import {headlines} from './src/press.js'
 import {fishing,cropStress} from './src/systems.js'
@@ -330,6 +331,25 @@ test('A pressão dos pescadores muda no mesmo instante em quadros longos e curto
   for(let i=0;i<230;i++)tick(copy,.1)
   near(s.anger,copy.anger)
  }
+})
+test('O feed começa com o tempo e só avisa em mudanças de pauta',()=>{
+ const s=fresh()
+ const topics=()=>newsTopics(s,rates(s))
+ const unread=()=>hasNews(s,rates(s))
+ assert.ok(!Object.values(topics()).some(Boolean))
+ s.readTopics=topics()
+ s.cash+=2000;s.anger=19.9
+ assert.equal(unread(),false)
+ s.anger=20
+ assert.ok(unread()&&topics().streets)
+ s.readTopics=topics()
+ s.anger=21
+ assert.equal(unread(),false)
+ s.river=36
+ assert.ok(unread()&&topics().fish&&topics().port)
+ s.readTopics=topics()
+ build(s,1,1,7)
+ assert.ok(unread()&&topics().science==='lab')
 })
 test('O noticiário acompanha a revolta, o risco da marcha e as campanhas',()=>{
  const s=fresh()

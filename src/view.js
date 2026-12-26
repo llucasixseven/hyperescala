@@ -27,12 +27,60 @@ export function view(canvas,api){
  const update=valley(scene),start=new T.Vector3(-.72,0,-2.56),center=start.clone()
  let width,height,span,angle=.628,zoom=.81,goal=.81,quality=lite?0:compact?1:2
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+ const planCenter=new T.Vector3(),destination=planCenter.clone()
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let overhead=0,planOpen=false,planScale=1,planTarget=1
+ const planFit=()=>Math.min(span/106,span*height/width/99)
  function camera(){
- cam.left=-span/2;cam.right=span/2;cam.top=span*height/width/2;cam.bottom=-cam.top;cam.zoom=zoom
+ cam.left=-span/2;cam.right=span/2;cam.top=span*height/width/2;cam.bottom=-cam.top
+ cam.zoom=zoom**(1-overhead)*(planScale*planFit())**overhead
  const offset=(height>width?.11:.295)/zoom
- const aim=center.clone().add(new T.Vector3(Math.sin(angle)*offset,0,Math.cos(angle)*offset))
- cam.position.set(Math.sin(angle)*96,84.48,Math.cos(angle)*96).add(aim);cam.lookAt(aim)
+ const aim=center.clone().add(new T.Vector3(Math.sin(angle)*offset,0,Math.cos(angle)*offset)).lerp(planCenter,overhead)
+ const a=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-overhead),radius=96*(1-overhead)
+ cam.up.set(0,1-overhead,-overhead)
+ cam.position.set(Math.sin(a)*radius,84.48+overhead*43,Math.cos(a)*radius).add(aim);cam.lookAt(aim)
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ }
+ // Keep the original valley pose while surveying. The plan uses the same
+ // orthographic lens and ground plane as building placement.
+ const survey={
+  open(){
+   clearHover();planOpen=true
+   this.all()
+   planCenter.copy(destination);planScale=1
+  },
+  close(){planOpen=false},
+  all(){destination.set((bounds.left+bounds.right)/2,0,(bounds.north+bounds.south)/2);planTarget=1},
+  center(x,z,size){
+   destination.set(x,0,z)
+   planTarget=clamp(Math.min(span/size,span*height/width/size)/planFit(),1.65,12)
+  },
+  move(dx,dy){
+   const unit=span/width/cam.zoom
+   destination.set(clamp(destination.x-dx*unit,-12,86),0,clamp(destination.z-dy*unit,-48,45))
+   planCenter.copy(destination);camera()
+  },
+  zoom(factor,x,y){
+   const scale=clamp(planTarget*factor,1,14)
+   if(scale===1)return this.all()
+   const k=span/width/planFit()*(1/planTarget-1/scale)
+   destination.x=clamp(destination.x+(x-width/2)*k,-12,86)
+   destination.z=clamp(destination.z+(y-height/2)*k,-48,45)
+   planTarget=scale
+  },
+  ground:point,
+  get progress(){return overhead}
+ }
+ function advancePlan(dt){
+  if(!planOpen&&!overhead)return
+  const delta=reduced.matches?1:Math.min(.09,dt)/.45
+  overhead=clamp(overhead+(planOpen?delta:-delta),0,1)
+  const f=delta===1?1:1-Math.exp(-11*dt)
+  planCenter.lerp(destination,f)
+  planScale+=(planTarget-planScale)*f
+  if(destination.distanceToSquared(planCenter)<.00001)planCenter.copy(destination)
+  if(Math.abs(planScale-planTarget)<.0001)planScale=planTarget
+  camera()
  }
  function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight
@@ -287,6 +335,7 @@ export function view(canvas,api){
  if(count){fx.instanceMatrix.needsUpdate=true;fx.material.color.copy(tint)}
  }
  function frame(s,t,dt){
+ advancePlan(dt)
  const footprint=[riverStatus(s).count,fishing(s).stage,...cropStress(s).map(v=>Math.round(v*2))].join()
  if(footprint!==shadowState){
   renderer.shadowMap.needsUpdate=true
@@ -433,5 +482,5 @@ export function view(canvas,api){
  }else goal=scale
  camera()
  }
- return {sync,frame,reset,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
+ return {sync,frame,reset,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,survey,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }

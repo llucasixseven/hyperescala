@@ -29,12 +29,17 @@ export const stream=z=>interpolate(z,1)-5.9+.17*interpolate(z,2)+.058*Math.sin(z
 export const halfWidth=z=>4.85+1.18*interpolate(z,2)+.049*Math.sin(2.34*z)+.032*Math.cos(z*3.86)
 export const bridgeX=stream(-4)
 export const bridgeHalf=halfWidth(-4)+1.08
-export const deckHeight=x=>Math.abs(x-bridgeX)<bridgeHalf ? .49*(1+Math.cos(Math.PI*(x-bridgeX)/bridgeHalf)) : 0
+// The high bank is confined to the suspension bridge. Ease into the
+// shallower swimming and market reaches on both sides.
+export function riverDrop(z){
+ const t=Math.min(1,Math.max(0,(Math.abs(z+4)-1.06)/(z<-4?6.6:2.8)))
+ return 1.22*(1-t*t*(3-2*t))
+}
 export const quayZ=1.12
 export const quayX=stream(quayZ)+halfWidth(quayZ)
 export const fishingZ=13.14
 export const fishingX=stream(fishingZ)-halfWidth(fishingZ)
-export const waterY=level=>-.092-(100-level)*.00458
+export const waterY=(level,z=0)=>-.07-riverDrop(z)-(100-level)*.00458
 export const byRiver=(x,z)=>Math.abs(x-stream(z))<halfWidth(z)+.48
 // A broad sandy margin on the inside of a bend; steep, stony banks elsewhere.
 export const shallows=(side,z)=>Math.max(0,Math.min(1,.28+.58*side*Math.sin(.37*z-1.72)+.32*Math.cos(.73*z)))

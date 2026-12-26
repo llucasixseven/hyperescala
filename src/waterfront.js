@@ -42,12 +42,12 @@ function boat(parent,idx,z,radius,across,side,passengers){
  oar.position.set(.138,.198,0)
  boat.add(hull.done(),oar);parent.add(boat)
  boat.traverse(m=>m.castShadow=false)
- return (t,y)=>{
+ return (t,level)=>{
   const u=t*(passengers?.183:.29)+idx*1.29
   const p=z+radius*Math.sin(u)
   const x=stream(p)+side+across*Math.cos(u)
   const dx=(stream(p+.05)-stream(p-.05))*10*radius*Math.cos(u)-across*Math.sin(u)
-  boat.position.set(x,y+.014*Math.sin(t*4+idx),p)
+  boat.position.set(x,waterY(level,p)+.014*Math.sin(t*4+idx),p)
   boat.rotation.set(.05*Math.sin(u*5),Math.atan2(-radius*Math.cos(u),dx),.018*Math.cos(u*6),'YXZ')
   oar.rotation.x=.452*Math.sin(t*4+idx)
   oar.rotation.y=.47*Math.cos(t*4+idx)
@@ -102,11 +102,11 @@ export function waterfront(scene,q){
   q.b(quayX+.68,.751,z,.186,.102,.186,ink,0,0,0,pine)
  }
  return (s,t)=>{
-  const {count}=riverStatus(s),y=waterY(s.river)
+  const {count}=riverStatus(s)
   trade.visible=cover.visible=count>=2
   ferries.visible=count===3
   outings.visible=count>0
-  if(ferries.visible)for(const cruise of cruises)cruise(t,y)
-  if(outings.visible)for(const paddle of kayaks)paddle(t,y)
+  if(ferries.visible)for(const cruise of cruises)cruise(t,s.river)
+  if(outings.visible)for(const paddle of kayaks)paddle(t,s.river)
  }
 }

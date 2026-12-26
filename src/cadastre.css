@@ -1,0 +1,36 @@
+body:has(#overlay:not([hidden]) #townMap)>:is(header,footer,#quick,#markers,#vignette,#notice){visibility:hidden}
+#overlay:has(#townMap){padding:0;background:transparent;backdrop-filter:none}
+#modal[data-area=land]{width:100%;height:100%;max-height:none;overflow:hidden;background:none;padding:0;border:none;box-shadow:none;border-radius:0;--inset:max(16px,env(safe-area-inset-left))}
+#modal[data-area=land]>:is(h2,.kicker){display:none}
+#townMap{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#townMap:active{cursor:grabbing!important}
+#modal[data-area=land] .dismiss{z-index:2;top:var(--inset);right:var(--inset);background:#071f33e8;border:1px solid #abdcee55}
+.sheetTitle,.sheetTools,.planLegend,#parcelInfo{position:absolute;left:var(--inset);padding:13px 16px;background:#081f31ed;border:1px solid #b2e1fc50;box-shadow:0 5px 15px #04122530;border-radius:15px}
+.sheetTitle{top:var(--inset);pointer-events:none}
+.sheetTitle small,#parcelInfo small{display:block;color:#8be6ef;letter-spacing:1.25px;font-size:10px;font-weight:850}
+.sheetTitle strong,#parcelInfo strong{display:block;font-size:22px;font-weight:800;letter-spacing:-.5px;margin:3px 0}
+#planInfo,#parcelInfo span{color:#d7e8f5;font-size:12px;display:block}
+.sheetTools{bottom:var(--inset);display:flex;gap:4px;padding:5px}
+#modal .sheetTools button{margin:0;width:auto;padding:10px 12px;background:#234156;font-size:13px}
+#modal .sheetTools button:first-child{color:#a3f4ff}
+.planLegend,#parcelInfo{left:auto;right:var(--inset);bottom:var(--inset)}
+.planLegend{display:flex;align-items:center;gap:15px;pointer-events:none;font-size:12px}
+.planLegend span:before{content:"";display:inline-block;width:10px;height:10px;border:1px dashed var(--color);background:color-mix(in srgb,var(--color) 22%,transparent);margin-right:7px;--color:var(--lime)}
+.planLegend span+span:before{--color:#a3f4ff}
+.planLegend:has(+#parcelInfo:not([hidden])){display:none}
+#parcelInfo{width:min(256px,35vw);max-height:75%;overflow:auto}
+#parcelInfo strong{font-size:19px;margin:5px 0 6px}
+#modal #parcelInfo button{margin-top:8px;padding:10px;font-size:13px}
+@media(max-height:530px),(max-width:850px){
+ #modal[data-area=land]{--inset:max(9px,env(safe-area-inset-left))}
+ .sheetTitle,#parcelInfo,.planLegend{padding:10px}
+ .sheetTitle strong,#parcelInfo strong{font-size:16px}
+ #planInfo,.planLegend,#parcelInfo span{font-size:11px}
+ #modal .sheetTools button,#modal #parcelInfo button{font-size:11px;padding:9px}
+ #parcelInfo{width:min(212px,32vw)}
+}
+@media(max-width:570px){
+ .planLegend{display:none}
+ #parcelInfo{bottom:68px;width:195px}
+ .sheetTitle strong{font-size:14px}
+}
