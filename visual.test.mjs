@@ -9,7 +9,9 @@ import {fresh,tick} from './src/game.js'
 import {marchModel,positionMarch} from './src/crowd.js'
 import {mountainPark} from './src/park.js'
 import {falls as drop,uplandGround} from './src/uplands.js'
-import {stream,halfWidth,waterY,riverDrop} from './src/river.js'
+import {stream,halfWidth,waterY,bankHeight,roadHeight,bridgeX,bridgeZ,bridgeHalf,bridgeHeight,approachLength,quayX,quayZ,fishingX,fishingZ} from './src/river.js'
+import {height,terrain} from './src/terrain.js'
+import {waterfront} from './src/waterfront.js'
 import {riverStatus,swimmingSpots} from './src/systems.js'
 import {park,parkIndex} from './src/land.js'
 import {pond,shores} from './src/ponds.js'
@@ -118,15 +120,62 @@ test('O cais, as canoas e os barcos fecham em etapas, com movimento dos animais 
  }
 })
 test('Um único tabuleiro plano cruza o rio e os trilhos começam na margem leste',()=>{
- assert.deepEqual(roads.filter(z=>roadStart(z)<stream(z)+halfWidth(z)),[-4])
+ assert.deepEqual(roads.filter(z=>roadStart(z)<stream(z)+halfWidth(z)),[bridgeZ])
  assert.ok(depotX>stream(railZ)+halfWidth(railZ))
- const deck=[]
- suspension({b:(...args)=>{if(args[6]==='#4b505e')deck.push(args)}})
- assert.equal(deck.length,80)
- assert.ok(deck.every(part=>part[1]===.017&&part[9]===0))
- assert.ok(waterY(100,-4)<-1&&waterY(100,1)>-.1)
- assert.equal(riverDrop(-4),riverDrop(-4.5))
- assert.equal(riverDrop(-12),0)
+ const q=batch(),m=new T.Matrix4(),c=new T.Color()
+ suspension(q)
+ let count=0
+ const pavement=new T.Color('#4b505e')
+ for(const mesh of q.done().children)for(let i=0;i<mesh.count;i++){
+  mesh.getColorAt(i,c)
+  if(c.getHex()!==pavement.getHex())continue
+  mesh.getMatrixAt(i,m)
+  assert.ok(Math.abs(m.elements[13]-bridgeHeight-.017)<1e-5)
+  assert.equal(m.elements[1],0)
+  count++
+ }
+ assert.equal(count,80)
+})
+test('O espelho do rio é plano e os dois acessos sobem com o terreno',()=>{
+ const {riverMesh}=terrain(new T.Scene(),batch(),()=>.5)
+ const v=riverMesh.geometry.getAttribute('position')
+ for(let i=0;i<v.count;i++)assert.ok(Math.abs(v.getY(i)-waterY(100))<1e-6)
+ for(const side of [-1,1]){
+  let previous=bridgeHeight
+  for(let i=0;i<=100;i++){
+   const x=bridgeX+side*(bridgeHalf+i*approachLength/100)
+   const y=roadHeight(x)
+   assert.ok(y<=previous+1e-8&&previous-y<.025)
+   assert.ok(Math.abs(height(x,bridgeZ)+.012-y)<1e-6)
+   previous=y
+  }
+  assert.ok(previous<1e-6)
+  for(const dz of [-1,1]){
+   const bank=d=>bankHeight(stream(bridgeZ+dz*d)+side*halfWidth(bridgeZ+dz*d),bridgeZ+dz*d)
+   assert.equal(bank(0),bridgeHeight)
+   assert.ok(bank(7)>.8&&bank(12)>.25&&bank(12)<bank(7))
+   assert.equal(bank(20),0)
+  }
+ }
+})
+test('O lazer e todo o percurso dos barcos ficam na parte baixa do rio',()=>{
+ function low(x,z){
+  assert.equal(bankHeight(x,z),0)
+  assert.ok(Math.abs(z-bridgeZ)>19.5)
+ }
+ low(fishingX,fishingZ);low(quayX,quayZ)
+ for(const {z} of swimmingSpots)low(stream(z),z)
+ const scene=new T.Scene(),draw=waterfront(scene,batch()),s=fresh()
+ const boats=['Canoagem','Passeios de barco'].flatMap(name=>scene.getObjectByName(name).children)
+ for(let t=0;t<36;t+=.1){
+  draw(s,t)
+  for(const {position:{x,y,z}} of boats){
+   low(x,z)
+   assert.ok(Math.abs(x-stream(z))<halfWidth(z)-1)
+   assert.ok(Math.abs(y-waterY(100))<.015)
+   assert.ok(Math.abs(z-quayZ-.37)>.85||x<quayX-4.25)
+  }
+ }
 })
 test('Os três lagos cabem nas margens e recuam conforme o volume armazenado',()=>{
  const s=fresh(),scene=new T.Scene()

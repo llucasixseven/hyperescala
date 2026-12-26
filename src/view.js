@@ -265,7 +265,7 @@ export function view(canvas,api){
  prev=d;return
  }
  const delta=point(a.x,a.y).sub(point(x,y))
- center.add(delta);center.x=clamp(center.x,bounds.left-23,bounds.right+4);center.z=clamp(center.z,bounds.north,bounds.south);camera()
+ center.add(delta);center.x=clamp(center.x,bounds.left-41,bounds.right+4);center.z=clamp(center.z,bounds.north,bounds.south);camera()
  }
  canvas.onpointerup=e=>{
  if(!moved&&fingers.has(e.pointerId)){

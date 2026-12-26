@@ -1,9 +1,10 @@
 import {fishingX,fishingZ,stream,quayX,quayZ} from './river.js'
 import {park} from './land.js'
 import {pathPoint} from './navigation.js'
-import {weather} from './systems.js'
+import {weather,swimmingSpots} from './systems.js'
 
 function shot(s,tag){
+ const beach=swimmingSpots[0].z
  const tile=type=>Object.values(s.tiles).find(a=>a.t===type)
  const building=(type,width,y)=>{const a=tile(type)||tile(0)||tile(1);return [a?.x||0,a?.z||0,width,y,.64,.47]}
  const p=s.march[0],front=p?.path?pathPoint(p.path,p.progress):p?.origin
@@ -13,7 +14,7 @@ function shot(s,tag){
   case 'VR':case 'public':return front?[front.x,front.z,2.94,.24,(front.angle||0)+.52,.38]:[47.4,-1,5.8,.61,.46,.41]
   case 'PE':return [fishingX+.71,fishingZ,4.22,.16,.88,.48]
   case 'CA':return [quayX-1.67,quayZ,7,.33,-.87,.61]
-  case 'RI':return [stream(1.55)-.49,1.55,5.1,.12,.68,.57]
+  case 'RI':return [stream(beach)-.49,beach,5.1,.12,.68,.57]
   case 'NL':return building(tile(2)&&!tile(1)?2:1,3.17,.7)
   case 'planet':return tile(1)?building(1,4.18,.91):[16.7,2,6,.6]
   case 'LI':return building(tile(7)?7:0,2.55,.51)
@@ -24,7 +25,7 @@ function shot(s,tag){
   case 'PS':return [park.x,park.z-2.5,22,1,.21,.49]
   case 'ML':return [18,11.6,9,.5]
   case 'FO':return local
-  default:return [stream(1.55),1.55,6.3,.16,.52,.61]
+  default:return [stream(beach),beach,6.3,.16,.52,.61]
  }
 }
 export function issuePhoto(world,s,issue){

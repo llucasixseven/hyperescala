@@ -5,7 +5,7 @@ import {homeAt,district} from './district.js'
 import {operations,hasNews} from './operations.js'
 import {modelPanel,stopBrain} from './network.js'
 import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots,fishing,restoreModel} from './systems.js'
-import {stream,fishingX,fishingZ,bridgeX,quayX,quayZ} from './river.js'
+import {stream,fishingX,fishingZ,bridgeX,bridgeZ,quayX,quayZ} from './river.js'
 import {article} from './press.js'
 import {issuePhoto} from './photos.js'
 import {panelMotion} from './motion.js'
@@ -63,7 +63,7 @@ function pick(x,z){
  if(tool===8)return site.installEdge(x,z)
  if(tool<0&&s.tiles[key(x,z)]?.t===8)return site.select(s.tiles[key(x,z)])
  if(tool<0&&Math.abs(x-fishingX-.32)<1.24&&Math.abs(z-fishingZ)<1.05)return fishingPanel()
- if(tool<0&&x< -7.5&&x>quayX-4&&Math.abs(z-quayZ)<2.2)return $('r4').click()
+ if(tool<0&&x<quayX+.85&&x>quayX-4&&Math.abs(z-quayZ)<2.2)return $('r4').click()
  const lot=districts[key(x,z)],lake=lakeAt(x,z)
  if(lake>=0)return land.map(lake)
  if(lot&&!cleared(s,lot))return land.parcel(districts[lot.root])
@@ -269,15 +269,18 @@ click('r4',()=>{
  const trend=(r.water+w.loss)/10
  const tap=waterSupply(s)
  const {temp,count}=riverStatus(s,w)
- const crowd=count===0?'Os banhistas foram embora.':count===1?'Só o poço do campus ainda tem banhistas.':count+' trechos com banhistas.'
+ const crowd=count===0?'Os banhistas foram embora.':count===1?'Só a Prainha do Cais ainda tem banhistas.':count+' trechos com banhistas.'
  const waterInfo=`<div class="step">Temperatura da água <b>${s.river>0?temp.toLocaleString('pt-BR')+' °C':'Rio seco'}</b></div>
   <div class="step">Pesca <b>${fishing(s).label}</b></div>
   <div class="step">Cais <b>${['Atividades suspensas','Só canoas','Feira e canoas','Feira e passeios'][count]}</b></div><p class="fine">${crowd}</p>`
  const visit=()=>{close();const {z}=swimmingSpots[0];world.focus(stream(z)-.35,z,1.96)}
  const detail=(w.loss>0?'A seca baixa o rio mesmo com as máquinas paradas. ':w.loss<0?'A chuva repõe água no rio. ':'')+
   (tap<0?'Sem reserva conectada.':(s.river<=50&&trend>0?'Captando de ':'Reserva · ')+sources[tap].name+' · '+Math.ceil(s.land.stock[tap])+'%.')
- const photo=`<img class="lotPreview" alt="Ponte e mercado" src="${world.photo(s,bridgeX,-1.7,22,.81,.51,.73)}">`
- panel('river',w.name+' · Rio em '+Math.ceil(s.river)+'%','Água do vale',photo+waterInfo+'<div class="step">Saldo da rede <b>'+water(-trend)+' ponto/s</b></div><p class="fine">'+detail+'</p>',[['Ver ponte e mercado',()=>{close();world.focus(bridgeX,-2,.56)},'primary'],['Ver o poço do campus',visit],['Clube de pesca',fishingPanel]])
+ const photo=`<img class="lotPreview" alt="Mercado e Prainha do Cais" src="${world.photo(s,quayX-3,quayZ,12,.3,-.56,.69)}">`
+ panel('river',w.name+' · Rio em '+Math.ceil(s.river)+'%','Água do vale',photo+waterInfo+'<div class="step">Saldo da rede <b>'+water(-trend)+' ponto/s</b></div><p class="fine">'+detail+'</p>',[
+  ['Ver o mercado',()=>{close();world.focus(quayX-2,quayZ,1.08)},'primary'],
+  ['Prainha do Cais',visit],['Clube de pesca',fishingPanel],
+  ['Ver a ponte',()=>{close();world.focus(bridgeX,bridgeZ-1,.51)}]])
 })
 click('r5',()=>{
  const r=rates(s)

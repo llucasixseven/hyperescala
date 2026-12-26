@@ -1,6 +1,7 @@
 import * as T from 'three'
+import {bridgeZ,roadHeight} from './river.js'
 import {batch} from './models.js'
-import {railZ,roadStart,avenueEnd,depotX,depotLength} from './land.js'
+import {railZ,roadStart,roadEnd,avenueEnd,depotX,depotLength} from './land.js'
 
 export const TRAIN_PERIOD=116
 export const trainX=t=>(t%TRAIN_PERIOD)*2.1-58
@@ -23,8 +24,9 @@ export function trafficState(roads,avenues,count){
    const rail=vertical&&z===railZ-1
    return {x,z,rail,line:rail&&sign===-1?-railZ-.69:b*sign-.69}
   })
-  const end=Math.min(avenueEnd(a),60)
-  const lo=vertical?(sign>0?roads[0]:-end):sign>0?-49:-118,span=vertical?end-roads[0]:167
+  const start=vertical?roads[0]:roadStart(a)
+  const end=vertical?Math.min(avenueEnd(a),60):roadEnd(a)
+  const lo=sign>0?start:-end,span=end-start
   let pos=lo+((i*13.81+6)%span)
   while(stops.some(stop=>Math.abs(pos-(vertical?stop.z:stop.x)*sign)<1.2||stop.rail&&Math.abs(pos-railZ*sign)<1))pos-=.5
   return {sign,vertical,lane,a,stops,pos,lo,span,speed:1.15}
@@ -128,7 +130,10 @@ export function traffic(scene,rail,cars,roads,avenues){
    const {vertical,pos,sign,a}=sim.vehicles[i],along=pos*sign
    const y=vertical?.058*Math.max(0,1-Math.max(0,Math.abs(along-railZ)-.31)/.23):0
    if(vertical)car.position.set(a-sign*.136,y,along)
-   else car.position.set(along,0,a+sign*.137)
+   else if(a===bridgeZ){
+    car.position.set(along,roadHeight(along),a+sign*.137)
+    car.rotation.z=sign*Math.atan2(roadHeight(along+.12)-roadHeight(along-.12),.24)
+   }else car.position.set(along,0,a+sign*.137)
    car.rotation.y=vertical?-sign*Math.PI/2:sign===1?0:Math.PI
   })
  }

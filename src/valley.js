@@ -1,4 +1,4 @@
-import {suspension} from './bridge.js'
+import {suspension,approach} from './bridge.js'
 import {waterfront} from './waterfront.js'
 import {streetLife,fishingPier} from './residents.js'
 import {propertyModel,farm} from './architecture.js'
@@ -6,7 +6,7 @@ import {districts,bounds,roads,avenues,roadStart,roadEnd,avenueEnd,railZ,park,de
 import {homes} from './district.js'
 import {sceneryVisibility,distantLots} from './visibility.js'
 import {terrain,height} from './terrain.js'
-import {stream,halfWidth,byRiver,waterY,bridgeX,bridgeHalf,quayX,quayZ} from './river.js'
+import {stream,halfWidth,byRiver,waterY,bridgeX,bridgeZ,bridgeHalf,approachLength,quayX,quayZ} from './river.js'
 import {atPicnic,riverside} from './bathers.js'
 import {grove,uplandGround} from './uplands.js'
 import {shrub,pine,rock,silo,dome,pipe} from './shapes.js'
@@ -84,8 +84,12 @@ export function valley(scene){
   for(let i=from+.23;i<to;i+=.49)line(i,.034,pos,.235,.008,.024,paint)
   for(let i of [-1,1])line(mid,.034,pos+i*.263,to-from,.008,.013,paint)
  }
- if(!vertical&&pos===-4){
-  asphalt(start,bridgeX-bridgeHalf);suspension(p);asphalt(bridgeX+bridgeHalf,end)
+ if(!vertical&&pos===bridgeZ){
+  asphalt(start,bridgeX-bridgeHalf-approachLength)
+  approach(p,-1,road,edge,paint)
+  suspension(p)
+  approach(p,1,road,edge,paint)
+  asphalt(bridgeX+bridgeHalf+approachLength,end)
   return
  }
  asphalt(start,end)
@@ -158,9 +162,10 @@ export function valley(scene){
 
  // Woodland clearings follow patches of land, independent of the parcel grid.
  const trunks=new Map(),canopy=batch(),plant=grove(canopy,rand)
- for(let i=0;i<21500;i++){
-  const a=rand()*151-42,q=rand()*132-66
-  if(q< -38)continue
+ for(let i=0;i<23700;i++){
+  const a=rand()*168-59,q=rand()*132-66
+  if(q< -38&&a> -30)continue
+  if(Math.abs(q-quayZ)<2.58&&a>quayX-1&&a< -7.5)continue
   if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
   if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue
   if(a>-8.94&&a<-7.36&&q>=6.3&&q<=41.56)continue
@@ -198,12 +203,12 @@ export function valley(scene){
    uplandTree(x+r*Math.cos(a),z+.72*r*Math.sin(a),true)
   }
  }
- for(const z0 of [-2.18,.29,3.32,5.36]){
+ for(const z0 of [-14,-9.2,-1.8,2.7,6.4,12.7]){
   for(let i=0;i<6;i++){
    const z=z0+rand()*1.57-.79,x=river(z)+halfWidth(z)+.14+rand()*.32
-   if(x> -7.82||Math.abs(z-quayZ)<2.53&&x>quayX-1||z< -1&&z> -4&&Math.abs(x-quayX-.48)<.47)continue
-   if(!i||i===3&&Math.abs(z-z0)>.48)tree(x,0,z,.61+rand()*.62)
-   else bush(x,0,z,.13+rand()*.29)
+   const y=height(x,z)
+   if(!i||i===3&&Math.abs(z-z0)>.48)tree(x,y,z,.61+rand()*.62)
+   else bush(x,y,z,.13+rand()*.29)
   }
  }
  for(let j=0;j<80;j++){

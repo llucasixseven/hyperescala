@@ -2,7 +2,7 @@ import * as T from 'three'
 import {batch} from './models.js'
 import {ring,rock,pine,sphere} from './shapes.js'
 import {riverStatus,swimmingSpots} from './systems.js'
-import {stream,halfWidth,waterY,riverDrop,fishingX,fishingZ} from './river.js'
+import {stream,halfWidth,waterY,fishingX,fishingZ} from './river.js'
 
 const tube=new T.TorusGeometry(.166,.048,8,22).rotateX(Math.PI/2)
 const band=new T.TorusGeometry(.166,.051,8,5,.38).rotateX(Math.PI/2)
@@ -132,14 +132,14 @@ export const atPicnic=(x,z)=>Math.abs(x-fishingX)<1.91&&Math.abs(z-fishingZ)<1.4
 export function riverside(scene,q,rand){
  const pools=swimmingSpots.map((spot,i)=>pool(scene,spot,i))
  // Rocky riffles, reed beds and a fishing landing break up the long reaches.
- for(const [z,side,n] of [[-35,-1,11],[-24,1,7],[-8,-1,7],[5.41,1,6],[10.7,-1,8],[18.6,-1,15],[32.2,1,11],[42,-1,18]]){
+ for(const [z,side,n] of [[-28,-1,11],[-24,1,7],[-9.6,-1,7],[5.41,1,6],[10.7,-1,8],[14,-1,15],[32.2,1,11],[42,-1,18]]){
   for(let j=0;j<n;j++){
    const k=z+(rand()-.5)*1.69,r=.14+rand()*.44
    const x=stream(k)+side*halfWidth(k)*(.23+.59*rand())
-   q.b(x,-.31-riverDrop(k),k,r,.51+.38*rand(),r*1.16,j%3?'#85928b':'#aea88c',.12,rand()*6,.093,rock)
+   q.b(x,-.31,k,r,.51+.38*rand(),r*1.16,j%3?'#85928b':'#aea88c',.12,rand()*6,.093,rock)
   }
  }
- for(const [z,side] of [[-40,1],[-33,-1],[11,1],[21.3,-1],[29,1],[38,-1]]){
+ for(const [z,side] of [[-43,1],[-25,-1],[11,1],[14,1],[31,1],[38,-1]]){
   const x=stream(z)+side*halfWidth(z)*.56
   q.b(x,-.38,z,.76,.94,1.69,'#a18c65',0,.17,0,rock)
   q.b(x,-.081,z,.64,.384,1.21,'#8ead45',0,.17,0,rock)

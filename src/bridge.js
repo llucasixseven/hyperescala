@@ -1,8 +1,23 @@
-import {bridgeX as cx,bridgeHalf as reach} from './river.js'
+import {bridgeX as cx,bridgeZ as z,bridgeHalf as reach,bridgeHeight,approachLength,roadHeight} from './river.js'
+
+// Each verge and its markings share the exact endpoints of the asphalt.
+export function approach(q,side,road,edge,paint){
+ const count=52,step=approachLength/count
+ for(let i=0;i<count;i++){
+  const x=cx+side*(reach+i*step),x2=x+side*step
+  const y=roadHeight(x),y2=roadHeight(x2),slope=Math.atan((y2-y)/(x2-x))
+  const line=(dz,dy,h,w,c)=>q.b((x+x2)/2,(y+y2)/2+dy,z+dz,Math.hypot(step,y2-y)+.003,h,w,c,0,0,slope)
+  line(0,-.014,.065,.777,edge)
+  line(0,.022,.018,.594,road)
+  if(i%2===0)line(0,.034,.008,.024,paint)
+  for(const dir of [-1,1])line(dir*.263,.034,.008,.013,paint)
+ }
+}
 
 // Flat deck at street level. Only the suspension cables change elevation.
 export function suspension(q){
- const red='#d24728',edge='#f46b37',rust='#9e392a',z=-4
+ const red='#d24728',edge='#f46b37',rust='#9e392a'
+ q.at(0,bridgeHeight,0)
  const tower=reach*.57
  const cable=x=>Math.abs(x)<tower?1.61+2.36*(x/tower)**2:
   .24+3.73*((reach-Math.abs(x))/(reach-tower))**1.4
@@ -39,4 +54,5 @@ export function suspension(q){
    for(const j of [-1,1])q.b(x,y-.104,z+j*.307,.145,.241,.099,edge,j*.74)
   }
  }
+ q.at()
 }

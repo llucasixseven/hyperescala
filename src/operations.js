@@ -203,10 +203,10 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const bathing=riverStatus(s,w)
   const port=post('CA','Mercado do Cais',['Fechado','Sem feira','Sem passeios','Aberto'][bathing.count],
    ['Até a canoa foi pra casa','Só sobrou o remo','O barqueiro deu meia-volta','A feira chegou de barco'][bathing.count],
-   ['Os vendedores recolheram as barracas. Nem as canoas ficaram.','A feira fechou. Só os canoeiros continuam no rio.','O passeio está suspenso. A feira ainda abre de manhã.','Tem fruta no cais e passeio na ponte. O barco já sai lotado!'][bathing.count],
-   ['newsPort','Ver ponte e mercado'])
+   ['Os vendedores recolheram as barracas. Nem as canoas ficaram.','A feira fechou. Só os canoeiros continuam no rio.','O passeio está suspenso. A feira ainda abre de manhã.','Tem fruta no cais e passeio na curva do rio. O barco já sai lotado!'][bathing.count],
+   ['newsPort','Ver o cais'])
   const river=post('RI','Rádio Ribeirinha','Rio em '+Math.ceil(s.river)+'%',
-   s.river<=0?'O último peixe foi embora':!bathing.count?'As boias penduraram as chuteiras':bathing.count<3?'Todo mundo no poço do campus!':'A bola caiu no rio. De novo.',
+   s.river<=0?'O último peixe foi embora':!bathing.count?'As boias penduraram as chuteiras':bathing.count<3?'Todo mundo na Prainha do Cais!':'A bola caiu no rio. De novo.',
    (s.river<=0?'O leito virou uma estrada de poeira. O povo está perdendo a paciência. ':!bathing.count?(bathing.temp>=30?'O rio virou uma sopa. A turma levou as boias para casa. ':'O rio mal cobre o chinelo. Até o pessoal da boia foi embora. '):bathing.count<3?'A turma está espremida nos trechos mais fundos e frescos. ':'O jogo de bola na água só parou pra buscar o picolé. ')+
    'Torre de ar frio poupa água. E quando o overclock liga, os servidores bebem por dois. Quem mora na margem percebe.',
    ['newsRiver','Conferir o rio'])

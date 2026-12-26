@@ -21,8 +21,8 @@ export function weather(time,ahead=0){
 // The shallow banks empty first. The main pool beside the campus is the
 // deepest and the last one to close during a drought or a heat wave.
 export const swimmingSpots=[
- {z:1.55,minLevel:45,limit:30},
- {z:-15.2,minLevel:56,limit:29},
+ {z:19.6,minLevel:45,limit:30},
+ {z:-37.5,minLevel:56,limit:29},
  {z:26.4,minLevel:68,limit:27.5}
 ]
 const baseTemp=(s,climate)=>10+climate.temp*.5+(s.boost?1.3:0)

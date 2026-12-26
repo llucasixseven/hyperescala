@@ -3,6 +3,7 @@ import {batch} from './models.js'
 import {resident} from './crowd.js'
 import {stream,quayZ,quayX,waterY} from './river.js'
 import {riverStatus} from './systems.js'
+import {roadStart} from './land.js'
 import {pine,rock} from './shapes.js'
 
 const wood='#9d613a',light='#ffedc2',blue='#097c91',red='#ef4920',ink='#263449'
@@ -47,7 +48,7 @@ function boat(parent,idx,z,radius,across,side,passengers){
   const p=z+radius*Math.sin(u)
   const x=stream(p)+side+across*Math.cos(u)
   const dx=(stream(p+.05)-stream(p-.05))*10*radius*Math.cos(u)-across*Math.sin(u)
-  boat.position.set(x,waterY(level,p)+.014*Math.sin(t*4+idx),p)
+  boat.position.set(x,waterY(level)+.014*Math.sin(t*4+idx),p)
   boat.rotation.set(.05*Math.sin(u*5),Math.atan2(-radius*Math.cos(u),dx),.018*Math.cos(u*6),'YXZ')
   oar.rotation.x=.452*Math.sin(t*4+idx)
   oar.rotation.y=.47*Math.cos(t*4+idx)
@@ -92,14 +93,17 @@ export function waterfront(scene,q){
  const outings=new T.Group(),ferries=new T.Group()
  outings.name='Canoagem';ferries.name='Passeios de barco'
  scene.add(outings,ferries)
- const kayaks=[boat(outings,1,1.16,2.47,.57,-2.44),boat(outings,2,-13.6,3.6,.78,2.8),boat(outings,3,26,3.42,.87,-2.21),boat(outings,5,25,2.65,.63,2.27)]
- const cruises=[boat(ferries,0,1.17,3.83,.81,1.98,true),boat(ferries,4,-10.8,4.3,1.1,-2.92,true)]
- // A footpath from the road ends at the market, just outside the build grid.
- q.b(quayX+.48,.001,-1.42,.366,.017,4.77,'#e0bd83')
- for(const z of [-2.24,-1.1,3.83]){
-  q.cyl(quayX+.68,.293,z,.035,.611,ink)
-  q.b(quayX+.68,.632,z,.123,.176,.131,'!#fff0bb')
-  q.b(quayX+.68,.751,z,.186,.102,.186,ink,0,0,0,pine)
+ const kayaks=[boat(outings,1,21.53,1.07,.38,1.91),boat(outings,2,-36.2,4.5,.68,2.45),
+  boat(outings,3,26.4,3.25,.62,-2.41),boat(outings,5,26.4,2.48,.63,2.27)]
+ const cruises=[boat(ferries,0,19.05,2.55,.57,-2.78,true),boat(ferries,4,-35.3,4,.45,-2.15,true)]
+ // The waterfront road connects the new market to the two southern blocks.
+ const start=quayX+.3,end=roadStart(15)-.34
+ q.b((start+end)/2,.001,quayZ,end-start,.017,.49,'#e0bd83')
+ for(let i=0;i<3;i++){
+  const x=start+.56+(end-start-.98)*i/2,z=quayZ-.34
+  q.cyl(x,.293,z,.035,.611,ink)
+  q.b(x,.632,z,.123,.176,.131,'!#fff0bb')
+  q.b(x,.751,z,.186,.102,.186,ink,0,0,0,pine)
  }
  return (s,t)=>{
   const {count}=riverStatus(s)

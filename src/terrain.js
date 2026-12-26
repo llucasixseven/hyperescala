@@ -3,16 +3,17 @@ import {batch} from './models.js'
 import {shrub,rock} from './shapes.js'
 import {avenues,roads,roadStart,roadEnd,avenueEnd,railZ,campus,bounds} from './land.js'
 
-import {stream,halfWidth,shallows,riverDrop,waterY} from './river.js'
+import {stream,halfWidth,shallows,bankHeight,bridgeHeight,waterY} from './river.js'
 export function height(x,z){
+ const ground=bankHeight(x,z)-.012
  const d=Math.max(0,Math.min(-x-10.6,stream(z)-halfWidth(z)-x-1.6),bounds.north-1.7-z,z-bounds.south-1.7,x-bounds.right-1.7)
- if(!d||x>81&&x<87&&Math.abs(z)<3.2)return -.012
+ if(!d||x>81&&x<87&&Math.abs(z)<3.2)return ground
  let streets=Math.abs(z-railZ)
  for(const v of avenues)if(z>=roads[0]-1&&z<=avenueEnd(v)+1)streets=Math.min(streets,Math.abs(x-v))
  for(const v of roads)if(x>=roadStart(v)-1&&x<=roadEnd(v)+1)streets=Math.min(streets,Math.abs(z-v))
  // Leave enough flat ground for a full mesh cell beyond either road shoulder.
  const ridge=Math.min(2.15,d*.16)*(.72+.24*Math.sin(x*.162+z*.096)+.22*Math.cos(z*.233-x*.113))
- return ridge*Math.min(1,Math.max(0,(streets-1.15)/2))*Math.min(1,Math.max(0,Math.abs(x-stream(z))-halfWidth(z)-.58))-.012
+ return ground+ridge*Math.min(1,Math.max(0,(streets-1.15)/2))*Math.min(1,Math.max(0,Math.abs(x-stream(z))-halfWidth(z)-.58))
 }
 function ribbon(scene,rows,cols,sample,water=false){
  const pos=[],colors=[],idx=[]
@@ -35,22 +36,26 @@ function ribbon(scene,rows,cols,sample,water=false){
 }
 export function terrain(scene,p,rand){
  const grass=new T.Color(),light=new T.Color('#a2cb62'),deep=new T.Color('#56944a')
+ const rockFace=['#66574d','#85746a','#afa47e'].map(c=>new T.Color(c))
+ const bed=['#805d3d','#b28d5b','#d1ae79']
  const mix=(x,z)=>.55+.16*Math.sin(x*1.64)*Math.cos(z*1.48)+.07*Math.cos(x*6+z*1.8)+.1*rand()
  
  for(const side of [-1,1]){
- const n=side===1?212:56
+ const n=side===1?248:78
  ribbon(scene,316,n+6,(i,z)=>{
  const k=side<0?n+6-i:i,w=halfWidth(z),cx=stream(z),margin=cx+side*w
  if(k<6){
  const beach=shallows(side,z)
- const drop=riverDrop(z),ledge=drop>.05
+ const rise=bankHeight(margin,z)
  const x=cx+side*w*[0,.49,.8-.085*beach,.94-.065*beach,.964,.979][k]
- const y=[-.58,-.427,-.231,-.051,-.037,-.024][k]-drop*[1,1,1,1,.42,.11][k]
+ const y=[-.58,-.427,-.231,-.051,-.037,-.024][k]+rise*[0,0,0,0,.58,.89][k]
  const sand=beach>.41?'#f4da9e':'#afbc72'
- return [x,y,z,['#805d3d','#b28d5b','#d1ae79',ledge?'#66574d':sand,ledge?'#85746a':sand,ledge?'#afa47e':'#9fae67'][k],.89+rand()*.11]
+ const color=k<3?bed[k]:
+  grass.set(k===5?'#9fae67':sand).lerp(rockFace[k-3],Math.min(1,rise*2.2))
+ return [x,y,z,color,.89+rand()*.11]
  }
- const raw=margin+((side===1?111:-40)-margin)*(k-6)/n
- const x=raw+side*Math.max(0,Math.abs(raw-37)-61)**2*.26
+ const raw=margin+((side===1?111:-54)-margin)*(k-6)/n
+ const x=raw+side*Math.max(0,side===1?raw-98:-raw-43)**2*.26
  const y=height(x,z)
  grass.copy(deep).lerp(light,mix(x,z)+(x>campus.x-.5&&x<campus.x+campus.w-.5&&z>campus.z-.5&&z<campus.z+campus.d-.5?.13:0))
  return [x,y,z,grass,1]
@@ -62,7 +67,7 @@ export function terrain(scene,p,rand){
  const colors=['#7cd8c8','#71e0cf','#37bcc0','#1699ae','#167f9f','#198ca4','#219ea6','#3fc0b7','#75d7bc']
  const riverMesh=ribbon(scene,316,8,(i,z)=>{
  const w=halfWidth(z),x=stream(z)+(i-4)*w*.25
- return [x,waterY(100,z)+Math.sin(z*4+x*6)*.003,z,colors[i],.546+.08*w+rand()*.065-riverDrop(z)*.25]
+ return [x,waterY(100),z,colors[i],.546+.08*w+rand()*.065-.12*bankHeight(x,z)/bridgeHeight]
  },true)
  const rip=batch(),grassClumps=batch()
  for(let j=0;j<1030;j++){
@@ -70,14 +75,14 @@ export function terrain(scene,p,rand){
  const w=halfWidth(z),x=stream(z)+side*w
  if(j%3===0&&shallows(side,z)<.69){
  const size=.055+rand()**2*.226
- p.b(x+side*(rand()*.154-.08),-.052,z,size,size*.89,size*1.4,['#838782','#ada68d','#657881','#b4b19d'][j%4],rand(),rand(),rand(),rock)
+ p.b(x+side*(rand()*.154-.08),bankHeight(x,z)-.052,z,size,size*.89,size*1.4,['#838782','#ada68d','#657881','#b4b19d'][j%4],rand(),rand(),rand(),rock)
  }
  if(j%2===0){
  const len=rand()*.18+.035
- rip.b(stream(z)+(rand()-.5)*1.56*w,waterY(100,z)+.008,z,len,.004,.009,rand()<.6?'!#87e5eb':'!#d4ffef',0,-.1+rand()*.15,0,shrub)
+ rip.b(stream(z)+(rand()-.5)*1.56*w,waterY(100)+.008,z,len,.004,.009,rand()<.6?'!#87e5eb':'!#d4ffef',0,-.1+rand()*.15,0,shrub)
  }
  if(j%5===0&&shallows(side,z)<.55){
- for(let k=0;k<6;k++)grassClumps.b(x+side*(.05+rand()*.14),.023,z+rand()*.09,.018,.09+rand()*.12,.026,k%2?'#b5c932':'#649246',rand()*.53,0,rand()-.5,shrub)
+ for(let k=0;k<6;k++)grassClumps.b(x+side*(.05+rand()*.14),bankHeight(x,z)+.023,z+rand()*.09,.018,.09+rand()*.12,.026,k%2?'#b5c932':'#649246',rand()*.53,0,rand()-.5,shrub)
  }
  }
  // Irregular turf, small flowers and tall grasses replace the square fill of each lot.
