@@ -317,15 +317,14 @@ function additions(p,t,lv){
   }
  }
 }
-// A post rises just above the pedestrians. Both fence systems use
-// the same one-unit profile, with the wires clipped to the post centres.
-export function chainLink(p,level,{x=0,z=0,vertical=false,security=false,damaged=false,broken=false}={}){
+// One mesh span per exposed cell edge, just above pedestrian height.
+export function chainLink(p,level,{x=0,z=0,vertical=false,damaged=false,broken=false}={}){
  const h=.272+.009*(level-1),a=vertical?Math.PI/2:0
  const rail=(u,y,length,height,depth,color,tilt=0,g)=>p.b(x+(vertical?0:u),y,z-(vertical?u:0),length,height,depth,color,0,a,tilt,g)
- const metal=damaged?'#bd6445':security?['#536675','#2d5561','#2b695e','#554d6b','#384555'][level-1]:['#85949b','#397e83','#475665'][level-1]
- const trim=damaged?'#ff9d58':security?'#b6c5d0':['#dae3e4','#74e1d6','#f0bc46'][level-1]
+ const metal=damaged?'#bd6445':['#536675','#2d5561','#2b695e','#554d6b','#384555'][level-1]
+ const trim=damaged?'#ff9d58':'#b6c5d0'
  const bottom=.037,top=h-.014,r=.481
- rail(0,.02,1,.044,.045,security?'#777e81':'#a49d8b')
+ rail(0,.02,1,.044,.045,'#777e81')
  for(const u of [-r,r]){
   const post=broken?.091:h
   rail(u,post/2,.033,post,.033,metal,0,drum)
@@ -349,12 +348,7 @@ export function chainLink(p,level,{x=0,z=0,vertical=false,security=false,damaged
    damaged?'#ab725a':direction>0?'#c2ccca':'#75858b',direction*Math.atan(slope))
  }
 }
-export function model(t,ghost=false,quiet=false,level=1,broken=false){
- if(t===8){
-  const p=batch()
-  chainLink(p,level,{broken})
-  return p.done(ghost)
- }
+export function model(t,ghost=false,quiet=false,level=1){
  const p=batch();factory(p,t,level)
  if(level>1){
   additions(p,t,level)

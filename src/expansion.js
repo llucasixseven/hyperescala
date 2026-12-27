@@ -79,22 +79,21 @@ export function expansion({get,world,panel,close,events,town,say}){
  }
  function fence(){
   const s=get(),f=s.land.fence,q=fenceQuote(s)
-  const status=q.current?q.current.name+' · Nível '+f.level:'Sem gradil'
+  const status=q.current.name+' · Nível '+f.level
   const buttons=[]
   const action=(label,id,locked=false)=>buttons.push([label+' · '+cash(q[id]),()=>{
    if(workFence(s,id)){cue('build');fence()}
   },buttons.length?'':'primary',locked||s.cash<q[id]])
-  if(q.missing)action((f.level?'Estender':'Instalar')+' em '+q.missing+' trechos','install')
   if(q.repair)action('Reparar danos','repair')
-  if(f.level&&q.next)action('Melhorar · '+q.next.name+' (nível '+q.next.era+')','upgrade',s.era+1<q.next.era)
+  if(q.next)action('Melhorar · '+q.next.name+' (nível '+q.next.era+')','upgrade',s.era+1<q.next.era)
   const total=Object.values(f.parts).reduce((n,a)=>n+a.hp,0)
-  const hp=q.current?Math.round(total/(q.current.hp*q.count)*100):0
-  const text=`<div class="step">Perímetro limpo <b>${q.count} trechos</b></div>
-   <div class="step">Trechos sem proteção <b>${q.missing+q.broken}</b></div>
+  const hp=Math.round(total/(q.current.hp*q.count)*100)
+  const text=`<div class="step">Perímetro automático <b>${q.count} trechos</b></div>
+   <div class="step">Trechos sem proteção <b>${q.broken}</b></div>
    <div class="step">Integridade do perímetro <b>${hp}%</b></div>
    <div class="meter"><span style="width:${hp}%"></span></div>
-   <div class="step">Por trecho <b>${cash((q.current||q.next).cost)} · ${(q.current||q.next).hp} de resistência</b></div>
-   <p class="fine">Marchas procuram brechas. Um cerco fechado perde 1 a 6 pontos por segundo de ataque.</p>`
+   <div class="step">Resistência por trecho <b>${q.current.hp} pts</b></div>
+   <p class="fine">O gradil acompanha as compras sem custo. Marchas procuram brechas. Um cerco fechado perde 1 a 6 pontos por segundo de ataque.</p>`
   panel('fence',status+' · '+cash(s.cash),'Gradil',text,buttons)
  }
  function intake(){

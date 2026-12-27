@@ -108,12 +108,12 @@ export function modelPanel(params,id,view){
    tag=`${s.nodes.length}/${neurons.length} ferramentas · ${s.upgrades.length}/${graphNodes.length-1-neurons.length} ajustes`
    title=`Nível ${s.era+2} · ${next[0]}`
    info=`<div class="synStats"><b>${approval(s)}% aprovação</b><b>${dollars(fx.monthly)}/mês</b></div>`
-   c.add(s.nodes.length>=goal,`${Math.min(s.nodes.length,goal)}/${goal} ferramenta${s.era?'s':''}`,()=>{
+   if(!s.sandbox?.free)c.add(s.nodes.length>=goal,`${Math.min(s.nodes.length,goal)}/${goal} ferramenta${s.era?'s':''}`,()=>{
     const path=neurons.filter(a=>!owned(s,a)).map(a=>missingPath(s,byId.get(a.id))).sort((a,b)=>a.length-b.length)
     select(path[0][0],true)
    })
    const count=rates(s).dc
-   c.add(count>=next[2],`${Math.min(count,next[2])}/${next[2]} datacenters`,()=>facility(0,1,next[2]))
+   if(!s.sandbox?.free)c.add(count>=next[2],`${Math.min(count,next[2])}/${next[2]} datacenters`,()=>facility(0,1,next[2]))
    c.money(next[1])
    action=()=>{
     if(train(s))return
@@ -126,17 +126,21 @@ export function modelPanel(params,id,view){
    info=stats(n,fx)
    if(!done){
     const path=missingPath(s,n)
-    if(path.length>1){
-     const first=path[0]
-     c.add(false,'Antes · '+(first.tool?byId.get(first.tool).label+' / ':'')+first.label,()=>select(first,true))
-    }
-    if(!n.tool){
-     const plan=s.study||studyPlan(s)
-     c.add(s.study?.ready,s.study?.ready?'Estudo concluído':s.study?'Estudo · '+Math.floor(100*plan.progress/plan.duration)+'%':'Estudo · '+cash(plan.cost),study)
-     c.labs(plan)
+    if(s.sandbox?.free){
+     if(path.length>1)info+=`<p>Ativa também ${path.length-1} conexões anteriores.</p>`
     }else{
-     c.labs(n)
-     c.money(n.cost)
+     if(path.length>1){
+      const first=path[0]
+      c.add(false,'Antes · '+(first.tool?byId.get(first.tool).label+' / ':'')+first.label,()=>select(first,true))
+     }
+     if(!n.tool){
+      const plan=s.study||studyPlan(s)
+      c.add(s.study?.ready,s.study?.ready?'Estudo concluído':s.study?'Estudo · '+Math.floor(100*plan.progress/plan.duration)+'%':'Estudo · '+cash(plan.cost),study)
+      c.labs(plan)
+     }else{
+      c.labs(n)
+      c.money(n.cost)
+     }
     }
     action=()=>{
      if(!addNeuron(s,n.id))return

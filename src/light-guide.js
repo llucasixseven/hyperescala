@@ -6,7 +6,7 @@ export const lightIcon=i=>`<svg viewBox="0 0 32 32" fill="currentColor" aria-hid
 function surface(canvas,small){
  const ctx=canvas.getContext('2d'),swarm=constellation(+canvas.dataset.light,small)
  const size=small?220:530
- let last=null,time=0
+ let last=null,time=0,anchor
  function frame(now,x=0,y=0,pulse=0){
   const dt=last===null?0:Math.min(.27,(now-last)/1000)
   time+=dt;last=now
@@ -14,6 +14,19 @@ function surface(canvas,small){
   const ratio=Math.min(2,devicePixelRatio)*w/200
   const pixels=Math.max(1,Math.round(size*ratio))
   if(canvas.width!==pixels){canvas.width=pixels;canvas.height=pixels}
+  if(!small){
+   // The canvas moves with the guide. Rebase the springs to keep each
+   // fragment at its previous screen position before it chases the light.
+   const rect=canvas.parentElement.getBoundingClientRect()
+   const next={x:rect.x+rect.width/2,y:rect.y+rect.height/2}
+   if(anchor&&(anchor.x!==next.x||anchor.y!==next.y)){
+    for(const p of swarm.trail.points){
+     p.x+=(anchor.x-next.x)*200/w
+     p.y+=(anchor.y-next.y)*200/w
+    }
+   }
+   anchor=next
+  }
   swarm.trail.step(x,y,dt)
   const first=swarm.trail.points[0]
   // Fit the full curved wake even when a finger crosses the whole screen.
@@ -30,12 +43,12 @@ function surface(canvas,small){
   ctx.setTransform(scale,0,0,scale,pixels/2-cx*scale,pixels/2-cy*scale)
   swarm.draw(ctx,time,pulse)
  }
- return {reset:swarm.trail.reset,frame}
+ return {reset(x,y){anchor=null;swarm.trail.reset(x,y)},frame}
 }
 
 export function lightGuide(host){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- let portrait,actor,drag=null,previous=0,started=0,lastMove=0,direction=1
+ let portrait,actor,drag=null,previous=0,started=0,lastMove=0,anchored=false
  let previews=[],lastPaint=0
  function mount(){
   portrait=host.querySelector('.swarm')
@@ -58,14 +71,14 @@ export function lightGuide(host){
    drag=null;lastMove=performance.now()
   }
  }
- function arrive(fresh,reverse=false){
+ function arrive(fresh){
   if(!portrait)return
   const now=performance.now()
   drag=null
   actor??=surface(portrait.firstChild,false)
-  direction=reverse?-1:1
+  anchored=host.dataset.mood==='guide'&&!host.querySelector('#spotlight').hidden
   started=now;lastMove=now;previous=now
-  if(fresh)actor.reset(reduced.matches?0:-153,reduced.matches?0:79)
+  if(fresh||reduced.matches)actor.reset(reduced.matches?0:-153,reduced.matches?0:79)
   actor.frame(now)
  }
  function preview(){
@@ -89,8 +102,8 @@ export function lightGuide(host){
   const t=now/1000
   const idle=sinceMove%6.8
   // Occasional quick, asymmetric sweeps let the wake catch up and regroup.
-  const dip=Math.exp(-(((idle-4.8)/.29)**2))
-  const dart=Math.exp(-(((elapsed-.19)/.14)**2))*direction
+  const dip=anchored?0:Math.exp(-(((idle-4.8)/.29)**2))
+  const dart=anchored?0:Math.exp(-(((elapsed-.19)/.14)**2))
   const x=drag?.x??(13*Math.sin(t*1.36)+7*Math.cos(t*.67)-79*dip-49*dart)
   const y=drag?.y??(12*Math.sin(t*1.76)+5*Math.sin(t*2.13)+53*dart-56*dip)
   actor.frame(now,x,y,beat)

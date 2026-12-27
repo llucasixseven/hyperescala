@@ -1,13 +1,14 @@
+import {watchRoom} from './interiors.js'
 import {media,illustrate} from './photos.js'
 import {article} from './press.js'
 import {cue} from './sound.js'
 import {cropStress,fishing,DAY} from './systems.js'
-import {buildings,rates,upgrade,setGrid,promote,clock,availability,enclose,enclosure} from './game.js'
+import {buildings,rates,upgrade,setGrid,promote,clock,availability} from './game.js'
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota,riverStatus} from './systems.js'
 import {noisy,district} from './district.js'
 import {contracts} from './contracts.js'
 import {favored,museum,parkIndex,farmLot} from './land.js'
-import {energyOpinion,studyPlan,neurons,qualified,qualifiedServers,effects,serviceBarrier,SERVICE_TIME,patrols,guardCount} from './systems.js'
+import {energyOpinion,studyPlan,neurons,qualified,qualifiedServers,effects,patrols,guardCount} from './systems.js'
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>{if($(id))$(id).onclick=fn}
 const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
@@ -15,11 +16,10 @@ const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
 // values such as the balance, temperatures and timers are kept out of it.
 export function newsTopics(s,r){
  const water=riverStatus(s,r.climate),tiles=Object.values(s.tiles)
- const repairs=tiles.some(t=>t.t===8&&t.until<=s.time)
  return {
   streets:s.anger>=20?Math.floor(s.anger/20):0,
   fish:fishing(s).stage,crops:s.land.plots[farmLot.k]?0:cropStress(s).filter(n=>n>=.5).length,
-  noise:repairs?2:district(s).level>=30?1:0,
+  noise:district(s).level>=30?1:0,
   energy:r.power<r.need?3:energyOpinion(s)>0?2:r.active||r.dc>1?1:0,
   river:s.river<=0?4:s.river<=30?3:s.river<=60?2:s.river<90||water.temp>=28?1:0,port:3-water.count,
   science:s.study?.ready?'ready':s.study?'research':s.nodes.at(-1)||(tiles.some(t=>t.t===7)?'lab':''),
@@ -71,7 +71,6 @@ function attributes(t,lv){
  if(t===3)return [['Servidores cobertos',a.cover],['Energia',a.mw+' MW']]
  if(t===4)return [['Redução de revolta',num(a.relief/100)+'/s'],['Desconto em campanhas',a.discount+'%']]
  if(t===6)return [['Capacidade',a.capacity+' MJ'],['Carga e descarga',a.flow+' MW']]
- if(t===8)return [['Resistência máxima',a.hp+' pts'],['Redução de ruído',a.cut+'%'],['Raio',a.radius+' lotes'],['Aprovação','+'+num(a.approval)+' pts'],['Manutenção',cash(a.service)]]
  if(t===9)return [['Guardas na guarita',a.guards+' / 3'],['Atraso em marchas grandes','+'+4*a.guards+' s']]
  return [['Estudos permitidos','Até nível '+lv]]
 }
@@ -86,44 +85,33 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const special={4:['Campanhas',marketing],6:['Rede elétrica',grid],7:['Modelo de IA',neural],2:['Rede elétrica',grid],1:['Rede elétrica',grid]}[t]
   const figure=l=>`<figure><img alt="${name} no nível ${l}" src="${world.preview(a,l)}"><figcaption>Nível ${l}</figcaption></figure>`
   const after=max?null:attributes(t,lv+1)
-  const expired=t===8&&a.until<=s.time
   const stats=attributes(t,lv).map(([label,v],i)=>`<div class="statDiff"><span>${label}</span><b>${v}</b>${max?'':`<i>→</i><strong>${after[i][1]}</strong>`}</div>`).join('')
   const body=`<div class="comparison">${figure(lv)}${max?'':'<span>→</span>'+figure(lv+1)}</div>
    <div class="upgradeStats">${stats}
-   ${t===8?`<p class="minor">Resistência atual · ${Math.ceil(a.hp)} pts. ${!a.hp?'Trecho rompido. Repare para conter as marchas.':expired?'Manutenção acústica vencida.':'Manutenção em '+Math.ceil(a.until-s.time)+' s.'}</p>`:''}
    ${t===9?`<p class="minor">Guardas no vale · ${guardCount(s)}. 1 ou 2 dispersam marchas pequenas. +4 s por guarda nas grandes.</p>`:''}
    ${a.off>s.time?`<p class="warn">Parado por mais ${Math.ceil(a.off-s.time)} s.</p>`:''}
    ${noisy(t)&&!max?'<p class="minor">O ruído aumenta em 12% da emissão original.</p>':''}
    ${!max&&s.cash<cost?`<p class="warn">Faltam ${cash(Math.ceil(cost-s.cash))} para melhorar.</p>`:''}</div>`
   const buttons=[]
-  if(expired)buttons.push(['Fazer manutenção · '+cash(specs(t,lv).service),()=>{
-   if(serviceBarrier(s,k)){close();say('Barreira ativa por mais '+SERVICE_TIME+' s.')}
-  },'primary',s.cash<specs(t,lv).service])
   if(!max)buttons.push(['Melhorar · '+cash(cost),()=>{
    if(!upgrade(s,k))return
    cue('upgrade')
    world.sync(s)
    inspect(k,back)
-  },expired?'':'primary',s.cash<cost])
+  },'primary',s.cash<cost])
   if(back)buttons.push(['Voltar ao modelo',back])
   else if(special)buttons.push([special[0],()=>special[1]()])
-  if(t===0){
-   const {edges,cost,allowed,remaining}=enclosure(s,k)
-   const n=edges.length
-   const label=!n?'Alambrado completo':n>remaining?'Limite de barreiras':'Cercar · '+n+(n===1?' trecho':' trechos')+' · '+cash(cost)
-   buttons.push([label,()=>{
-    if(!enclose(s,k))return
-    cue('build')
-    world.sync(s);close();say('Alambrado completo · '+cash(cost))
-   },'',!allowed])
-  }
   if(noisy(t))buttons.push(['Isolamento acústico',()=>town.acoustic(k)])
   buttons.push(['Ver no mapa',()=>{close();world.focus(a.x,a.z)}])
   panel('building',(max?'Nível máximo':'Melhoria')+' · Caixa '+cash(s.cash),name,body,buttons)
   const links=document.createElement('div')
   links.className='buildingLinks'
   links.append(...$('modal').querySelectorAll('button:not(.primary,.dismiss)'))
-  $('modal').append(links)
+  const info=document.createElement('div'),room=document.createElement('div')
+  info.className='buildingInfo';room.className='liveRoom'
+  info.append(...$('modal').querySelectorAll(':scope > :not(.dismiss)'),links)
+  $('modal').append(info,room)
+  disconnect=watchRoom(room,{...a,now:s.time})
  }
  function grid(){
   const s=get(),r=rates(s),opinion=energyOpinion(s)
@@ -226,7 +214,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const fish=post('PE','Clube de pesca',f.label,['O almoço mordeu a isca','Cadê o peixe que estava aqui?','A turma pendurou as varas'][f.stage],
    f.stage?'O rio mudou e o peixe sumiu. A turma do píer cobra água fresca. A aprovação caiu '+f.penalty+' pontos.':'O pessoal do píer jura que a maior tilápia do vale escapou por um triz.',
    ['newsFish','Ver pesqueiro'])
-  const guards=guardCount(s),teams=patrols(s),repairs=topics.noise===2
+  const guards=guardCount(s),teams=patrols(s)
   const streets=post('VR','Voz das Ruas',report.trend,report.headline,report.story,['newsTown','Ver manifestações'],
    `<div class="riskBand"><b>${report.marching?'Marcha nas ruas':'Risco de protesto · '+report.risk.toLowerCase()}</b><span>Aprovação ${pop}%</span></div>`)
   const energy=post('NL','Na tomada',power>0?'Ar mais limpo':power<0?'Fumaça':'Rede',
@@ -261,10 +249,9 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
     'A marcha é pequena, mas faltou gente na guarita. Ainda dá tempo de conversar.').join(' ')||
    (guards?'A equipe já dispersou '+s.dispersed+' manifestações pequenas. Cada guarita tem espaço para até três guardas, um por nível.':
     'A partir do nível 3, cada guarita traz um guarda. Ele dispersa grupos pequenos e ganha tempo quando o bairro inteiro sai de casa.'))
-  const publicPost=post('AP','Associação da Praça',repairs?'Manutenção pendente':'Satisfação '+region.mood+'%',
-   repairs?'A barreira voltou a roncar':region.level>30?'O coral das ventoinhas perdeu o tom':'Dá até pra ouvir os passarinhos',
-   repairs?'Dona Ivone voltou a dormir de fone. A barreira precisa de um conserto para abafar as máquinas e recuperar a aprovação.':
-   'As máquinas mais perto das casas incomodam mais. A barreira acústica ajuda a vizinhança a dormir e rende aprovação. Só não esqueça da manutenção a cada três minutos.',
+  const publicPost=post('AP','Associação da Praça','Satisfação '+region.mood+'%',
+   region.level>30?'O coral das ventoinhas perdeu o tom':'Dá até pra ouvir os passarinhos',
+   'As máquinas mais perto das casas incomodam mais. Os isoladores ajudam a vizinhança a dormir.',
    ['newsNoise','Ver isolamento'])
   const promo=post('DB','Defesa do Bolso','Planos',
    s.promo?s.promo.name+' no vale!':s.tokens>=quota(s)?'Acabaram os tokens no meio da frase!':'Fim da oferta, de volta ao plano',

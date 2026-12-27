@@ -52,7 +52,7 @@ function around(start,goal,open,edges,occupied){
 export function navigate(s,p,open){
  const goal=s.tiles[p.k],id=key(p.origin.x,p.origin.z),prior=p.path?.id===id?p.path:null
  const walls=new Map()
- for(const wall of [...Object.values(s.land.fence.parts),...Object.values(s.tiles).filter(a=>a.t===8)]){
+ for(const wall of Object.values(s.land.fence.parts)){
   const k=key(wall.x,wall.z)
   if(wall.hp>0&&!walls.has(k))walls.set(k,wall)
  }
@@ -88,7 +88,7 @@ export function navigate(s,p,open){
 }
 
 export function firstBarrier(s,p,path){
- const edges=[...Object.values(s.land.fence.parts),...Object.values(s.tiles).filter(a=>a.t===8)].filter(e=>e.hp>0)
+ const edges=Object.values(s.land.fence.parts).filter(e=>e.hp>0)
  if(!edges.length)return null
  let hit=null
  for(let i=1;i<path.points.length;i++){

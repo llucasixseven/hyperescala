@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {model,release,batch} from './src/models.js'
+import {model,release,batch,chainLink} from './src/models.js'
 import {properties,buyLand,museum,cleared,walkwayZ} from './src/land.js'
 import {drawProperty} from './src/architecture.js'
 import {valley} from './src/valley.js'
@@ -215,8 +215,8 @@ test('Os três lagos cabem nas margens e recuam conforme o volume armazenado',()
   s.land.stock[i]=0;draw(s,null,4);assert.equal(water.visible,false)
  })
 })
-test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
- for(const t of [0,1,2,3,4,6,7,8,9])for(const lv of [1,2,3]){
+test('Os oito prédios respeitam os lotes com rotores e melhorias',()=>{
+ for(const t of [0,1,2,3,4,6,7,9])for(const lv of [1,2,3]){
  const group=model(t,false,false,lv)
  for(let time of [0,.25,.5,1]){
  group.userData.spin?.(time)
@@ -232,7 +232,9 @@ test('Os nove prédios respeitam os lotes com rotores e melhorias',()=>{
 })
 test('O alambrado ocupa só uma aresta e é pouco mais alto que uma pessoa do jogo',()=>{
  for(const lv of [1,2,3]){
-  const mesh=model(8,false,false,lv)
+  const q=batch()
+  chainLink(q,lv)
+  const mesh=q.done()
   const {min,max}=new T.Box3().setFromObject(mesh)
   assert.ok(max.y>.25&&max.y<.33)
   assert.ok(max.x-min.x>.99&&max.z-min.z<.06)

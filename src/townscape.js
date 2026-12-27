@@ -4,6 +4,7 @@ import {batch,release,chainLink} from './models.js'
 import {clearance} from './clearance.js'
 import {properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
 import {sceneryVisibility} from './visibility.js'
+import {lawn,buildGrid} from './terrain.js'
 import {pond} from './ponds.js'
 import {mountainPark} from './park.js'
 
@@ -15,31 +16,23 @@ export function townscape(scene,p,models){
   const obj=propertyModel(a)
   models.set(a.k,obj)
  }
- let state,version=-1,blocks,front,fence,visibility,shape='',damage='',angle=-1
+ let state,version=-1,blocks,front,grid,fence,visibility,shape='',damage='',angle=-1
  function refresh(s){
   const jobs=properties.filter(a=>a.kind==='home'?s.lots[a.id].sold&&s.lots[a.id].progress<1:s.land.plots[a.k]&&!s.land.plots[a.k].done)
-  const signature=Object.keys(s.land.plots).join('/')+'|'+jobs.map(p=>p.k+(works.has(p.k)?'*':'')).join('/')+(jobs.length?angle:'')
+  const signature=Object.keys(s.land.plots).join('/')+'|'+s.lots.map(a=>a.progress>=1?1:0).join('')+'|'+jobs.map(p=>p.k+(works.has(p.k)?'*':'')).join('/')+(jobs.length?angle:'')
   if(!blocks||shape!==signature){
    shape=signature
    if(blocks)release(blocks)
    if(front)release(front)
-   const q=batch(),fade=batch()
+   if(grid)release(grid)
+   const q=batch(),fade=batch(),lines=batch()
    for(const a of properties){
-    const {x,z,k,kind}=a
-    if(kind==='home'||kind==='campus'||kind==='farm'&&!s.land.plots[k])continue
+    const {k,kind}=a
+    if(kind==='campus'||kind==='farm'&&!s.land.plots[k])continue
     const obj=models.get(k)
-    if(obj)obj.visible=!s.land.plots[k]
-    if(s.land.plots[k]){
-     if(!cleared(s,a)){
-      if(!works.has(k))q.b(a.cx,.005,a.cz,a.w-.04,.025,a.d-.04,'#b69a62')
-      continue
-     }
-     for(const part of a.cells){
-      const {x,z}=districts[part]
-      q.round(x,.007,z,.988,.039,.988,'#c5c18a')
-      for(const i of [-1,1])q.b(x+i*.47,.031,z,.016,.012,.959,'#e4dfa1')
-     }
-    }else{
+    if(kind==='home'?!s.lots[a.id].sold:!s.land.plots[k]){
+     if(kind==='home')continue
+     if(obj)obj.visible=true
      const pen=jobs.some(p=>Math.hypot(a.cx-p.cx,a.cz-p.cz)<1.94&&
       (a.cx-p.cx)*Math.sin(angle)+(a.cz-p.cz)*Math.cos(angle)>.35)?fade:q
      if(obj){
@@ -47,8 +40,16 @@ export function townscape(scene,p,models){
       obj.visible=false
      }
      drawProperty(pen,a)
+    }else{
+     if(obj)obj.visible=false
+     if(!cleared(s,a))continue
+     const x=a.cx-a.w/2,z=a.cz-a.d/2
+     let seed=(a.x+10)*101+a.z
+     lawn(q,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),x,z,a.w,a.d)
+     buildGrid(lines,x,z,a.w,a.d)
     }
    }
+   grid=lines.done();scene.add(grid)
    front=fade.done(true)
    front.traverse(m=>{if(m.material)m.material=translucent})
    blocks=q.done();scene.add(blocks,front);visibility=sceneryVisibility([blocks])
@@ -57,10 +58,8 @@ export function townscape(scene,p,models){
  function rails(s){
   const f=s.land.fence,q=batch()
   if(fence)release(fence)
-  for(const [k,part] of Object.entries(f.parts)){
-   // A sound barrier and the perimeter can share the same physical span.
-   if(s.tiles[k]?.t===8&&s.tiles[k].hp>0)continue
-   chainLink(q,f.level,{...part,security:true,damaged:part.hp<tiers[f.level-1].hp*.5,broken:!part.hp})
+  for(const part of Object.values(f.parts)){
+   chainLink(q,f.level,{...part,damaged:part.hp<tiers[f.level-1].hp*.5,broken:!part.hp})
   }
   fence=q.done();scene.add(fence)
  }
@@ -89,11 +88,11 @@ export function townscape(scene,p,models){
   }
   if(version!==s.land.version){refresh(s);version=s.land.version}
  }
- return (s,camera,shadows,time)=>{
+ return (s,camera,shadows,time,buildMode)=>{
   const forward=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,2)
   const a=Math.atan2(forward.x,forward.z)
   if(Math.abs(a-angle)>.01){angle=a;version=-1}
-  sync(s);visibility(camera,shadows)
+  sync(s);grid.visible=buildMode;visibility(camera,shadows)
   for(const update of pools)update(s,camera,time)
  }
 }

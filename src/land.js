@@ -3,8 +3,8 @@ import {navigate,firstBarrier} from './navigation.js'
 export const avenues=[14,32,40,50,60,71,82],roads=[-24,-15,-10,-4,7,15,21,31,41],walkwayZ=8
 export const streets=[...roads,walkwayZ]
 export const roadStart=z=>z<-4?avenues[0]:z===-4?-70:z===7?-7.98:-8.2
-export const roadEnd=z=>z>=-4&&z<=15?142:avenues.at(-1)
-export const avenueEnd=x=>x===14||x===50?94:roads.at(-1)
+export const roadEnd=z=>z===-4?116:z===7||z===15?94:avenues.at(-1)
+export const avenueEnd=x=>x===14?57:x===50?67:roads.at(-1)
 export const bounds={left:-7,right:81,north:-44,south:40}
 export const campus={x:-7,z:-3,w:16,d:10}
 export const farmland={x:-7,z:-18,w:21,d:14}
@@ -176,7 +176,7 @@ export const museum=properties.find(p=>p.kind==='museum')
 export const hall=properties.find(p=>p.kind==='hall')
 export const farmLot=properties.find(p=>p.kind==='farm')
 export function newLand(){
- return {plots:{},stock:sources.map(()=>100),taps:sources.map(()=>false),fence:{level:0,parts:{}},layout:2,version:0,
+ return {plots:{},stock:sources.map(()=>100),taps:sources.map(()=>false),fence:{level:1,parts:{}},layout:2,version:0,
   council:{until:0,fines:0,saved:0,deals:0}}
 }
 // Reassign old addresses to the new street plan, preserving the original
@@ -184,7 +184,12 @@ export function newLand(){
 export function restoreLand(s){
  s.land.stock[parkIndex]??=100
  s.land.taps[parkIndex]??=false
- if(s.land.layout===2)return s
+ // Retire manual barriers once, including any purchased upgrades.
+ for(const [k,t] of Object.entries(s.tiles))if(t.t===8){
+  s.cash+=32.5+(t.level>=2?26:0)+(t.level>=3?52:0)
+  delete s.tiles[k]
+ }
+ if(s.land.layout===2){syncFence(s);return s}
  const previous=s.land.plots,wasTown=!!s.land.council
  const addresses=wasTown?[[-2,-4],[-4,-4],[-6,-4],[0,-4],[2,-4]]:[[-2,-4],[-1,-4],[0,-4],[1,-4],[2,-4]]
  addresses.push([5,-2],[5,-1],[5,0],[5,1])
@@ -238,6 +243,7 @@ export function restoreLand(s){
    f.parts[k]={...edge,hp:parts.pop().hp}
   }
  }
+ syncFence(s)
  s.land.version++
  return s
 }
@@ -247,7 +253,7 @@ export function cleared(s,p){
  if(p.kind==='home')return s.lots[p.id].progress>=1
  return s.land.plots[p.root]?.done===true
 }
-export const adjacent=(s,p)=>deed(p).links.some(q=>cleared(s,q))
+export const adjacent=(s,p)=>s.sandbox?.free||deed(p).links.some(q=>cleared(s,q))
 export function forSale(s,p){
  if(!p||p.kind==='hall'||p.kind==='campus')return false
  return p.kind==='home'?!s.lots[p.id].sold:!s.land.plots[p.root]
@@ -281,6 +287,7 @@ export function buyLand(s,k){
  s.land.council.fines+=quote.fine
  s.land.council.saved+=quote.saved
  s.land.plots[p.root]={start:s.time,until:s.time+p.duration+quote.wait,done:false}
+ syncFence(s)
  s.land.version++
  if(p.kind==='trees')s.planet=Math.max(0,s.planet-.018*p.cells.length)
  else s.anger=Math.min(100,s.anger+(p.kind==='museum'?22:p.kind==='shop'?5:2))
@@ -295,7 +302,6 @@ export function finishLand(s){
   job.done=true
   const p=districts[k]
   if(p.shore!=null&&p.shore!==parkIndex)s.land.taps[p.shore]=true
-  trimFence(s)
   s.land.version++
  }
 }
@@ -335,44 +341,46 @@ export const tiers=[
  {era:10,hp:135,cost:25,name:'Base de concreto'},
  {era:13,hp:200,cost:38,name:'Malha estrutural'}
 ]
+// The deed changes hands before demolition finishes. Building rights still
+// depend on cleared(), but the new boundary is protected from the sale on.
+function owned(s,p){
+ return p&&(p.kind==='campus'||(p.kind==='home'?s.lots[p.id].sold:!!s.land.plots[p.root]))
+}
 export function perimeter(s){
  const parts={}
- for(const p of parcels)if(cleared(s,p))for(const [dx,dz] of steps){
-  if(cleared(s,districts[key(p.x+dx,p.z+dz)]))continue
+ for(const p of parcels)if(owned(s,p))for(const [dx,dz] of steps){
+  if(owned(s,districts[key(p.x+dx,p.z+dz)]))continue
   const x=p.x+dx*.5,z=p.z+dz*.5
   parts[key(x,z)]={x,z,vertical:!!dx}
  }
  return parts
 }
-export function trimFence(s){
+export function syncFence(s){
  const f=s.land.fence
- if(!f.level)return
+ if(!f.level)f.level=1
  const edges=perimeter(s)
- for(const k of Object.keys(f.parts))if(!edges[k])delete f.parts[k]
+ for(const [k,part] of Object.entries(edges)){
+  part.hp=f.parts[k]?.hp??tiers[f.level-1].hp
+ }
+ f.parts=edges
 }
 export function fenceQuote(s){
- const f=s.land.fence,edges=perimeter(s),current=tiers[f.level-1],next=tiers[f.level]
- const count=Object.keys(edges).length
- let missing=0,damage=0,broken=0
- for(const k of Object.keys(edges)){
-  const part=f.parts[k]
-  if(!part)missing++
-  else {damage+=current.hp-part.hp;if(part.hp===0)broken++}
+ const f=s.land.fence,current=tiers[f.level-1],next=tiers[f.level],parts=Object.values(f.parts)
+ let damage=0,broken=0
+ for(const part of parts){
+  damage+=current.hp-part.hp
+  if(part.hp===0)broken++
  }
- return {edges,count,missing,broken,current,next,install:missing*(current||next).cost,
-  repair:current?Math.ceil(damage/current.hp*current.cost*.5):0,
-  upgrade:next?count*next.cost:0}
+ return {count:parts.length,broken,current,next,repair:Math.ceil(damage/current.hp*current.cost*.5),
+  upgrade:next?parts.length*next.cost:0}
 }
 export function workFence(s,action){
  const q=fenceQuote(s),f=s.land.fence
- if(s.end||s.crisis||!['install','repair','upgrade'].includes(action)||!q[action]||s.cash<q[action])return false
- if(action==='upgrade'&&(!f.level||!q.next||s.era+1<q.next.era))return false
+ if(s.end||s.crisis||!['repair','upgrade'].includes(action)||!q[action]||s.cash<q[action])return false
+ if(action==='upgrade'&&s.era+1<q.next.era)return false
  s.cash-=q[action]
- if(!f.level||action==='upgrade')f.level++
- for(const [k,edge] of Object.entries(q.edges)){
-  if(action==='install'&&f.parts[k]||action==='repair'&&!f.parts[k])continue
-  f.parts[k]={...edge,hp:tiers[f.level-1].hp}
- }
+ if(action==='upgrade')f.level++
+ for(const part of Object.values(f.parts))part.hp=tiers[f.level-1].hp
  s.land.version++
  return true
 }

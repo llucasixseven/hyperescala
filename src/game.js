@@ -1,10 +1,9 @@
 import {newDistrict,homeAt,advancePermits} from './district.js'
-import {key,inside,districts,cleared,newLand,finishLand,waterSupply,routeTo,sources,parkIndex} from './land.js'
+import {key,inside,districts,cleared,newLand,syncFence,finishLand,waterSupply,routeTo,sources,parkIndex} from './land.js'
 import {headlines} from './press.js'
 import {cash} from './money.js'
-import {edgeRotation,usableEdge,sides} from './barriers.js'
 export {key,inside}
-import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,requiredTools,studyError,byId,connected,campaigns,campaignCost,quota,SERVICE_TIME,patrols,fishing,PROTEST_MIN} from './systems.js'
+import {DAY,HOUR,weather,level,upgradeCost,specs,effects,qualified,qualifiedServers,studyPlan,requiredTools,studyError,byId,connected,campaigns,campaignCost,quota,patrols,missingPath,fishing,PROTEST_MIN} from './systems.js'
 export {DAY,HOUR}
 export const buildings=[
  ['Datacenter',100,'Base de $7 mil/s e 1 PF por 3 MW. O pico paga 50% a mais.'],
@@ -15,7 +14,7 @@ export const buildings=[
  ['Demolir',0,'Remove uma construção sem reembolso.'],
  ['Bateria',150,'Armazena 120 MJ e entrega até 6 MW. Toque em Energia para ajustar a rede.'],
  ['Laboratório',180,'Permite estudar novos atributos no painel Modelo de IA.'],
- ['Barreira',32.5,'Segura manifestações e reduz o ruído em 40% num raio de 2 lotes. Repare trechos rompidos em Bairro.'],
+ null, // Retired ID. Keep the guardhouse at 9 in existing saves.
  ['Guarita',320,'Acomoda um guarda por nível, até três. Dispersa marchas pequenas e atrasa as grandes.']
 ]
 export const eras=[
@@ -49,15 +48,13 @@ const capacityByEra=[
  [0,0,1,2,3,4], null, [0,1,2,4,6,8], [1,2,3,4,5,6],
  null, [0,0,1,2,3,4]
 ]
-export const catalog=[0,7,1,3,2,6,8,4,9]
+export const catalog=[0,7,1,3,2,6,4,9]
 for(const t of catalog){
- if(t===8)continue
  const row=capacityByEra[t]
  while(row.length<eras.length)row.push(row.at(-1)+([0,1,2].includes(t)?2:1))
 }
-capacityByEra[8]=capacityByEra[0].map(limit=>4*limit)
 export function availability(s,t){
- const limits=capacityByEra[t],limit=limits[s.era]
+ const limits=capacityByEra[t],limit=s.sandbox?.free?Infinity:limits[s.era]
  const count=Object.values(s.tiles).filter(a=>a.t===t).length
  const next=limits.findIndex(v=>v>limit)+1
  const reason=!limit?'Libera no nível '+next:count>=limit?'Limite de '+limit+(next?' · Mais no nível '+next:''):''
@@ -66,6 +63,7 @@ export function availability(s,t){
 export function fresh(){
  const s={lots:newDistrict(),cash:650,planet:100,river:100,anger:4,era:0,time:0,heat:0,boost:false,locked:false,autoPeak:false,peakBonus:0,lastBonus:0,tiles:{},march:[],next:46,crisis:false,end:null,
  issues:[],contract:null,lastContract:null,nodes:[],upgrades:[],study:null,promo:null,lastPromo:null,tokens:0,charge:0,allocation:30,mode:'peak',readDay:0,dispersed:0,land:newLand(),bulletin:0,readBulletin:0}
+ syncFence(s)
  for(const [x,z,t] of [[0,0,0],[-1,-1,1]])s.tiles[key(x,z)]={x,z,t,off:0,level:1}
  return s
 }
@@ -150,8 +148,6 @@ function regulate(s){
 const check=s=>{if(s.planet<=0)s.end='colapso';else if(s.anger>=100)s.end='revolucao'}
 const clamp=v=>Math.min(100,Math.max(0,v))
 function parcelError(s,x,z,t){
- if(t===8)return usableEdge(s,x,z)?'':'Use uma aresta de um terreno liberado.'
- if(t===5&&s.tiles[key(x,z)]?.t===8)return ''
  const h=homeAt[key(x,z)]
  if(h){
  if(!s.lots[h.id].sold)return 'Negocie a casa em Bairro antes de construir.'
@@ -166,7 +162,7 @@ export function invalid(s,x,z,t){
  if(err)return err
  const b=s.tiles[key(x,z)]
  if(t===5)return b?'':'Toque em uma construção para demolir.'
- if(b)return t===8?'Já existe uma barreira nesta aresta.':'Terreno ocupado.'
+ if(b)return 'Terreno ocupado.'
  const {reason}=availability(s,t)
  if(reason)return reason
  if(s.cash<buildings[t][1])return 'Saldo insuficiente.'
@@ -185,8 +181,7 @@ export function relocate(s,from,x,z,rotation){
  if(!Number.isInteger(rotation)||rotation<0||rotation>3)return 'Rotação inválida.'
  const tile=s.tiles[from],to=key(x,z)
  delete s.tiles[from]
- Object.assign(tile,{x,z,rotation:tile.t===8?edgeRotation(x):rotation})
- if(tile.t===8)s.land.version++
+ Object.assign(tile,{x,z,rotation})
  s.tiles[to]=tile
  for(const p of s.march)if(p.k===from)p.k=to
  return ''
@@ -197,33 +192,13 @@ export function build(s,x,z,t){
  const k=key(x,z)
  if(t===5){
  const old=s.tiles[k];delete s.tiles[k];s.march=s.march.filter(p=>p.k!==k)
- if(old.t===8)s.land.version++
  if(!old.t&&s.era>=2&&!rates(s).dc)s.end='segredo'
  if(old.t===6)s.charge=Math.min(s.charge,rates(s).capacity)
  }else{
   s.cash-=buildings[t][1];s.tiles[k]={x,z,t,off:0,level:1}
-  if(t===8){
-   Object.assign(s.tiles[k],{until:s.time+SERVICE_TIME,rotation:edgeRotation(x),hp:specs(8,1).hp})
-   s.land.version++
-  }
  }
  regulate(s)
  return ''
-}
-export function enclosure(s,k){
- const tile=s.tiles[k]
- if(tile?.t!==0)return null
- const edges=sides(tile.x,tile.z).filter(p=>!s.tiles[key(p.x,p.z)])
- const {count,limit}=availability(s,8),cost=edges.length*buildings[8][1]
- const allowed=edges.length>0&&!s.crisis&&!s.end&&count+edges.length<=limit&&s.cash>=cost&&
-  edges.every(p=>usableEdge(s,p.x,p.z))
- return {edges,cost,allowed,remaining:limit-count}
-}
-export function enclose(s,k){
- const plan=enclosure(s,k)
- if(!plan?.allowed)return false
- for(const p of plan.edges)build(s,p.x,p.z,8)
- return true
 }
 export function upgrade(s,k){
  const tile=s.tiles[k]
@@ -232,7 +207,6 @@ export function upgrade(s,k){
  if(s.cash<cost)return false
  s.cash-=cost
  tile.level=level(tile)+1
- if(tile.t===8&&tile.hp>0)tile.hp+=specs(8,tile.level).hp-specs(8,tile.level-1).hp
  regulate(s)
  return true
 }
@@ -251,6 +225,13 @@ export function startStudy(s){
 }
 export function addNeuron(s,id){
  const n=byId.get(id)
+ if(s.sandbox?.free&&n?.from&&!s.crisis&&!s.end){
+  const path=missingPath(s,n)
+  for(const p of path)(p.tool?s.upgrades:s.nodes).push(p.id)
+  if(path.some(p=>!p.tool))s.study=null
+  regulate(s)
+  return path.length>0
+ }
  if(s.end||s.crisis||!n?.from||!connected(s,n))return false
  const plan=n.tool?n:s.study
  if(!plan||qualified(s,plan)<plan.labs||qualifiedServers(s,plan)<plan.servers)return false
@@ -279,8 +260,8 @@ export function promote(s,id){
 export function train(s){
  if(s.end||s.crisis)return
  const [,price,n]=eras[s.era+1]
- if(s.nodes.length<requiredTools(s))return 'A próxima era exige '+requiredTools(s)+' atributo(s) no modelo.'
- if(rates(s).dc<n)return 'Você precisa de '+n+' datacenters.'
+ if(!s.sandbox?.free&&s.nodes.length<requiredTools(s))return 'A próxima era exige '+requiredTools(s)+' atributo(s) no modelo.'
+ if(!s.sandbox?.free&&rates(s).dc<n)return 'Você precisa de '+n+' datacenters.'
  if(s.cash<price)return 'Faltam '+cash(Math.ceil(price-s.cash))+' para o treino.'
  s.cash-=price
  if(++s.era===eras.length-1)s.end='agi';else s.crisis=true
@@ -374,7 +355,6 @@ export function tick(s,dt,rng=Math.random){
  for(const [edge,force] of blows)until=Math.min(until,s.time+edge.hp/force)
  for(const tile of Object.values(s.tiles)){
   if(tile.off>s.time)until=Math.min(until,tile.off)
-  if(tile.t===8&&tile.until>s.time)until=Math.min(until,tile.until)
  }
  const step=Math.max(0,until-s.time)
  advancePermits(s,step,r.active)
@@ -417,7 +397,6 @@ export function tick(s,dt,rng=Math.random){
   edge.hp-=force*step
   if(edge.hp<=1e-7){
    edge.hp=0
-   if(edge.t===8)edge.until=s.time
    s.land.version++;s.bulletin++
   }
  }

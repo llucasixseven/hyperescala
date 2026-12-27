@@ -11,7 +11,7 @@ function connectedDistrict(){
  for(const k of ['9,-3','15,-3','15,-9','15,-14','21,-14'])s.land.plots[k]={done:true}
  return s
 }
-test('O bairro recebe ruído por distância e carga. Barreiras reduzem o prazo de licença.',()=>{
+test('O bairro recebe ruído por distância e carga. Isoladores reduzem o prazo de licença.',()=>{
  const s=fresh(),before=district(s)
  assert.ok(before.local[0]>before.local[7])
  setBoost(s,true);assert.ok(district(s).level>before.level)
@@ -72,14 +72,15 @@ test('As nove casas passam a lote vazio e datacenter sem ocupar a rua',()=>{
   assert.equal(purchase(s,h.id,h.value+h.extra,true),'sold')
   animate.sync(s)
   const parcel=animate.parcels[h.id]
-  assert.ok(!parcel.obj.visible&&parcel.lot.visible&&!parcel.ready.visible)
+  assert.ok(!parcel.obj.visible&&!s.tiles[h.key])
+  assert.ok(s.lots[h.id].progress<1)
   tick(s,40)
  }
  animate.sync(s)
- assert.ok(animate.parcels.every(h=>h.ready.visible))
+ assert.ok(animate.parcels.every(h=>!h.obj.visible&&s.lots[h.id].progress===1))
  for(const h of homes)assert.equal(build(s,h.x,h.z,0),'')
  animate.sync(s)
- assert.ok(animate.parcels.every(h=>!h.obj.visible&&!h.lot.visible&&!h.ready.visible))
+ assert.ok(animate.parcels.every(h=>!h.obj.visible&&s.tiles[h.key]?.t===0))
  assert.equal(rates(s).urban,9);assert.equal(district(s).sales,9)
 })
 test('A pressão pode causar a revolução e o encerramento bloqueia as demais transações',()=>{

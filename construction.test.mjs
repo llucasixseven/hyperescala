@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,build,buildings,availability,relocate,rates,tick,upgrade,negotiate,eras,enclose,enclosure} from './src/game.js'
-import {snapEdge,restoreBarriers,usableEdge} from './src/barriers.js'
-import {approval,barrierBonus,energyOpinion,guardCount,patrols,specs,serviceBarrier,SERVICE_TIME} from './src/systems.js'
-import {district,homes} from './src/district.js'
+import {fresh,build,buildings,availability,relocate,rates,tick,upgrade,negotiate,catalog} from './src/game.js'
+import {restoreLand} from './src/land.js'
+import {approval,energyOpinion,guardCount,patrols,specs} from './src/systems.js'
+import {homes} from './src/district.js'
 
 function valley(era=0){
  return Object.assign(fresh(),{era,cash:10000,next:1000})
@@ -21,7 +21,7 @@ test('O nível do vale limita o catálogo e os lotes licenciados também usam va
  assert.equal(s.cash,cash)
  s.era=1
  assert.equal(build(s,lot.x,lot.z,0),'')
- for(const t of [2,6,8])assert.equal(availability(s,t).reason,'')
+ for(const t of [2,6])assert.equal(availability(s,t).reason,'')
  for(const t of [4,9])assert.equal(availability(s,t).next,3)
 })
 test('A térmica é mais barata e potente que a solar e custa aprovação em todos os níveis',()=>{
@@ -58,103 +58,32 @@ test('Mover e girar conserva melhorias, alvo da marcha e parada. O bônus de fib
  assert.equal(dc.level,2);assert.ok(dc.quiet)
  assert.equal(s.cash,balance+income)
  assert.equal(rates(s).income,income*1.25)
- tick(s,16)
+ // A relocated target can make the route cross two sides of the campus.
+ for(let j=0;j<80&&s.march.length;j++)tick(s,1)
  assert.ok(dc.off>s.time)
  assert.equal(relocate(s,lot.key,1,0,0),'')
  assert.equal(rates(s).compute,0)
  tick(s,10)
  assert.equal(rates(s).income,income)
 })
-test('Há quatro arestas por datacenter permitido em todas as etapas e nenhuma ocupa um lote',()=>{
- for(const era of eras.keys()){
-  const s=valley(era),cap=availability(s,0).limit
-  assert.equal(availability(s,8).limit,4*cap)
-  assert.ok(enclose(s,'0,0'))
-  assert.equal(build(s,1,0,0),'')
-  assert.equal(enclosure(s,'1,0').cost,3*buildings[8][1])
-  assert.ok(enclose(s,'1,0'))
-  assert.ok(!enclose(s,'1,0'))
-  assert.equal(availability(s,8).count,7)
-  assert.equal(availability(s,0).count,2)
-  assert.equal(build(s,1,0,5),'')
-  assert.equal(relocate(s,'0,0',1,0,1),'')
-  assert.equal(s.tiles['0.5,0'].t,8)
- }
-})
-test('Arestas válidas são únicas, giram no encaixe e podem ser removidas separadamente',()=>{
+test('O gradil automático não ocupa lotes nem tem ferramenta de construção',()=>{
  const s=valley()
- assert.deepEqual(snapEdge(.46,-.01),{x:.5,z:0})
- assert.deepEqual(snapEdge(-.11,-.485),{x:0,z:-.5})
- assert.deepEqual(snapEdge(-.55,.026),{x:-.5,z:0})
- assert.ok(usableEdge(s,-7.5,0)&&usableEdge(s,8.5,0))
- for(const [x,z] of [[0,0],[.5,.5],[.1,0],[9.5,0],[0,-4.5],[0,7.5]]){
-  assert.ok(build(s,x,z,8))
- }
- assert.equal(build(s,-7.5,0,8),'')
- assert.equal(build(s,0,.5,8),'')
- const cash=s.cash
+ assert.ok(!catalog.includes(8))
  assert.ok(build(s,-7.5,0,8))
- assert.ok(relocate(s,'-7.5,0',0,.5,0))
- assert.ok(relocate(s,'-7.5,0',1,1,0))
- assert.equal(s.cash,cash)
- assert.equal(s.tiles['-7.5,0'].rotation,1)
- assert.equal(relocate(s,'-7.5,0',1,-.5,1),'')
- assert.equal(s.tiles['1,-0.5'].rotation,0)
- assert.equal(build(s,0,.5,5),'')
- assert.equal(s.tiles['0,0'].t,0)
- assert.equal(availability(s,8).count,1)
+ assert.equal(build(s,-7,0,0),'')
+ assert.ok(s.land.fence.parts['-7.5,0'])
+ assert.equal(s.cash,9900)
 })
-test('O fechamento completo não desconta nem instala parcialmente se faltar dinheiro ou limite',()=>{
+test('A restauração remove e reembolsa barreiras antigas uma única vez',()=>{
  const s=valley()
- s.cash=129
- assert.equal(enclose(s,'0,0'),false)
- assert.equal(s.cash,129)
- s.cash=10000
- for(let i=1;i<=5;i++)assert.equal(build(s,i,.5,8),'')
- assert.equal(enclose(s,'0,0'),false)
- assert.equal(availability(s,8).count,5)
- for(let i=6;i<=8;i++)assert.equal(build(s,i,.5,8),'')
- assert.match(build(s,0,.5,8),/Limite/)
-})
-test('Barreiras antigas viram quatro arestas com nível e prazo preservados, sem duplicar a divisa',()=>{
- const s=valley(1)
+ s.land.fence={level:0,parts:{}}
  s.tiles['1,1']={t:8,x:1,z:1,level:2,until:104,off:0}
- s.tiles['2,1']={t:8,x:2,z:1,level:1,until:73,off:0}
- restoreBarriers(s)
- assert.equal(availability(s,8).count,7)
- assert.equal(s.tiles['1.5,1'].level,2)
- assert.equal(s.tiles['1.5,1'].until,104)
- assert.deepEqual(restoreBarriers(structuredClone(s)),s)
- assert.equal(build(s,1,1,0),'')
-})
-test('A barreira abafa máquinas próximas, expira e só volta a dar aprovação após manutenção paga',()=>{
- const s=valley(1),base=approval(s),noise=district(s).level
- assert.equal(build(s,0,-.5,8),'')
- assert.equal(approval(s),base+1)
- const reduced=district(s).level
- assert.ok(reduced<noise)
- assert.equal(serviceBarrier(s,'0,-0.5'),false)
- assert.equal(build(s,-.5,0,8),'')
- assert.equal(district(s).level,reduced)
- upgrade(s,'-0.5,0')
- assert.ok(district(s).level<reduced)
- assert.equal(barrierBonus(s),1.75)
- tick(s,SERVICE_TIME-1)
- assert.equal(relocate(s,'-0.5,0',3,2.5,0),'')
- assert.equal(district(s).level,reduced)
- assert.equal(s.tiles['3,2.5'].until,SERVICE_TIME)
- tick(s,1)
- assert.equal(barrierBonus(s),0)
- assert.equal(district(s).level,noise)
- s.cash=8
- assert.equal(serviceBarrier(s,'0,-0.5'),false)
- s.cash=20
- assert.ok(serviceBarrier(s,'0,-0.5'))
- assert.ok(serviceBarrier(s,'3,2.5'))
- assert.equal(s.cash,0)
- assert.equal(district(s).level,reduced)
- assert.equal(barrierBonus(s),1.75)
- assert.equal(s.tiles['3,2.5'].until,2*SERVICE_TIME)
+ s.tiles['2.5,1']={t:8,x:2.5,z:1,level:1,until:73,off:0}
+ restoreLand(s)
+ assert.equal(Object.keys(s.tiles).length,2)
+ assert.equal(s.cash,10000+32.5*2+26)
+ assert.equal(Object.keys(s.land.fence.parts).length,52)
+ assert.deepEqual(restoreLand(structuredClone(s)),s)
 })
 test('Guaritas custam dinheiro e recebem um guarda por nível até três. Mais vagas exigem outra guarita',()=>{
  const s=valley(2)
@@ -197,8 +126,9 @@ test('Equipes suficientes dispersam marchas pequenas. Reforços podem chegar dur
 test('A guarda apenas retarda marchas grandes e permite negociar antes da paralisação',()=>{
  const s=march(50,3)
  assert.ok(s.march[0].large)
- assert.equal(patrols(s)[0].remaining,28)
- tick(s,27.9)
+ const delay=28+22/6
+ assert.equal(patrols(s)[0].remaining,delay)
+ tick(s,delay-.1)
  assert.equal(rates(s).on,1)
  const copy=structuredClone(s)
  assert.ok(negotiate(copy,copy.march[0]))

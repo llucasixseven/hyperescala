@@ -2,7 +2,6 @@ import {homes,complaintsNow,noisy,district,pressure,purchase,insulate,terms,INSU
 import {workPanel,workStatus} from './work-status.js'
 import {cue} from './sound.js'
 import {build,buildings,availability} from './game.js'
-import {specs,level,serviceBarrier} from './systems.js'
 const $=id=>document.getElementById(id)
 import {cash} from './money.js'
 import {adjacent,districts} from './land.js'
@@ -15,7 +14,7 @@ const metric=(a,b,c)=>'<div class="metrics">'+a+b+c+'</div>'
 const button=(id,txt,style='')=>'<button id="'+id+'" class="'+style+'">'+txt+'</button>'
 const link=(txt,sub,last)=>'<span><b>'+txt+'</b><small>'+sub+'</small></span><strong>'+last+' ›</strong>'
 const remaining=(a,m)=>Math.ceil((1-a.progress)*m.duration)
-export function community({get,panel,close,world,events,choose,select,say}){
+export function community({get,panel,close,world,events,choose,say}){
  const on=(id,fn)=>$(id).onclick=fn
  function open(title,body,kicker='Vale do Ipê'){
  panel('neighbors',kicker,title,body)
@@ -28,8 +27,6 @@ export function community({get,panel,close,world,events,choose,select,say}){
  const totals=metric(badge(m.mood+'%','Satisfação'),badge(m.level+'/100','Ruído'),badge(m.duration+' s','Licença'))
  let html=''
  const sources=Object.entries(s.tiles).filter(([,t])=>noisy(t.t))
- const barriers=Object.entries(s.tiles).filter(([,t])=>t.t===8)
- const repair=barriers.reduce((total,[,t])=>total+(t.until<=s.time?specs(8,level(t)).service:0),0)
  if(tab===0){
  html='<p class="fine">Compre uma casa e aguarde a licença. Um datacenter ligado à fibra do bairro rende <b>25% a mais</b>. O prazo diminui com a satisfação.</p>'
  for(const h of homes){
@@ -37,12 +34,7 @@ export function community({get,panel,close,world,events,choose,select,say}){
  html+=button('lot'+h.id,link(h.name,h.address+' · '+people(h.people),progress),'property'+(a.sold?' acquired':''))
  }
  }else if(tab===1){
- html='<p class="fine">Use Cercar no datacenter ou coloque trechos na grade. A proteção acústica dura 3 minutos. A tela segura as marchas até romper. A manutenção restaura os dois efeitos.</p>'
- if(repair)html+=button('repairAll','Reparar todos os trechos · '+cash(repair),'primary')
- barriers.forEach(([,t],i)=>{
-  const a=specs(8,level(t)),due=t.until<=s.time
-  html+=button('barrier'+i,link('Barreira '+(i+1)+' · Nv. '+level(t),!t.hp?'Trecho rompido':due?'Manutenção acústica vencida':'−'+a.cut+'% de ruído · Manutenção em '+Math.ceil(t.until-s.time)+' s',due?'Reparar '+cash(a.service):'Localizar'),'property'+(due?' due':''))
- })
+ html='<p class="fine">Isole as máquinas mais próximas das casas. As placas reduzem o ruído em 78%.</p>'
  if(!sources.length)html+='<p>Sem máquinas barulhentas no vale.</p>'
  sources.forEach(([k,t],i)=>{
  const after=district(s,k)
@@ -66,27 +58,16 @@ export function community({get,panel,close,world,events,choose,select,say}){
  }
  }
  open('Bairro',totals+tabs+'<div class="records">'+html+'</div>','Vale do Ipê · '+cash(s.cash))
- if($('repairAll')){
-  $('repairAll').disabled=s.cash<repair
-  on('repairAll',()=>{for(const [k] of barriers)serviceBarrier(s,k);hub(1)})
- }
  if($('relief'))on('relief',()=>hub(1))
  titles.forEach((_,i)=>on('tab'+i,()=>hub(i)))
  for(const h of homes)for(const id of ['lot','story'])if($(id+h.id))on(id+h.id,()=>house(h.id))
  sources.forEach(([k],i)=>{if($('source'+i))on('source'+i,()=>acoustic(k))})
- if(tab===1)barriers.forEach(([k,t],i)=>{
-  $('barrier'+i).disabled=t.until<=s.time&&s.cash<specs(8,level(t)).service
-  on('barrier'+i,()=>{
-   if(t.until>s.time){focus(t);select(t)}
-   else if(serviceBarrier(s,k))hub(1)
-  })
- })
  }
  function acoustic(k){
  const s=get(),t=s.tiles[k],m=district(s),next=district(s,k)
  if(!t)return hub(1)
  const report=metric(badge(m.level+' → '+next.level,'Ruído'),badge(m.mood+' → '+next.mood+'%','Satisfação'),badge(m.duration+' → '+next.duration+' s','Licença'))
- open(buildings[t.t][0],'<p class="fine">'+buildings[t.t][2]+'</p>'+report+'<p class="fine">'+(t.quiet?'O isolamento acústico está instalado. As placas verdes reduzem em 78% o ruído desta máquina.':'A barreira reduz em 78% o ruído desta máquina até a demolição. O cálculo considera a distância das casas e a carga atual.')+'</p>'+
+ open(buildings[t.t][0],'<p class="fine">'+buildings[t.t][2]+'</p>'+report+'<p class="fine">'+(t.quiet?'O isolamento acústico está instalado. As placas verdes reduzem em 78% o ruído desta máquina.':'O isolador reduz em 78% o ruído desta máquina até a demolição. O cálculo considera a distância das casas e a carga atual.')+'</p>'+
  (!t.quiet?button('install','Instalar isolador · '+cash(INSULATION),'primary'):'')+button('locate','Ver no mapa')+button('sources','Outras máquinas'),'Isolamento acústico · '+cash(s.cash))
  if(!t.quiet){
  $('install').disabled=s.cash<INSULATION
@@ -161,15 +142,13 @@ export function community({get,panel,close,world,events,choose,select,say}){
  })
  on('backHub',()=>hub());on('locate',()=>focus(h))
  }
- const maintenance=s=>Object.values(s.tiles).some(t=>t.t===8&&t.until<=s.time)
  function hud(){
  const s=get(),m=district(s)
  $('mood').textContent=m.mood+'%'
  $('townNoise').textContent='Ruído '+m.level
  const pending=s.lots.filter(a=>a.sold&&a.progress<1)
- const due=maintenance(s)
- $('townLicense').textContent=due?'Manutenção':m.ready?m.ready+' livre'+(m.ready>1?'s':''):pending.length?'Licença '+Math.min(...pending.map(a=>remaining(a,m)))+' s':'Casas ›'
- $('town').classList.toggle('ready',due||m.ready>0)
+ $('townLicense').textContent=m.ready?m.ready+' livre'+(m.ready>1?'s':''):pending.length?'Licença '+Math.min(...pending.map(a=>remaining(a,m)))+' s':'Casas ›'
+ $('town').classList.toggle('ready',m.ready>0)
  }
  function check(){
  const s=get(),arr=homes.filter(h=>s.lots[h.id].progress>=1&&!s.lots[h.id].reported)
@@ -178,6 +157,6 @@ export function community({get,panel,close,world,events,choose,select,say}){
  world.sync(s);hud()
  say(arr.length>1?arr.length+' licenças aprovadas. Abra Bairro.':'Licença aprovada · '+arr[0].address+' · Abra Bairro',5000)
  }
- on('town',()=>hub(maintenance(get())?1:0))
+ on('town',()=>hub())
  return {hud,hub,house,acoustic,check}
 }

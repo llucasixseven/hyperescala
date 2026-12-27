@@ -67,7 +67,7 @@ test('O prazo corta um quadro longo e impede que a produção posterior conte',(
 test('Protesto, paralisação e energia insuficiente reduzem o trabalho entregue',()=>{
  const s=fresh()
  s.anger=20;s.next=1
- tick(s,16)
+ tick(s,16+22) // The campus fence absorbs 22 seconds of a small protest.
  acceptContract(s,0)
  tick(s,11)
  assert.equal(s.contract.progress,1)

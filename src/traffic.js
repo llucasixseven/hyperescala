@@ -21,7 +21,7 @@ export function trafficState(roads,avenues,count){
    return {x,z,line:b*sign-.69}
   })
   const start=vertical?roads[0]:roadStart(a)
-  const end=vertical?Math.min(avenueEnd(a),60):roadEnd(a)
+  const end=vertical?avenueEnd(a):roadEnd(a)
   const lo=sign>0?start:-end,span=end-start
   let pos=lo+((i*13.81+6)%span)
   while(stops.some(stop=>Math.abs(pos-(vertical?stop.z:stop.x)*sign)<1.2))pos-=.5

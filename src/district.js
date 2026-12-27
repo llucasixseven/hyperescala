@@ -1,5 +1,5 @@
-import {effects,level as buildingLevel,specs,activeBarriers} from './systems.js'
-import {residences,trimFence,favored,adjacent,districts} from './land.js'
+import {effects,level as buildingLevel} from './systems.js'
+import {residences,syncFence,favored,adjacent,districts} from './land.js'
 // Fictional household stories and game units. The noise index is not a physical measurement.
 const residents=[
  ['Célia e Davi',3,220,0,'Meu filho vai a pé pra escola. A gente teria que mudar a rotina toda.','Davi manteve a escola e ainda joga bola com os amigos da rua.','Davi agora passa 40 minutos no ônibus para chegar à escola.','Sem vaga perto da casa nova, Davi perdeu um mês de aula.'],
@@ -24,15 +24,9 @@ const limit=v=>Math.max(0,Math.min(100,v))
 export function district(s,preview='',active=s.boost){
  let total=0,trust=0,people=0,sales=0,staffed=0,ready=0
  const noise=homes.map(()=>0)
- const screens=activeBarriers(s)
  for(const [k,t] of Object.entries(s.tiles)){
  if(!noisy(t.t)||t.off>s.time)continue
- let reduction=0
- for(const wall of screens){
-  const a=specs(8,buildingLevel(wall))
-  if(Math.hypot(t.x-wall.x,t.z-wall.z)<=a.radius)reduction=Math.max(reduction,a.cut)
- }
- const intensity=(t.t===1?22:t.t===3?9:active?34:19)*(t.quiet||preview===k?.22:1)*(1+.12*(buildingLevel(t)-1))*(1-reduction/100)
+ const intensity=(t.t===1?22:t.t===3?9:active?34:19)*(t.quiet||preview===k?.22:1)*(1+.12*(buildingLevel(t)-1))
  for(const h of homes){
  const d=Math.hypot(h.x-t.x,h.z-t.z)
  noise[h.id]+=intensity/(.65+.19*d)
@@ -85,6 +79,7 @@ export function purchase(s,id,offer,move=false){
  if(s.cash<contract.price)return 'funds'
  s.cash-=contract.price
  Object.assign(a,contract,{sold:true,offer,move,time:s.time})
+ syncFence(s)
  s.land.version++
  s.anger=limit(s.anger+contract.revolt)
  if(s.anger>=100)s.end='revolucao'
@@ -96,7 +91,7 @@ export function advancePermits(s,dt,active){
  for(const a of s.lots)if(a.sold&&a.progress<1){
  a.progress+=dt*speed
  if(a.progress>=1-1e-8){
-  a.progress=1;s.land.version++;trimFence(s)
+  a.progress=1;s.land.version++
  }
  }
 }

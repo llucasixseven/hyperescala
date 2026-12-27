@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,tick,build,rates,startStudy,upgrade,relocate,eras,enclose,negotiate} from './src/game.js'
-import {studyPlan,patrols,neurons,approval,serviceBarrier} from './src/systems.js'
+import {fresh,tick,build,rates,startStudy,upgrade,relocate,eras,negotiate} from './src/game.js'
+import {studyPlan,patrols,neurons,approval} from './src/systems.js'
 import {parcels,properties,districts,sources,route,buyLand,workFence,fenceQuote,cleared,intercept,landQuote,
  payCouncil,favored,BRIBE,museum,restoreLand,avenues,roads,campus,farmLot,hall,park,parkIndex,parkAccess,connectPark,forSale} from './src/land.js'
 import {purchase,homes,district} from './src/district.js'
@@ -69,7 +69,7 @@ test('O mapa rural preserva as instalações e o gradil de um salvamento do cent
  assert.equal(Object.keys(s.tiles).length,4)
  assert.ok(Object.keys(s.tiles).every(k=>cleared(s,districts[k])))
  assert.equal(Object.values(s.land.fence.parts)[0].hp,12)
- assert.equal(fenceQuote(s).missing,fenceQuote(s).count-1)
+ assert.equal(Object.values(s.land.fence.parts).filter(p=>p.hp===22).length,fenceQuote(s).count-1)
  assert.equal(s.land.layout,2)
 })
 test('A rota de preservação chega à Lagoa Azul com menor custo e mais propriedades',()=>{
@@ -253,20 +253,27 @@ test('A troca de captação não perde água em quadros longos nem consome uma f
  assert.ok(Math.abs(a.land.stock[2]-b.land.stock[2])<1e-7)
  assert.equal(a.river,50)
 })
-test('Gradil cobra pelo contorno liberado, retira divisórias internas e respeita o nível do vale',()=>{
+test('Gradil acompanha a compra sem custo, retira divisórias internas e respeita o nível do vale',()=>{
  const s=city(),initial=s.cash
  assert.equal(fenceQuote(s).count,52)
- assert.ok(workFence(s,'install'))
- assert.equal(s.cash,initial-260)
+ assert.ok(!workFence(s,'install'))
+ assert.equal(s.cash,initial)
  assert.ok(!workFence(s,'upgrade'))
  assert.ok(!workFence(s,'repair'))
- acquire(s,districts['9,-3'])
+ const p=districts['9,-3']
+ s.land.fence.parts['-7.5,0'].hp=0
+ s.land.fence.parts['-7.5,1'].hp=7
+ assert.ok(buyLand(s,p.k))
+ assert.equal(s.cash,initial-landQuote(s,p).cost)
+ assert.ok(!cleared(s,p))
  assert.ok(!s.land.fence.parts['8.5,0'])
- assert.equal(fenceQuote(s).missing,20)
- assert.ok(workFence(s,'install'))
+ assert.equal(fenceQuote(s).count,62)
+ assert.equal(s.land.fence.parts['13.5,0'].hp,22)
+ tick(s,9)
+ assert.equal(s.land.fence.parts['-7.5,0'].hp,0)
+ assert.equal(s.land.fence.parts['-7.5,1'].hp,7)
  acquire(s,districts['15,-3'])
  assert.equal(fenceQuote(s).count,96)
- assert.equal(fenceQuote(s).missing,34)
  assert.ok(s.land.fence.parts['13.5,0'])
  for(const [n,hp] of [[3,48],[6,84],[10,135],[13,200]]){
   s.era=n-1
@@ -277,51 +284,31 @@ test('Gradil cobra pelo contorno liberado, retira divisórias internas e respeit
 })
 function stopMarch(anger){
  const s=city()
- workFence(s,'install');s.anger=anger;s.next=1
+ s.anger=anger;s.next=1
  tick(s,1)
  const hit=intercept(s,s.march[0])
  tick(s,hit.u*16+1)
  return {s,hit}
 }
-test('Uma marcha contorna a barreira em L sem desgastá-la e entra pelo lado livre',()=>{
+test('A marcha muda de rota quando uma brecha abre ou fecha no perímetro',()=>{
  const s=city()
- for(const [x,z] of [[0,.5],[-.5,0]])assert.equal(build(s,x,z,8),'')
- s.anger=26;s.next=1;tick(s,1)
- const p=s.march[0]
- p.origin={x:0,z:3}
- const team=patrols(s)[0]
- assert.equal(team.hit,null)
- assert.ok(team.path.detour&&team.duration>16)
- const approach=pathPoint(team.path,.91)
- assert.ok(approach.x>0||approach.z<0)
- tick(s,team.duration+.1)
- assert.equal(s.march.length,0)
- assert.equal(rates(s).on,0)
- assert.equal(s.tiles['0,0.5'].hp,18)
- assert.equal(s.tiles['-0.5,0'].hp,18)
-})
-test('A marcha muda de rota no meio do trajeto se uma brecha abrir ou fechar',()=>{
- const s=city()
- enclose(s,'0,0')
  s.anger=25;s.next=1;tick(s,1)
  const p=s.march[0]
- p.origin={x:0,z:3}
- tick(s,14)
+ p.origin={x:0,z:-4}
+ tick(s,4)
  assert.ok(patrols(s)[0].blocked)
- const hp=s.tiles['0,0.5'].hp
- assert.equal(build(s,.5,0,5),'')
+ const wall=s.land.fence.parts['0,-3.5'],hp=wall.hp
+ s.land.fence.parts['3,-3.5'].hp=0
  const open=patrols(s)[0]
  assert.ok(open.path.detour&&!open.hit)
- const at=pathPoint(open.path,p.progress)
- assert.ok(Math.abs(at.z-.5)<.00001)
+ assert.ok(Math.abs(pathPoint(open.path,p.progress).z+3.5)<.00001)
  tick(s,1)
- assert.equal(s.tiles['0,0.5'].hp,hp)
- assert.equal(build(s,.5,0,8),'')
+ assert.equal(wall.hp,hp)
+ assert.ok(workFence(s,'repair'))
  assert.ok(patrols(s)[0].hit)
 })
 test('Uma brecha distante no perímetro dá passagem sem derrubar as outras arestas',()=>{
  const s=city()
- workFence(s,'install')
  s.land.fence.parts['5,-3.5'].hp=0
  s.anger=21;s.next=1;tick(s,1)
  const p=s.march[0]
@@ -360,33 +347,20 @@ test('Marchas no mesmo trecho somam forças sem depender da duração do quadro'
  assert.equal(fenceQuote(copy).broken,1)
  assert.equal(s.bulletin,copy.bulletin)
 })
-test('A marcha encontra o perímetro antes da cerca manual e só rompe um trecho de cada vez',()=>{
+test('A expansão no nível reforçado preserva danos e completa o contorno na restauração',()=>{
  const s=city()
- workFence(s,'install');enclose(s,'0,0')
- s.next=1;s.anger=55
- tick(s,1)
- const p=s.march[0]
- p.origin={x:0,z:-4}
- const outer=s.land.fence.parts['0,-3.5'],inner=s.tiles['0,-0.5']
- assert.equal(intercept(s,p).edge,outer)
- tick(s,3)
- assert.equal(outer.hp,16)
- assert.equal(inner.hp,18)
- tick(s,14+22/6-3+1)
- assert.equal(outer.hp,0)
- assert.ok(Math.abs(inner.hp-12)<1e-6)
- assert.equal(patrols(s)[0].hit.edge,inner)
- const prev=p.progress
- tick(s,1.99);assert.equal(prev,p.progress)
- tick(s,.02);assert.ok(p.progress>prev)
- assert.equal(inner.hp,0)
- assert.ok(serviceBarrier(s,'0,-0.5'))
- assert.equal(inner.hp,18)
- assert.ok(!intercept(s,p))
+ s.era=2
+ assert.ok(workFence(s,'upgrade'))
+ s.land.fence.parts['-7.5,0'].hp=4
+ delete s.land.fence.parts['-7.5,1']
+ restoreLand(s)
+ assert.equal(s.land.fence.parts['-7.5,1'].hp,48)
+ acquire(s,districts['9,-3'])
+ assert.equal(s.land.fence.parts['13.5,0'].hp,48)
+ assert.equal(s.land.fence.parts['-7.5,0'].hp,4)
 })
-test('Todas as aproximações encontram o alambrado do datacenter, mesmo sem gradil externo',()=>{
+test('Todas as aproximações encontram o gradil automático do campus',()=>{
  const s=city()
- assert.ok(enclose(s,'0,0'))
  let seed=11
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const styles=new Set(),sizes=new Set(),entry=new Set(),seeds=new Set()
@@ -395,7 +369,7 @@ test('Todas as aproximações encontram o alambrado do datacenter, mesmo sem gra
   s.next=.5;s.anger=i%2?50:22
   tick(s,.5,random)
   const p=s.march[0],hit=intercept(s,p)
-  assert.ok(hit&&hit.edge.t===8&&hit.u>0&&hit.u<1)
+  assert.ok(hit&&hit.edge.hp===22&&hit.u>0&&hit.u<1)
   assert.notEqual(p.origin.side,last?.origin.side)
   assert.notEqual(p.formation,last?.formation)
   styles.add(p.formation);sizes.add(p.count);entry.add(p.origin.side);seeds.add(p.seed)

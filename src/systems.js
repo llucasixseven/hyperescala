@@ -61,7 +61,7 @@ const levels=[0,1,2].map(plus=>{
   null,
   {capacity:120+80*plus,flow:6+3*plus},
   {level:plus+1},
-  {radius:2+plus,cut:40+15*plus,approval:(3+plus)/4,service:(35+10*plus)/4,hp:18+12*plus},
+  null,
   {guards:plus+1}
  ]
 })
@@ -182,25 +182,7 @@ export function energyOpinion(s){
  for(const t of Object.values(s.tiles))if(t.t===1||t.t===2)score+=specs(t.t,level(t)).approval
  return score
 }
-export const SERVICE_TIME=180
-export function activeBarriers(s){
- return Object.values(s.tiles).filter(t=>t.t===8&&t.until>s.time)
-}
-export function barrierBonus(s){
- return activeBarriers(s).reduce((sum,t)=>sum+specs(8,level(t)).approval,0)
-}
-export function serviceBarrier(s,k){
- const tile=s.tiles[k]
- if(s.end||s.crisis||tile?.t!==8||tile.until>s.time)return false
- const cost=specs(8,level(tile)).service
- if(s.cash<cost)return false
- s.cash-=cost
- tile.until=s.time+SERVICE_TIME
- tile.hp=specs(8,level(tile)).hp
- s.land.version++
- return true
-}
-export const approval=s=>Math.max(0,Math.min(100,Math.round(65+effects(s).approval+energyOpinion(s)+barrierBonus(s)-s.anger*.25-(s.tokens>=quota(s)?5:0)-(s.land.taps[parkIndex]?park.penalty:0)-fishing(s).penalty)))
+export const approval=s=>Math.max(0,Math.min(100,Math.round(65+effects(s).approval+energyOpinion(s)-s.anger*.25-(s.tokens>=quota(s)?5:0)-(s.land.taps[parkIndex]?park.penalty:0)-fishing(s).penalty)))
 export function guardCount(s){
  return Object.values(s.tiles).reduce((sum,t)=>sum+(t.t===9?specs(9,level(t)).guards:0),0)
 }

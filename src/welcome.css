@@ -1,0 +1,56 @@
+body:not(.titleScreen) #welcome,.titleScreen>:not(#welcome,#map,#boot,#vignette){display:none!important}
+#welcome{position:fixed;inset:0;z-index:10;display:flex;align-items:center;padding-left:max(8vw,env(safe-area-inset-left));background:linear-gradient(90deg,#08192bf7,#0c2434de 21%,#08213788 39%,transparent 68%),linear-gradient(0deg,#08213956,transparent 38%)}
+.titleMenu{animation:welcome .6s cubic-bezier(.18,.78,.19,1)}
+.location{display:flex;align-items:center;gap:12px;text-transform:uppercase;font-weight:800;letter-spacing:.26em;font-size:clamp(11px,1.1vw,16px);color:#eaffea}
+.location svg{width:2em;height:2em;color:var(--lime)}
+.titleMenu h1{margin:.14em 0 .42em -.046em;display:block;font:italic 900 clamp(60px,min(11.1vw,17.7dvh),195px)/.78 Barlow,sans-serif;letter-spacing:-.044em;text-transform:uppercase;filter:drop-shadow(0 .048em #152f41) drop-shadow(0 .055em .127em #0115228c)}
+.titleMenu h1 span{display:block;color:var(--lime)}
+.titleMenu nav{display:grid;gap:13px;width:clamp(220px,24vw,335px)}
+.titleMenu button{justify-content:flex-start;text-align:left;height:clamp(52px,8.1dvh,72px);padding:0 22px;border:1px solid #ffffff3b;border-radius:15px;gap:16px;font-size:clamp(16px,1.44vw,22px);font-weight:800;background:#152c3ded;box-shadow:0 4px #05152098;transition:.18s ease}
+.titleMenu small{display:block;margin-top:3px;font-size:11px}
+.titleMenu #continueGame,.titleMenu #continueGame[hidden]+button{background:var(--lime);color:#19281d;box-shadow:0 4px #769b41}
+.titleMenu button:hover,.titleMenu button:focus-visible{transform:translateX(5px);filter:brightness(1.1);border-color:white}
+.titleMenu button:active{transform:translate(4px,3px)}
+.titleMenu button svg{width:1.26em;height:1.26em}
+#testTools{position:absolute;top:var(--top);right:calc(var(--pad) + 53px);padding:11px 16px;gap:7px;color:#91f5e1;font-weight:800}
+#testTools svg{width:18px}
+#modal[data-area=tests]{width:min(812px,100%)}
+.testGroups{display:grid;grid-template-columns:1fr 1fr;gap:14px 23px}
+.testGroups section{min-width:0}
+.testGroups h3{margin:0 0 6px;font-size:13px;color:#95ebda}
+.testGroups section>div{display:flex;flex-wrap:wrap;gap:5px}
+#modal .testGroups button{flex:auto;width:auto;margin:0;font-size:12px;padding:9px 11px;border-radius:9px;min-height:35px}
+#modal .testGroups select{width:100%;padding:9px;color:#e5eff7;cursor:pointer;font:inherit;border-radius:9px;border:1px solid #34495c;background:#243342}
+#modal .testGroups button:disabled{opacity:.45}
+#modal .testGroups button.chosen{background:#bdf764;color:#162728}
+#modal .testGroups button:hover{box-shadow:inset 0 0 0 1px white}
+#modal[data-area=menu] #toHome{font-size:13px;padding:9px;margin-top:7px}
+@keyframes welcome{from{opacity:0;transform:translateY(14px)}}
+@media (max-height:520px){
+ .titleMenu button{height:43px;border-radius:12px;font-size:15px;padding:0 16px}
+ .titleMenu nav{gap:9px;width:208px}
+ .titleMenu h1{font-size:16dvh;margin-bottom:.35em}
+ .titleMenu .location{font-size:10px}
+ #testTools{padding:9px 11px;font-size:12px}
+ #modal[data-area=tests]{padding:12px 16px}
+ .testGroups{gap:11px}
+ #modal .testGroups button{padding:6px 8px;min-height:31px}
+}
+@media(max-width:550px){
+ #testTools{top:calc(var(--top) + 64px);right:var(--pad)}
+ .testGroups{grid-template-columns:1fr}
+}
+@media (orientation:portrait){
+ #welcome{background:linear-gradient(#08192bcc,transparent 50%,#08192b8a);align-items:stretch;padding:9dvh 8vw}
+ .titleMenu{display:flex;flex-direction:column;align-items:center;flex:1}
+ .titleMenu h1{font-size:min(22vw,12dvh);text-align:center}
+ .titleMenu nav{margin-top:auto;width:min(80vw,350px)}
+}
+@media(prefers-reduced-motion:reduce){.titleMenu{animation:none}}
+@media (max-height:350px) and (orientation:landscape){
+ #modal[data-area=building] .buildingInfo{gap:3px;padding:7px 10px}
+ #modal[data-area=building] .buildingInfo .statDiff{padding:2px 0}
+ #modal[data-area=building] .buildingInfo .minor{font-size:10px;line-height:1.16}
+ #modal[data-area=building] .buildingInfo .primary{min-height:31px;font-size:14px}
+ #modal[data-area=building] .buildingInfo h2{font-size:18px}
+}

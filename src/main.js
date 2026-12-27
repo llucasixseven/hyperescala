@@ -1,10 +1,10 @@
+import {playground,tools} from './sandbox.js'
 import {construction} from './construction.js'
-import {restoreBarriers} from './barriers.js'
 import {community} from './neighbors.js'
 import {homeAt,district} from './district.js'
 import {operations,hasNews,recentIssues} from './operations.js'
 import {modelPanel,stopBrain} from './network.js'
-import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots,fishing,restoreModel,requiredTools} from './systems.js'
+import {DAY,weather,approval,guardCount,patrols,riverStatus,swimmingSpots,fishing,restoreModel,requiredTools} from './systems.js'
 import {stream,fishingX,fishingZ,bridgeX,bridgeZ,quayX,quayZ} from './river.js'
 import {article} from './press.js'
 import {issuePhoto} from './photos.js'
@@ -65,8 +65,6 @@ function pick(x,z){
  if(site.open()){cue('close');return site.clear()}
  if(site.moving())return site.place(x,z)
  const tool=site.tool()
- if(tool===8)return site.installEdge(x,z)
- if(tool<0&&s.tiles[key(x,z)]?.t===8)return site.select(s.tiles[key(x,z)])
  if(tool<0&&Math.abs(x-fishingX-.32)<1.24&&Math.abs(z-fishingZ)<1.05)return fishingPanel()
  if(tool<0&&x<quayX+.85&&x>quayX-4&&Math.abs(z-quayZ)<2.2)return $('r4').click()
  const lot=districts[key(x,z)],lake=lakeAt(x,z)
@@ -96,7 +94,7 @@ try{
  window.bootError()
  throw error
 }
-const town=community({get:()=>s,panel,close,world,events,choose,select:site.select,say})
+const town=community({get:()=>s,panel,close,world,events,choose,say})
 const land=expansion({get:()=>s,panel,close,world,town,events,say})
 click('territory',()=>land.map())
 const motion=panelMotion($('modal'),$('overlay'),$('phone'))
@@ -204,12 +202,13 @@ function fishingPanel(){
   [['Ver píer',()=>{close();world.focus(fishingX+.58,fishingZ,2.55)},'primary']])
 }
 function restart(){
- s=fresh();t=0;world.reset();world.sync(s);choose(-1);say('');close()
+ if(s.sandbox){begin(playground());return}
+ begin(fresh())
 }
 function events(){
  if(s.end){
  const [h,txt]=endings[s.end]
- modal('end','Final • '+eras[s.era][0],h,'<p>'+txt+'</p><p>Caixa '+cash(s.cash)+' · '+rates(s).dc+' datacenters · '+Math.floor(s.time/60)+' min '+Math.floor(s.time%60)+' s</p><p>'+district(s).sales+' casas vendidas · '+district(s).people+' pessoas realocadas · '+district(s).mood+'% de satisfação</p>',[['Jogar de novo',restart,'primary']])
+ modal('end','Final • '+eras[s.era][0],h,'<p>'+txt+'</p><p>Caixa '+cash(s.cash)+' · '+rates(s).dc+' datacenters · '+Math.floor(s.time/60)+' min '+Math.floor(s.time%60)+' s</p><p>'+district(s).sales+' casas vendidas · '+district(s).people+' pessoas realocadas · '+district(s).mood+'% de satisfação</p>',[['Jogar de novo',restart,'primary'],['Tela inicial',home]])
  }else if(s.crisis){
  const [, , ,h,txt]=eras[s.era]
  const resolve=hide=>{decide(s,hide);close();events()}
@@ -218,19 +217,57 @@ function events(){
 }
 function progress(){
  const items=eras.map(([n,p,d],i)=>'<div class="step '+(s.era===i?'current':'')+'"><span>'+(i+1)+' · '+n+'</span><span>'+(s.era===i?'Era atual':s.era>i?'Concluída':cash(p)+' · '+d+' DC · '+i+' atributo'+(i===1?'':'s'))+'</span></div>').join('')
- modal('progress','Progresso','Corrida pela AGI',items+'<p>Cada nível aumenta os limites da loja. O alambrado tem quatro trechos por datacenter permitido. O nível 2 libera solar e bateria. O nível 3 libera marketing e guarita. Pesquise atributos na teia de IA para avançar. A partir de Império, você também pode fugir para Marte.</p>',[['Modelo de IA',neural,'primary'],['Voltar ao vale',close],['Fugir para Marte · $8 mi',()=>{mars(s);events()},'',s.era<3||s.cash<8000]])
+ modal('progress','Progresso','Corrida pela AGI',items+'<p>Cada nível aumenta os limites da loja. O gradil acompanha as compras de terrenos. O nível 2 libera solar e bateria. O nível 3 libera marketing e guarita. Pesquise atributos na teia de IA para avançar. A partir de Império, você também pode fugir para Marte.</p>',[['Modelo de IA',neural,'primary'],['Voltar ao vale',close],['Fugir para Marte · $8 mi',()=>{mars(s);events()},'',s.era<3||s.cash<8000]])
 }
 const saveKey='hyperescala.vale.v5'
 function readSave(){
  try{
   const slot=JSON.parse(localStorage.getItem(saveKey))
-  if(slot?.version===1&&slot.game?.land&&Array.isArray(slot.game.nodes)&&slot.game.era<eras.length-1)return restoreModel(restoreBarriers(restoreLand(slot.game)))
+  if(slot?.version===1&&!slot.game?.sandbox&&slot.game?.land&&Array.isArray(slot.game.nodes)&&slot.game.era<eras.length-1)return restoreModel(restoreLand(slot.game))
  }catch{}
  return null
 }
+let titleScreen=true,suspended,postcardTime=0,frozen=false
+window.addEventListener('resize',()=>frozen=false)
+function home(){
+ if(dialog)close()
+ if(!titleScreen&&!s.sandbox&&!s.end)suspended=s
+ s=fresh();t=0;titleScreen=true
+ site.clear();guide.dismiss();say('')
+ document.body.classList.add('titleScreen')
+ $('testTools').hidden=true
+ const saved=suspended||readSave()
+ $('continueGame').hidden=!saved
+ if(saved){
+  $('continueGame').querySelector('small').textContent='Dia '+weather(saved.time).day+' · Nível '+(saved.era+1)+' · '+cash(saved.cash)
+  click('continueGame',()=>begin(saved))
+ }
+ world.sync(s)
+}
+function begin(state,tutorial=false){
+ if(dialog)close()
+ titleScreen=false
+ document.body.classList.remove('titleScreen')
+ s=state;t=0;frozen=false
+ if(!s.sandbox)suspended=null
+ $('testTools').hidden=!s.sandbox
+ choose(-1);say('');world.reset();world.sync(s);hud()
+ if(tutorial)guide.start()
+ events()
+ last=performance.now()
+ cue('confirm')
+}
+click('newGame',()=>begin(fresh(),true))
+click('tryGame',()=>begin(playground()))
+$('testTools').prepend($('tryGame').querySelector('svg').cloneNode(true))
+click('testTools',()=>{
+ if(!s.sandbox||dialog||guide.active())return
+ tools({s,world,panel,close,inspect:ops.inspect,neural,events,menu,reset:restart,home,guide})
+})
 function menu(){
- const saved=readSave()
+ const saved=!s.sandbox&&readSave()
  const save=()=>{
+  if(s.sandbox)return
   try{
    localStorage.setItem(saveKey,JSON.stringify({version:1,game:s},(k,v)=>k==='screen'?undefined:v))
    menu()
@@ -250,6 +287,7 @@ function menu(){
  ])
  const body=`<div id="preferences"><section><p id="saveStatus" class="fine">${saved?'Última partida salva · Dia '+weather(saved.time).day+' · Nível '+(saved.era+1):'Salve neste navegador antes de fechar a partida.'}</p>
   <div class="smallButtons"><button id="saveGame">Salvar partida</button><button id="restoreGame" ${saved?'':'disabled'}>Retomar partida</button></div>
+  <button id="toHome">Tela inicial</button>
   ${mixer}
   </section><section>
   <div class="kicker artTitle">Pipê · Assistente <button id="artSet"></button></div>
@@ -261,7 +299,13 @@ function menu(){
   ['Ver eras e viagem a Marte',progress],
   ['Reiniciar partida',()=>modal('reset','Reiniciar','Começar de novo?','<p>O progresso sem salvar será perdido.</p>',[['Cancelar',menu,'primary'],['Reiniciar',restart,'danger']]),'danger']
  ])
- click('saveGame',saveGame);click('restoreGame',restore)
+ click('toHome',home)
+ if(s.sandbox){
+  $('saveStatus').textContent='Modo de testes · A campanha fica separada.'
+  $('saveGame').parentElement.remove()
+ }else{
+  click('saveGame',saveGame);click('restoreGame',restore)
+ }
  guide.controls(close)
  bindMixer()
  ;['Baixa','Média','Alta'].forEach((n,i)=>{
@@ -301,16 +345,22 @@ click('r5',()=>{
  const r=rates(s)
  const teams=patrols(s)
  const list=teams.map(({p,guards,dispersing,remaining,blocked,hold})=>`<div class="step"><span>${p.count?p.count+' pessoas':p.large?'Grande':'Pequena'} · ${guards} guarda${guards===1?'':'s'}</span><b>${dispersing?'Dispersão em':blocked?'Gradil resiste por':'Chegada em'} ${Math.ceil(blocked?hold:remaining)} s</b></div>`).join('')
- const team=`<div class="step"><span>Aprovação das barreiras</span><b>+${num(barrierBonus(s))} pts</b></div><div class="step"><span>Guardas no vale</span><b>${guardCount(s)}</b></div>${list}
+ const team=`<div class="step"><span>Guardas no vale</span><b>${guardCount(s)}</b></div>${list}
  <div class="step">Pescadores <b>${-fishing(s).penalty} de aprovação</b></div>
  <div class="step">20% de revolta <b>1 guarda dispersa</b></div><div class="step">30% <b>2 guardas dispersam</b></div>
  <div class="step">40% · marcha grande <b>+4 s por guarda</b></div>`
  panel('protests','Aprovação pública · '+approval(s)+'%','Manifestações',team+'<p>'+info[5]+'</p><div class="step">Consumo extra <b>+'+r.strain.toLocaleString('pt-BR',{maximumFractionDigits:3})+'/s</b></div>',[['Campanhas de marketing',ops.marketing,'primary'],['Ver o noticiário',()=>ops.phone()]])
 })
 document.onkeydown=e=>{
+ if(titleScreen)return
  if(guide.active()){
   if(e.key==='Escape')guide.dismiss()
   if((e.key==='Enter'||e.key==='ArrowRight')&&!e.repeat){e.preventDefault();$('nextGuide').click()}
+  return
+ }
+ if(!dialog&&site.moving()&&e.key.toLowerCase()==='r'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  e.preventDefault()
+  if(!e.repeat)site.rotateBuilding()
   return
  }
  if(!dialog&&e.code==='KeyO'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)$('boost').click()
@@ -351,9 +401,16 @@ document.onvisibilitychange=()=>last=performance.now()
 function frame(now){
  const dt=Math.min(1,Math.max(0,(now-last)/1000));last=now
  if(!document.hidden){
+ if(titleScreen){
+  postcardTime+=dt
+  world.postcard(postcardTime)
+  world.frame(s,postcardTime,dt)
+  listen(now,world,s,false)
+ }else{
  if(!guide.active()&&!dialog&&!site.open()&&!site.moving()){
  const before={...clock(s.time),boost:s.boost,locked:s.locked,contract:s.contract,time:s.time,ready:s.study?.ready,promo:s.promo,dispersed:s.dispersed,taps:s.land.taps.filter(Boolean).length,bulletin:s.bulletin,anger:s.anger,river:s.river}
- tick(s,dt);t+=dt
+ const step=dt*(s.sandbox?.speed||1)
+ tick(s,step);t+=step
  if(s.end)events()
  changes(s,before,say);town.check()
  const today=weather(s.time)
@@ -374,16 +431,10 @@ function frame(now){
  if(!s.end&&before.promo&&!s.promo)say('Fim da campanha · '+before.promo.name)
  if(!s.end&&!before.ready&&s.study?.ready)advise('Terminei o estudo! Escolha meu próximo atributo em Modelo de IA.','happy')
  if(!s.end&&before.contract&&!s.contract)say(s.lastContract.name+' · '+contractResult(s.lastContract),4000)
- if(Object.values(s.tiles).some(a=>a.t===8&&before.time<a.until&&s.time>=a.until)){
-  if(site.selected()?.t===8)site.select(site.selected())
-  say('Barreira inativa. Abra Bairro para fazer a manutenção.',4500)
- }
  if(before.dispersed<s.dispersed)say('Os guardas dispersaram a marcha pequena.')
  if(s.land.taps.filter(Boolean).length>before.taps)say('Nova fonte conectada! A rede usará a reserva quando o rio chegar a 50%.',5000)
  if(before.bulletin!==s.bulletin&&s.march.every(p=>p.start<=before.time)){
-  const broken=Object.values(s.tiles).some(a=>a.t===8&&!a.hp&&a.until>before.time)
-  if(broken&&site.selected()?.t===8)site.select(site.selected())
-  say(broken?'O alambrado cedeu. Repare o trecho em Bairro.':'O gradil cedeu. Repare em Terrenos → Campus.',4000)
+  say('O gradil cedeu. Repare em Terrenos → Campus.',4000)
  }
  const march=s.march.at(-1)
  if(march&&march.start>before.time){
@@ -393,7 +444,13 @@ function frame(now){
  }
  }
  if(now-frameStep>160){hud();frameStep=now}
- if(dialog!=='network'&&!$('phone').classList.contains('inHand')){world.frame(s,t,dt);flags();site.position()}
+ // During the tour and interior views the city is static. Keep the GPU
+ // available for the close-up, repainting the background after resizes.
+ const pauseMap=guide.active()||dialog==='building'
+ if(!(frozen&&pauseMap)&&dialog!=='network'&&!$('phone').classList.contains('inHand')){
+  world.frame(s,t,dt);flags();site.position()
+ }
+ frozen=pauseMap
  if(dialog==='land')land.paint()
  listen(now,world,s,!!dialog||guide.active()||site.open()||!!site.moving())
  guide.paint(now)
@@ -401,9 +458,10 @@ function frame(now){
   const pending=s.issues?.find(i=>!i.delivered)
   if(pending){say('');openPaper(pending)}
  }
+ }
  if($('boot')){$('boot').remove();window.removeEventListener('error',window.bootError);last=performance.now()}
  }
  requestAnimationFrame(frame)
 }
-hud();guide.start();last=performance.now();requestAnimationFrame(frame)
+home();last=performance.now();requestAnimationFrame(frame)
 if(location.hash==='#test')window.audit={world,state:()=>s}

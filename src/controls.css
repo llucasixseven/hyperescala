@@ -74,7 +74,27 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
 #placement #removeBuilding{color:#ffad9d}
 #placement button{min-width:clamp(50px,15vw,84px)}
 /* Next-level preview */
-#modal[data-area=building]{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#modal[data-area=building]{display:grid;width:min(1050px,100%);grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:0;padding:0;overflow:hidden}
+.buildingInfo{padding:22px;display:flex;flex-direction:column;gap:9px;min-width:0;overflow:auto;max-height:93dvh}
+.buildingInfo h2{margin:0 0 5px}
+.liveRoom{isolation:isolate;position:relative;background:radial-gradient(ellipse at 50% 42%,#42616b,#142839 73%);box-shadow:inset 1px 0 #ffffff14;min-height:min(425px,70dvh);overflow:hidden}
+.liveRoom canvas{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.liveRoom span,.liveRoom strong{position:absolute;left:21px;display:flex;align-items:center;gap:7px}
+.liveRoom span{top:18px;background:#0b1c29b8;border:1px solid #ffffff1a;border-radius:22px;padding:6px 11px;color:#daffec;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:800}
+.liveRoom span:before{content:"";background:#56f9bc;border-radius:100%;box-shadow:0 0 8px #4cffa286;width:7px;height:7px}
+.liveRoom strong{bottom:17px;color:#d2e3ed;font-size:13px;letter-spacing:.15px;text-shadow:0 1px 3px #07141e}
+#modal[data-area=building] .dismiss{z-index:2;background:#0d1b29c9}
+.buildingInfo .comparison img{max-height:144px;object-fit:contain}
+@media (max-width:850px){
+ #modal[data-area=building]{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+ .buildingInfo{padding:16px}
+ #modal .buildingLinks button{padding:10px 5px;font-size:12px}
+}
+@media (max-width:620px) and (orientation:portrait){
+ #modal[data-area=building]{display:flex;flex-direction:column;overflow-y:auto}
+ .buildingInfo{flex:none}
+ .liveRoom{order:-1;min-height:0;flex:none;height:min(70vw,34dvh)}
+}
 .buildingLinks{display:flex;gap:6px}
 #modal .buildingLinks button{flex:1}
 #modal[data-area=building] button:not(.dismiss){margin:0}
@@ -131,11 +151,24 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
  .product{flex-basis:89px;font-size:11px;padding-bottom:6px}
  .product img{height:48px}
  #notice,body[data-mode=shop] #notice{bottom:auto}
- #modal[data-area=building]{width:min(650px,100%);padding:14px;gap:7px 12px;grid-template-columns:42% 1fr}
- #modal[data-area=building] :is(.kicker,h2,.buildingLinks){grid-column:1/-1}
+ #overlay:has(.liveRoom){padding:7px}
+ .buildingInfo{padding:10px 13px;gap:5px;max-height:calc(94dvh - 3px)}
+ .buildingInfo .kicker{font-size:10px}
+ #modal[data-area=building] .buildingInfo .statDiff{padding:4px 0}
+ #modal[data-area=building] .buildingInfo .minor{font-size:11px;margin-top:3px}
+ #modal[data-area=building] .buildingInfo .primary{min-height:37px;padding:4px}
+ @media(max-width:720px){
+  #modal[data-area=building] .buildingInfo .statDiff{gap:3px;grid-template-columns:1fr auto 10px auto;font-size:10px}
+  #modal[data-area=building] .buildingInfo .buildingLinks button{font-size:10px;padding:2px;min-height:30px}
+  .buildingInfo figcaption{font-size:10px}
+  #modal .buildingInfo .comparison img{max-height:44px}
+ }
+ .buildingInfo .comparison{padding:2px}
+ .buildingInfo .comparison img{max-height:clamp(49px,18dvh,98px)}
  #modal[data-area=building] h2{margin:0;font-size:20px}
- #modal[data-area=building]:has(.primary) .comparison{grid-column:1;grid-row:3/5;align-self:stretch}
- #modal[data-area=building] .upgradeStats,#modal[data-area=building]>.primary{grid-column:2}
+ #modal .buildingLinks button{padding:6px 3px;font-size:11px}
+ .liveRoom strong{bottom:9px;font-size:11px;left:13px}
+ .liveRoom span{top:11px;left:12px;font-size:9px}
  #modal[data-area=building] p{font-size:12px;line-height:1.4;margin-top:6px}
  #modal[data-area=building] .statDiff{font-size:11px;padding:5px 0}
  #modal[data-area=building] button:not(.dismiss){min-height:35px;padding:7px;font-size:12px}

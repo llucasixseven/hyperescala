@@ -1,13 +1,12 @@
 import {buildings,catalog,availability,eras,key,moveError,relocate,build} from './game.js'
 import {level} from './systems.js'
-import {edgeRotation} from './barriers.js'
 import thumbs from './thumbs.json'
 import {cue} from './sound.js'
 
 const $=id=>document.getElementById(id)
 import {cash} from './money.js'
 export function construction({get,world,icon,say,hint,modal,close,inspect,hud,events}){
- let tool=-1,selected=null,moving=null,barrierImage
+ let tool=-1,selected=null,moving=null
  const shelf=$('shelf'),actions=$('actions'),placement=$('placement'),shop=$('shop'),dock=$('dock')
  const button=(id,symbol,label,fn)=>{
   $(id).innerHTML=icon(symbol)+(label?'<span>'+label+'</span>':'')
@@ -33,22 +32,7 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   tool=t
   document.body.dataset.mode='build'
   $('map').style.cursor='crosshair'
-  if(t===8)edgeHint()
-  else hint(name+' · '+cash(price),desc)
- }
- function edgeHint(){
-  const {count,limit}=availability(get(),8)
-  hint('Barreira · '+count+'/'+limit,'Toque nas linhas da grade · '+cash(buildings[8][1])+' por trecho')
- }
- function installEdge(x,z){
-  const s=get(),err=build(s,x,z,8)
-  if(err){cue('error');return say(err)}
-  cue('build')
-  world().sync(s);hud();say('')
-  const {reason}=availability(s,8)
-  if(reason||s.cash<buildings[8][1]){
-   clear();say(reason||'Saldo insuficiente para o próximo trecho.')
-  }else edgeHint()
+  hint(name+' · '+cash(price),desc)
  }
  function arrows(){
   const overflow=dock.scrollWidth-dock.clientWidth
@@ -66,15 +50,14 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   shop.setAttribute('aria-expanded','true')
   shop.setAttribute('aria-label','Fechar loja')
   $('shopLevel').textContent='Nível '+(s.era+1)+' · '+eras[s.era][0]
-  barrierImage??=world().preview({t:8},1)
   dock.innerHTML=catalog.map(t=>{
    const [name,price]=buildings[t],{limit,count,next,reason}=availability(s,t)
    const state=!limit?'locked':reason?'full':s.cash<price?'poor':'available'
-   const label=!limit?'Nível '+next:reason?'Limite atingido':cash(price)+(t===8?'/trecho':'')
-   const output=['1 PF · 3 MW','9 MW · −3 pts','5 MW · +4 pts','−80% água','Campanhas','','120 MJ','Pesquisa de IA','−40% ruído','1 guarda'][t]
+   const label=!limit?'Nível '+next:reason?'Limite atingido':cash(price)
+   const output=['1 PF · 3 MW','9 MW · −3 pts','5 MW · +4 pts','−80% água','Campanhas','','120 MJ','Pesquisa de IA','','1 guarda'][t]
    const note=reason||(s.cash<price?'Faltam '+cash(Math.ceil(price-s.cash)):buildings[t][2])
    return `<button id="b${t}" class="product ${state}" title="${note}" aria-disabled="${state!=='available'}">
-    <small>${limit?count+' / '+limit:icon('lock')}</small><img draggable="false" alt="" src="${t===8?barrierImage:thumbs[t]}">
+    <small>${limit?count+' / '+(limit===Infinity?'∞':limit):icon('lock')}</small><img draggable="false" alt="" src="${thumbs[t]}">
     <b>${name}</b><span>${label}</span><em>${output}</em></button>`
   }).join('')
   for(const t of catalog)$('b'+t).onclick=()=>{
@@ -90,7 +73,7 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   selected=tile
   actions.hidden=false
   $('selectedName').textContent=buildings[tile.t][0]+' · Nv. '+level(tile)
-  $('improve').innerHTML=tile.t===8&&tile.until<=get().time?icon('info')+'<span>Reparar</span>':level(tile)<3?icon('upgrade')+'<span>Melhorar</span>':icon('info')+'<span>Detalhes</span>'
+  $('improve').innerHTML=level(tile)<3?icon('upgrade')+'<span>Melhorar</span>':icon('info')+'<span>Detalhes</span>'
   position()
  }
  function position(){
@@ -105,15 +88,22 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   actions.style.left=Math.max(6,Math.min(innerWidth-w-6,cx-w/2))+'px'
   actions.style.top=Math.max(6,Math.min(innerHeight-h-8,top))+'px'
  }
+ function holdBuilding({x,z}){
+  const s=get(),tile=s.tiles[key(x,z)]
+  if(!tile||s.end||s.crisis)return false
+  clear();selected=tile;beginMove();cue('select')
+  return true
+ }
+ function rotateBuilding(){
+  if(moving)$('turnRight').click()
+ }
  function beginMove(){
   const {x,z,rotation=0}=selected
-  const edge=selected.t===8
-  moving={from:key(x,z),x,z,rotation,edge}
-  $('turnLeft').hidden=$('turnRight').hidden=edge
+  moving={from:key(x,z),x,z,rotation}
   actions.hidden=true;placement.hidden=false
   document.body.dataset.mode='moving'
   $('map').style.cursor='move'
-  say(edge?'Toque em outra aresta. O trecho gira automaticamente.':'Toque no destino ou arraste o prédio. Use as setas para girar.',3500)
+  say(matchMedia('(pointer:fine)').matches?'Arraste o prédio. Use R ou o botão direito para girar.':'Arraste o prédio. Use as setas para girar.',3200)
  }
  function place(x,z,drag=false){
   const error=moveError(get(),moving.from,x,z)
@@ -122,7 +112,6 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
    return
   }
   moving.x=x;moving.z=z
-  if(moving.edge)moving.rotation=edgeRotation(x)
   if(!drag){cue('select');say('')}
  }
  function remove(){
@@ -161,5 +150,5 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   cue('build')
   clear();world().sync(s);hud();say('Posição confirmada.',1200)
  })
- return {choose,clear,place,select,installEdge,position,tool:()=>tool,selected:()=>selected,moving:()=>moving,open:()=>!shelf.hidden}
+ return {choose,clear,place,select,holdBuilding,rotateBuilding,position,tool:()=>tool,selected:()=>selected,moving:()=>moving,open:()=>!shelf.hidden}
 }

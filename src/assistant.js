@@ -1,5 +1,6 @@
 import {portraits,portrait} from './portraits.js'
 import {voiceContext} from './sound.js'
+import {guideFlight} from './guide-flight.js'
 import {lights} from './lumen.js'
 import {lightGuide,lightIcon,lightPortrait} from './light-guide.js'
 
@@ -20,11 +21,11 @@ export const wardrobe='<div id="wardrobe" role="group" aria-label="Aparência do
 const steps=[
  [null,'Oi! Eu sou o Pipê.','Sou a IA do vale. Vou te mostrar como fazer o campus crescer sem secar o rio nem acordar o bairro inteiro.'],
  ['wallet','O campus já rende','Os servidores geram dinheiro. Das 18h às 22h, cada cálculo rende 50% a mais.'],
- ['shop','Vamos construir?','Abra a loja e escolha um prédio. Toque no gramado para construir. Depois, toque no prédio para mover ou melhorar.'],
+ ['shop','Vamos construir?','Escolha um prédio e toque no gramado. Para mover, segure e arraste. Gire com as setas ou com R. Um toque abre as melhorias.'],
  ['boost','Com calma no turbo!','O termômetro liga o overclock. Ganhamos 60% de potência, mas dobramos o uso de água e energia.'],
  ['phone','Meu boletim de bolso','Confira a previsão e os Índices. Em Energia, você decide quanto guardar nas baterias. Em Rio, veja como está o cais.'],
  ['territory','O rio é de todo mundo','Compre lotes vizinhos para chegar aos lagos. Se o rio esquentar ou baixar, a feira fecha e os pescadores reclamam.'],
- ['town','Ouvi panelas?','Com 20% de revolta podem surgir marchas. Use isolamento e feche as brechas do gradil. Toque na faixa vermelha para negociar.'],
+ ['town','Ouvi panelas?','Com 20% de revolta podem surgir marchas. O gradil é automático. Repare brechas em Terrenos. Toque na faixa vermelha para negociar.'],
  ['contracts','Trabalho extra','Aceite contratos se tiver capacidade de sobra. A entrega no prazo rende um bônus.'],
  ['train','Me ensina um truque?','Gire a rede, escolha uma habilidade e toque em Estudo para pesquisar. Os requisitos vermelhos mostram o caminho. Toque em mim no centro para subir de nível.']
 ]
@@ -59,6 +60,7 @@ export function companion(){
  document.body.append(host)
  const light=lightGuide(host)
  const card=host.querySelector('.bubble'),focus=$('spotlight')
+ const flight=guideFlight(host,card)
  const pref=name=>{try{return localStorage.getItem('hyperescala.pipe.'+name)==='1'}catch{return false}}
  const mark=(name,value)=>{try{localStorage.setItem('hyperescala.pipe.'+name,value?'1':'0')}catch{}}
  let index=-1,silent=pref('mute'),tips=!pref('noTips'),timeout
@@ -68,13 +70,15 @@ export function companion(){
   host.classList.add('speaking')
   if(!silent)chirp(host.dataset.mood)
  }
- function position(){
+ function position(animate=false){
   if(index<0)return
   const id=steps[index][0],r=id&&$(id).getBoundingClientRect()
+  flight.position(r,animate)
   focus.hidden=!r
   if(r)Object.assign(focus.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'})
  }
- window.addEventListener('resize',position)
+ window.addEventListener('resize',()=>position())
+ document.fonts.ready.then(()=>position())
  function dismiss(){
   clearTimeout(timeout)
   if(index>=0)mark('introduced',true)
@@ -83,7 +87,7 @@ export function companion(){
  function show(i=0){
   clearTimeout(timeout)
   if(i===steps.length){dismiss();return}
-  const reverse=index>i
+  const fresh=index<0
   index=i
   const [,title,text]=steps[i]
   host.dataset.mood='guide'
@@ -94,8 +98,8 @@ export function companion(){
   $('skipGuide').onclick=dismiss
   if(i)$('backGuide').onclick=()=>show(i-1)
   $('nextGuide').onclick=focus.onclick=()=>show(i+1)
-  position()
-  light.arrive(!i,reverse)
+  position(!fresh)
+  light.arrive(fresh)
   if(i)beep()
  }
  function warn(text,mood='alert'){
@@ -139,5 +143,5 @@ export function companion(){
   alerts.onclick=()=>{tips=!tips;mark('noTips',!tips);labels()}
   labels()
  }
- return {show,warn,dismiss,controls,paint:light.paint,active:()=>index>=0,start(){if(!pref('introduced'))show()}}
+ return {show,warn,dismiss,controls,paint(now){flight.paint(now);light.paint(now)},active:()=>index>=0,start(){if(!pref('introduced'))show()}}
 }

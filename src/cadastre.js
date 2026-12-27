@@ -34,7 +34,7 @@ export function cadastre(s,world,actions,index){
   const campus=p.kind==='campus'
   info.innerHTML=`<small>LOTE ${n} · ${p.w} × ${p.d}</small><strong>${label(p)}</strong><span>${text}</span>
    ${!own&&!works&&!near&&p.kind!=='hall'?noAccess:''}
-   ${campus?`<button id="openFence" class="primary">${s.land.fence.level?'Gerenciar gradil':'Instalar gradil'}</button>`:''}
+   ${campus?`<button id="openFence" class="primary">Gerenciar gradil</button>`:''}
    <button id="checkLot" class="${campus?'':'primary'}">${own?'Ver no vale':p.kind==='hall'?'Entrar na prefeitura':'Consultar terreno'} ›</button>`
   info.hidden=false
   if(campus)$('openFence').onclick=actions.fence

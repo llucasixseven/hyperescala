@@ -1,15 +1,15 @@
 import * as T from 'three'
+import {bridgeX,bridgeZ} from './river.js'
 import {landscapeMix} from './acoustics.js'
 import {model,release} from './models.js'
 import {marchModel,positionMarch} from './crowd.js'
 import {valley} from './valley.js'
 import {catalog,clock,invalid,key} from './game.js'
-import {specs,level,patrols,riverStatus,fishing,cropStress} from './systems.js'
+import {patrols,riverStatus,fishing,cropStress} from './systems.js'
 import {districts,bounds,parcels,forSale,deed} from './land.js'
 import {propertyModel} from './architecture.js'
-import {edgeRotation,snapEdge} from './barriers.js'
 export function view(canvas,api){
- const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,230)
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,-180,450)
  const lite=new URLSearchParams(location.search).get('leve')==='1'
  const compact=Math.min(innerWidth,innerHeight)<760
  const renderer=new T.WebGLRenderer({canvas,antialias:!lite,alpha:true,powerPreference:lite?'default':'high-performance'})
@@ -144,28 +144,18 @@ export function view(canvas,api){
    }else item.scale.setScalar(scale)
   }
  }
- const edgeCursor=new T.Group()
- for(const y of [.054,.29]){
-  const strip=new T.Mesh(line,ink)
-  strip.scale.set(1,.022,.038);strip.position.y=y;strip.renderOrder=8
-  edgeCursor.add(strip)
- }
- edgeCursor.visible=false;scene.add(edgeCursor)
- const range=new T.Mesh(new T.RingGeometry(.985,1,96),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false,toneMapped:false}))
- range.rotation.x=-Math.PI/2
- range.visible=false;scene.add(range)
  const puffGeo=new T.IcosahedronGeometry(.57,1),puffMat=new T.MeshLambertMaterial({color:0xe8eeef,transparent:true,opacity:.36,depthWrite:false})
  function sync(s){
  update.sync(s)
  renderer.shadowMap.needsUpdate=true
- for(const [k,v] of tiles)if(v.t!==s.tiles[k]?.t||v.quiet!==s.tiles[k]?.quiet||v.level!==s.tiles[k]?.level||v.broken!==(s.tiles[k]?.hp===0)){
+ for(const [k,v] of tiles)if(v.t!==s.tiles[k]?.t||v.quiet!==s.tiles[k]?.quiet||v.level!==s.tiles[k]?.level){
  release(v.obj);tiles.delete(k)
  if(clouds.has(k)){for(const puff of clouds.get(k))scene.remove(puff);clouds.delete(k)}
  }
  for(const [k,tile] of Object.entries(s.tiles))if(!tiles.has(k)){
- const broken=tile.hp===0,obj=model(tile.t,false,tile.quiet,tile.level,broken)
+ const obj=model(tile.t,false,tile.quiet,tile.level)
  obj.position.set(tile.x,0,tile.z);obj.rotation.y=(tile.rotation||0)*Math.PI/2;scene.add(obj)
- tiles.set(k,{...tile,obj,broken})
+ tiles.set(k,{...tile,obj})
  if([1,3].includes(tile.t)){
  const arr=[]
  for(let i=0;i<10;i++){const m=new T.Mesh(puffGeo,puffMat);scene.add(m);arr.push(m)}
@@ -174,15 +164,6 @@ export function view(canvas,api){
  }
  }
  const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
- const segmentBox=new T.Box3(),segmentHit=new T.Vector3()
- function hitsBarrier(v){
-  const vertical=edgeRotation(v.x),dx=vertical?.079:.5,dz=vertical?.5:.079
-  segmentBox.min.set(v.x-dx,0,v.z-dz)
-  segmentBox.max.set(v.x+dx,.31,v.z+dz)
-  if(!ray.ray.intersectBox(segmentBox,segmentHit))return Infinity
-  return ray.ray.origin.distanceTo(segmentHit)
- }
- const edgeMode=()=>api.tool()===8||api.moving()?.edge
  let land,revision=-1
  function point(x,y){
  ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},cam)
@@ -190,12 +171,11 @@ export function view(canvas,api){
  }
  function cell(x,y,hit){
  const a=point(x,y)
- if(edgeMode())return snapEdge(a.x,a.z)
  if(hit){
  let dist=Infinity,which
  for(const v of tiles.values()){
  if(!v.obj.visible)continue
- const d=v.t===8?hitsBarrier(v):ray.intersectObject(v.obj)[0]?.distance
+ const d=ray.intersectObject(v.obj)[0]?.distance
  if(d<dist){dist=d;which=v}
  }
  // A tap on a roof or treetop projects behind its parcel on the ground plane.
@@ -216,21 +196,38 @@ export function view(canvas,api){
  const fingers=new Map()
  // The map picks on pointerup. Suppress the follow-up tap on controls opened under that finger.
  canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
- let moved=false,prev=null,hover=null,drag=null
+ let moved=false,prev=null,hover=null,drag=null,hold
+ const cancelHold=()=>{clearTimeout(hold);hold=null}
+ // Use mousedown for a second button pressed while the primary pointer is captured.
+ canvas.oncontextmenu=e=>e.preventDefault()
+ canvas.onmousedown=e=>{
+  if(e.button===2&&api.moving()){e.preventDefault();api.rotateBuilding()}
+ }
+ window.addEventListener('blur',()=>{cancelHold();fingers.clear();drag=null})
  function clearHover(){hover=null;over=null;mouse=null}
  const dist=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
  canvas.onpointerdown=e=>{
+ if(e.button!==0)return
+ cancelHold()
  clearHover()
  canvas.setPointerCapture(e.pointerId)
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
  drag=null
  if(fingers.size===1){
   moved=false
-  if(api.tool()===8)hover=cell(e.clientX,e.clientY,false)
   const move=api.moving()
   if(move){
    const a=point(e.clientX,e.clientY)
-   if(move.edge?Number.isFinite(hitsBarrier(move)):ray.intersectObject(tiles.get(move.from).obj).length)drag={x:move.x-a.x,z:move.z-a.z}
+   if(ray.intersectObject(tiles.get(move.from).obj).length)drag={x:move.x-a.x,z:move.z-a.z}
+  }else if(api.canHover()){
+   const {clientX:x,clientY:y,pointerId}=e
+   const tile=cell(x,y,true)
+   if(tiles.has(key(tile.x,tile.z)))hold=setTimeout(()=>{
+    if(!fingers.has(pointerId)||!api.canHover()||!api.holdBuilding(tile))return
+    const a=point(x,y)
+    drag={x:tile.x-a.x,z:tile.z-a.z}
+    moved=true
+   },340)
   }
  }else{moved=true;prev=dist()}
  }
@@ -242,11 +239,11 @@ export function view(canvas,api){
   return
  }
  if(!moved&&Math.hypot(x-a.x,y-a.y)<6)return
- moved=true;hover=null;fingers.set(e.pointerId,{x,y})
+ cancelHold();moved=true;hover=null;fingers.set(e.pointerId,{x,y})
  if(drag&&api.moving()){
   const at=point(x,y)
   const dx=at.x+drag.x,dz=at.z+drag.z
-  const dest=edgeMode()?snapEdge(dx,dz):{x:Math.round(dx),z:Math.round(dz)}
+  const dest={x:Math.round(dx),z:Math.round(dz)}
   api.place(dest.x,dest.z,true)
   return
  }
@@ -259,19 +256,31 @@ export function view(canvas,api){
  center.add(delta);center.x=clamp(center.x,bounds.left-41,bounds.right+4);center.z=clamp(center.z,bounds.north,bounds.south);camera()
  }
  canvas.onpointerup=e=>{
+ cancelHold()
  if(!moved&&fingers.has(e.pointerId)){
  const c=cell(e.clientX,e.clientY,!api.moving()&&api.tool()<0)
  api.pick(c.x,c.z)
  }
  fingers.delete(e.pointerId);hover=null;drag=null
  }
- canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true;clearHover()}
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(fingers.delete(e.pointerId)){cancelHold();drag=null;moved=true;clearHover()}
+ }
  canvas.onpointerleave=clearHover
- canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));clearHover()}
+ canvas.onwheel=e=>{cancelHold();e.preventDefault();magnify(Math.exp(-e.deltaY*.001));clearHover()}
  const overview=()=>Math.min(span/136,span*height/width/94)
  const parkZoom=()=>Math.min(span/28,span*height/width/23)
  function magnify(f){goal=clamp(goal*f,overview(),3.5)}
- function reset(){clearHover();goal=.81;center.copy(start);angle=.628;camera()}
+ function reset(){clearHover();goal=zoom=.81;center.copy(start);angle=.628;camera()}
+ function postcard(time){
+  const drift=reduced.matches?0:Math.sin(time*.094)
+  angle=.61+.06*drift
+  const portrait=height>width,extent=portrait?45:Math.max(52,29*width/height)+2*drift
+  const dx=extent*(portrait?.04:.191),dz=portrait?8:-.68
+  center.set(bridgeX-dx*Math.cos(angle)-dz*Math.sin(angle),0,bridgeZ+dx*Math.sin(angle)-dz*Math.cos(angle))
+  zoom=goal=span/extent
+  camera()
+ }
  const crowd=new Map()
  const dayLight=new T.Color(0xffdfae),sunset=new T.Color(0xffad60),evening=new T.Color(0x91bcff)
  const dayFill=new T.Color(0xd1e9ff),nightFill=new T.Color(0x919de4)
@@ -347,26 +356,15 @@ export function view(canvas,api){
  const moving=api.moving()
  update(t,s,api.tool()>=0||!!moving,cam,renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
  highlight(s,dt)
- const tool=api.tool(),candidate=moving||(tool>=0?hover:api.selected())
- const c=tool===8&&candidate?snapEdge(candidate.x,candidate.z):candidate
+ const tool=api.tool(),c=moving||(tool>=0?hover:api.selected())
  for(const g of Object.values(ghosts))g.visible=false
- const barrier=api.selected()?.t===8?api.selected():null
- edgeCursor.visible=!!c&&(tool===8||!!barrier)
- cursor.visible=!!c&&!edgeCursor.visible&&!!districts[key(c.x,c.z)]
- range.visible=edgeCursor.visible
- if(range.visible){
-  range.position.set(c.x,.06,c.z)
-  range.scale.setScalar(specs(8,barrier?level(barrier):1).radius)
-  range.material.color.set(barrier&&barrier.until<=s.time?'#ffa267':'#a3ffd4')
- }
- if(cursor.visible||edgeCursor.visible){
- const current=edgeCursor.visible?edgeCursor:cursor
- current.position.set(c.x,0,c.z)
- if(edgeCursor.visible)current.rotation.y=edgeRotation(c.x)*Math.PI/2
+ cursor.visible=!!c&&!!districts[key(c.x,c.z)]
+ if(cursor.visible){
+ cursor.position.set(c.x,0,c.z)
  const bad=tool>=0&&invalid(s,c.x,c.z,tool)
  ink.color.set(bad?'#ff563c':moving?'#72edff':'#e1ff4f')
  if(!bad&&ghosts[tool]){
- const g=ghosts[tool];g.visible=true;g.position.copy(current.position);g.rotation.y=current.rotation.y
+ const g=ghosts[tool];g.visible=true;g.position.copy(cursor.position)
  }
  }
  for(const [k,cloud] of clouds){
@@ -395,13 +393,8 @@ export function view(canvas,api){
  }
  function preview(tile,level){
   const camera=new T.OrthographicCamera(-1.06,1.06,.848,-.848,.1,40)
-  if(tile.t===8){
-   camera.position.set(3,1.9,6);camera.lookAt(0,.24,0)
-   camera.zoom=1.82;camera.updateProjectionMatrix()
-  }else{
-   camera.position.set(4,4.5,6)
-   camera.lookAt(0,tile.t===2?.29:.475,0)
-  }
+  camera.position.set(4,4.5,6)
+  camera.lookAt(0,tile.t===2?.29:.475,0)
   const item=model(tile.t,false,tile.quiet,level)
   return renderPreview(item,camera,320,256)
  }
@@ -437,7 +430,7 @@ export function view(canvas,api){
   const lens=new T.OrthographicCamera(-half,half,half*.51,-half*.51,.1,180)
   lens.position.set(x+Math.sin(angle)*31,y+31*Math.tan(elevation),z+Math.cos(angle)*31)
   lens.lookAt(x,y,z);lens.updateMatrixWorld()
-  const tools=[border,cursor,range,edgeCursor,...Object.values(ghosts)].filter(obj=>obj.visible)
+  const tools=[border,cursor,...Object.values(ghosts)].filter(obj=>obj.visible)
   for(const obj of tools)obj.visible=false
   try{
    update(lastTime,s,false,lens,false,true)
@@ -479,5 +472,5 @@ export function view(canvas,api){
   const {x,z}=point(width*.5,height*.5)
   return landscapeMix(s,{x,z,zoom,angle,span},update.cars,update.people,crowd)
  }
- return {sync,frame,reset,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,survey,soundscape,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
+ return {sync,frame,reset,postcard,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,survey,soundscape,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }
