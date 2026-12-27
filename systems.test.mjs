@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {START,END,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
-import {DAY,approval,weather,studyPlan,campaigns,neurons,campaignCost,protestReport,quota,effects,graphNodes,missingPath,byId,restoreModel} from './src/systems.js'
-import {makeFibers,openingPulse,signal} from './src/synapses.js'
+import {START,END,contractOffers,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
+import {DAY,approval,weather,studyPlan,requiredTools,campaigns,neurons,campaignCost,protestReport,quota,effects,graphNodes,missingPath,byId,restoreModel} from './src/systems.js'
+import {makeFibers,openingPulse,signal,distance} from './src/synapses.js'
 import {newsTopics,hasNews} from './src/operations.js'
 import {district} from './src/district.js'
 import {headlines} from './src/press.js'
@@ -157,6 +157,20 @@ test('As 60 ferramentas são alcançáveis e alteram aprovação, renda, demanda
 test('Fios 3D contínuos e pulso adaptativo a partir do núcleo',()=>{
  const fibers=makeFibers(),s=fresh()
  assert.equal(fibers.length,1261)
+ assert.equal(fibers.filter(p=>p.depth===1).length,12)
+ // Check both the outside silhouette and the distribution of internal
+ // points along the axes and diagonals. No angle should flatten the network.
+ for(const [x,y,z] of [[1,0,0],[0,1,0],[0,0,1],[1,1,0],[0,1,-1],[1,-1,1],[1,1,1]]){
+  const projection=fibers.map(({point:p})=>(p.x*x+p.y*y+p.z*z)/Math.hypot(x,y,z))
+  const rms=Math.sqrt(projection.reduce((sum,p)=>sum+p*p,0)/projection.length)
+  assert.ok(rms>1500&&rms<1850)
+  assert.ok(Math.min(...projection)<-3120&&Math.max(...projection)>3120)
+ }
+ const root=fibers[0]
+ for(const f of fibers.slice(1)){
+  const p=f.point,k=1-p.z/distance
+  assert.ok(Math.hypot(p.x,p.y)>root.radius*k+f.radius)
+ }
  assert.equal(openingPulse(s,fibers).duration,0)
  s.nodes.push('arte')
  const first=openingPulse(s,fibers)
@@ -197,6 +211,24 @@ test('Resumo altera a cota, Simulação acelera pesquisas e especializações ma
  const final=studyPlan(s)
  s.nodes=neurons.slice(0,59).map(n=>n.id)
  assert.deepEqual(studyPlan(s),{...final,cost:final.cost*.9})
+})
+test('Os novos recursos alteram suporte, cota, contratos, bateria, aquecimento e estudos',()=>{
+ const s=fresh()
+ assert.equal(requiredTools(s),1)
+ s.era=14
+ assert.equal(requiredTools(s),36)
+ s.nodes=neurons.slice(0,15).map(n=>n.id)
+ assert.match(train(s),/36/)
+ s.tiles['3,0']={t:6,level:1,x:3,z:0}
+ const before=rates(s),bonus=contractOffers(s)[0].bonus
+ s.nodes=neurons.map(n=>n.id)
+ const after=rates(s)
+ near(after.flow,before.flow*1.2)
+ near(after.heating,before.heating*.85)
+ near(contractOffers(s)[0].bonus,bonus*1.15)
+ assert.equal(quota(s),2100)
+ assert.equal(effects(s).speed,25)
+ assert.equal(effects(s).throughput,5)
 })
 test('Partidas antigas recebem só as conexões das ferramentas já aprendidas',()=>{
  const s=fresh()

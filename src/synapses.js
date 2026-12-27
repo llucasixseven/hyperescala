@@ -2,7 +2,8 @@ import {CatmullRomCurve3,Vector3} from 'three'
 import {graphNodes} from './systems.js'
 import {core,owned} from './refinements.js'
 
-export const distance=3800
+// Keep the physical size of each neuron independent of the graph's span.
+export const spread=3.4,distance=3800*spread
 export function randomSequence(seed){
  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 }
@@ -22,7 +23,8 @@ function distribute(shoots,random){
   for(let i=0;i<tips.length;i++)for(let j=0;j<i;j++){
    const a=shoots[i].aim,b=shoots[j].aim
    if(a.dot(tips[i])+b.dot(tips[j])>=a.dot(tips[j])+b.dot(tips[i]))continue
-   ;[tips[i],tips[j]]=[tips[j],tips[i]]
+   const prev=tips[i]
+   tips[i]=tips[j];tips[j]=prev
    changed=true
   }
   if(!changed)break
@@ -38,7 +40,7 @@ export function makeFibers(){
   const parent=index.get(n.from)
   const family=parent?.family??(n===core?null:n.row-1)
   const f={id,n,parent,family,point:new Vector3(),depth:parent?parent.depth+1:0,
-   radius:n===core?68:n.tool?7+random()*3:n.col===1?41:34-2*n.col}
+   radius:n===core?82:n.tool?9+random()*3:n.col===1?54:42-2*n.col}
   index.set(n.id,f)
   if(n.from)children.set(n.from,n.id)
   return f
@@ -102,15 +104,19 @@ export function makeFibers(){
   layer=next
  }
  distribute(outer,random)
+ // Give the first tools a little more room while keeping the outer shell round.
+ for(const f of fibers)f.point.multiplyScalar(spread*(1.24-.24*f.point.length()/1100))
  separate(fibers)
+ const tools=fibers.filter(f=>!f.n.tool)
  // Fit the final curves after separating the spheres. One edge belongs
  // to one purchase, including its fine companion filaments.
  for(const {start,points} of runs){
   const controls=[start.point]
   for(const p of points){
    const a=p.parent.point,b=p.point,mid=a.clone().lerp(b,.5)
-   const bend=Math.min(26,a.distanceTo(b)*.145)
+   const bend=Math.min((p.depth===1?39:23)*spread,a.distanceTo(b)*.128)
    mid.addScaledVector(new Vector3(jitter(),jitter(),jitter()),bend)
+   bendAroundTools(mid,p,tools)
    controls.push(mid,b)
   }
   const spline=new CatmullRomCurve3(controls)
@@ -118,7 +124,7 @@ export function makeFibers(){
    const steps=f.depth===1?24:12
    f.line=Array.from({length:steps+1},(_,j)=>spline.getPoint((i+j/steps)/points.length))
    f.strands=Array.from({length:f.depth===1?6:3},()=>{
-    const offset=new Vector3(jitter(),jitter(),jitter()).normalize().multiplyScalar((f.depth===1?30:14)*(1+random()))
+    const offset=new Vector3(jitter(),jitter(),jitter()).normalize().multiplyScalar((f.depth===1?54:26)*(1+random()))
     return f.line.map((v,j)=>{
      const u=j/steps
      return v.clone().addScaledVector(offset,Math.sin(Math.PI*u)*(1+.32*Math.sin(8*u+jitter()*.38)))
@@ -129,12 +135,40 @@ export function makeFibers(){
  return fibers
 }
 
+// Route foreground fibers around the tool icons in the opening view. Only
+// the 3D control points change, so every other view retains true occlusion.
+function bendAroundTools(mid,f,tools){
+ const a=f.parent.point,b=f.point
+ const ax=a.x/(1-a.z/distance),ay=a.y/(1-a.z/distance)
+ const dx=b.x/(1-b.z/distance)-ax,dy=b.y/(1-b.z/distance)-ay
+ const length=Math.hypot(dx,dy)
+ if(!length)return
+ const k=1-mid.z/distance
+ for(const tool of tools){
+  if(tool===f||tool===f.parent||tool.point.z>Math.max(a.z,b.z))continue
+  const scale=1-tool.point.z/distance
+  const x=tool.point.x/scale-ax,y=tool.point.y/scale-ay
+  const t=(x*dx+y*dy)/(length*length)
+  if(t<=0||t>=1)continue
+  const limit=tool.radius/scale+22
+  const offset=(dx*y-dy*x)/length
+  if(Math.abs(offset)>limit+length*.16)continue
+  const height=(dx*(mid.y/k-ay)-dy*(mid.x/k-ax))/length
+  const weight=4*t*(1-t)
+  const gap=height*weight-offset
+  if(Math.abs(gap)>=limit)continue
+  const push=(Math.sign(gap)||1)*Math.min(length*.48,(limit-Math.abs(gap))/weight)*k
+  mid.x-=dy*push/length
+  mid.y+=dx*push/length
+ }
+}
+
 // Relax the initial projection only. Rotating later always uses the same
 // 3D coordinates, with actual perspective and depth testing.
 function separate(fibers){
  const points=fibers.map(f=>{
   const k=1-f.point.z/distance
-  return {x:f.point.x/k,y:f.point.y/k,k,r:f.radius/k+(f.n.tool?6:15),fixed:!f.n.tool}
+  return {x:f.point.x/k,y:f.point.y/k,k,r:f.radius/k+(f.n.tool?19:49),fixed:!f.n.tool}
  })
  for(let pass=0;pass<8;pass++){
   for(const a of points){

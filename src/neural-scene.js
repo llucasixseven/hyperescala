@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {iconAtlas} from './neural-icons.js'
-import {distance,randomSequence,signal} from './synapses.js'
+import {distance,spread,randomSequence,signal} from './synapses.js'
 
 const palette=['#47fbdd','#ffc376','#5abaff','#ff8bb1','#bb95ff','#80ed9d','#ef8aff','#78ffd0','#e5ee71','#ff9983','#76b2ff','#89f1ff']
 const color=hex=>new T.Color(hex).convertLinearToSRGB()
@@ -39,26 +39,28 @@ function paths(fibers,uniforms,fine){
   vertexShader:`
    uniform sampler2D states;
    uniform float count;
-   uniform vec2 viewport;
+   uniform vec2 viewport,depthBand;
    uniform vec3 colors[12];
    attribute vec3 direction;
    attribute vec4 params;
    varying vec4 state;
    varying float t;
    varying vec3 tint;
-   varying float nearSide;
+   varying float nearSide,clarity;
    void main(){
     state=texture2D(states,vec2((params.x+.5)/count,.5));
     t=params.y;
     tint=colors[int(params.w)];
     #if FINE
      if(state.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
-     float width=.38;
+     float width=mix(.17,.39,clamp(depthBand.y*.5,0.,1.));
     #else
-     float width=.51+state.z*.51+state.x*.34;
+     float width=.39+state.z*.59+state.x*.29+min(.25,depthBand.y*.12);
     #endif
     vec4 p=modelViewMatrix*vec4(position,1.);
-    nearSide=smoothstep(-1030.,1030.,p.z+3800.);
+    float z=p.z+${distance.toFixed(1)};
+    nearSide=smoothstep(-1.,1.,z/${(1030*spread).toFixed(1)});
+    clarity=1.-smoothstep(.19,1.,abs(z-depthBand.x)*depthBand.y/${(1030*spread).toFixed(1)})*.8;
     vec3 d=mat3(modelViewMatrix)*direction;
     vec2 dir=d.xy-d.z*p.xy/p.z;
     vec2 normal=normalize(vec2(-dir.y,dir.x));
@@ -69,16 +71,17 @@ function paths(fibers,uniforms,fine){
    varying vec4 state;
    varying float t;
    varying vec3 tint;
-   varying float nearSide;
+   varying float nearSide,clarity;
    void main(){
+    float fade=max(clarity,state.z);
     float flare=1.-smoothstep(0.,.22,abs(state.y-t));
     #if FINE
      if(state.x<=0.||t>state.x)discard;
-     gl_FragColor=vec4(tint,.34+flare*.45);
+     gl_FragColor=vec4(tint,(.34+flare*.45)*fade);
     #else
      vec3 grey=mix(vec3(.12,.16,.22)+nearSide*vec3(.29,.31,.32),vec3(.83,.85,.89),state.z);
      vec3 lit=mix(tint,vec3(1.),flare*.92+state.z*.07);
-     gl_FragColor=vec4(state.x>0.&&t<=state.x?lit:grey,1.);
+     gl_FragColor=vec4(state.x>0.&&t<=state.x?lit*(.28+.72*fade):mix(vec3(.038,.071,.12),grey,fade),1.);
     #endif
    }`
  })
@@ -98,6 +101,7 @@ function glass(fibers,uniforms,atlas,small){
   vertexShader:`
    uniform sampler2D states;
    uniform float count,scale;
+   uniform vec2 depthBand;
    uniform vec3 colors[12],lime;
    attribute vec4 info;
    varying vec3 local,tint;
@@ -110,9 +114,12 @@ function glass(fibers,uniforms,atlas,small){
     local=vec3(dot(n,right),dot(n,cross(eye,right)),dot(n,eye));
     vec4 state=texture2D(states,vec2((info.x+.5)/count,.5));
     float lit=step(1.,state.x);
-    float nearSide=smoothstep(-1030.,1030.,mv[3].z+3800.);
+    float z=mv[3].z+${distance.toFixed(1)};
+    float nearSide=smoothstep(-1.,1.,z/${(1030*spread).toFixed(1)});
+    float fade=1.-smoothstep(.19,1.,abs(z-depthBand.x)*depthBand.y/${(1030*spread).toFixed(1)})*.7;
     vec3 grey=mix(vec3(.43,.51,.61)*(.59+nearSide*.85),vec3(.89,.94,1.),state.w);
     tint=mix(grey,info.x==0.?lime:colors[int(info.z)],lit);
+    if(info.x!=0.)tint*=max(state.z,.13+.87*fade);
     float radius=info.w*scale/(-mv[3].z);
     glyph=vec4(info.y,smoothstep(4.,9.,radius),state.z,lit);
     gl_Position=projectionMatrix*mv*vec4(position,1.);
@@ -205,17 +212,17 @@ function lights(capacity){
 
 export function neuralScene(canvas,fibers){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
- const camera=new T.PerspectiveCamera(30,1,5,6500),rig=new T.Scene()
+ const camera=new T.PerspectiveCamera(30,1,50,2*distance),rig=new T.Scene()
  camera.position.z=distance
  camera.updateMatrixWorld()
  const atlas=iconAtlas()
  const data=new Float32Array(4*fibers.length)
  const states=new T.DataTexture(data,fibers.length,1,T.RGBAFormat,T.FloatType)
  const uniforms={states:{value:states},count:{value:fibers.length},colors:{value:colors},
-  lime:{value:lime},atlas:{value:atlas.texture},scale:{value:1},viewport:{value:new T.Vector2()}}
+  lime:{value:lime},atlas:{value:atlas.texture},scale:{value:1},depthBand:{value:new T.Vector2()},viewport:{value:new T.Vector2()}}
  const light=lights(2*fibers.length),dust=lights(1300)
  const random=randomSequence(98)
- for(let i=0;i<1300;i++)dust.add(new T.Vector3((random()-.5)*4200,(random()-.5)*3800,(random()-.5)*2700),colors[2],2+random()*5,.15+random()*.32)
+ for(let i=0;i<1300;i++)dust.add(new T.Vector3((random()-.5)*6200,(random()-.5)*5400,(random()-.5)*5100),colors[2],2+random()*5,.15+random()*.32)
  dust.flush()
  const strands=paths(fibers,uniforms,true)
  rig.add(paths(fibers,uniforms,false),strands,light.points,dust.points,
@@ -228,7 +235,7 @@ export function neuralScene(canvas,fibers){
   uniforms.viewport.value.set(w,h)
   camera.fov=2*Math.atan(h/(2*distance*unit))*180/Math.PI
  }
- function project(w,h,scale,zoom,rotation,x,y){
+ function project(w,h,scale,zoom,rotation,x,y,selected){
   rig.quaternion.copy(rotation)
   camera.zoom=zoom
   camera.setViewOffset(w,h,-x,-y,w,h)
@@ -239,6 +246,7 @@ export function neuralScene(canvas,fibers){
    f.position.set(w/2+x+tmp.x*k,h/2+y-tmp.y*k,tmp.z)
    f.r=k*f.radius
   }
+  uniforms.depthBand.value.set(selected?.position.z||0,Math.max(0,(zoom-1)*.6))
  }
  function render(time,reduce){
   const ratio=renderer.getPixelRatio()

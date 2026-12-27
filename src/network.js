@@ -25,8 +25,9 @@ export function modelPanel(params,id,view){
  let selected=null
  panel('network','','',`<div class="synScene" tabindex="0" aria-label="Modelo de IA. Arraste para girar. Use as setas para escolher pontos.">
    <canvas aria-hidden="true"></canvas><span class="synTip" hidden></span>
-   <div class="synHelp">Arraste para girar <i>·</i> Roda ou pinça para mudar o zoom <i>·</i> Toque no fundo para sair</div>
-  </div><aside id="synCard" aria-live="polite" hidden></aside>`)
+  </div><aside id="synCard" aria-live="polite" hidden></aside>
+  <button id="synBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Voltar</button>`)
+ $('synBack').onclick=()=>close()
  const scene=document.querySelector('.synScene'),card=$('synCard')
  const map=brain(scene,s,select,close,view)
  current=map

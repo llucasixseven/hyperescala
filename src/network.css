@@ -5,12 +5,11 @@
 .synScene{outline:0;overflow:hidden;cursor:grab;background:radial-gradient(ellipse at 50% 49%,#112434 0,#0b1727 28%,#07121e 54%,#040913 79%,#02050c)}
 .synScene:active{cursor:grabbing!important}
 .synScene *{pointer-events:none}
-.synTip,.synHelp{position:absolute;white-space:nowrap}
-.synTip{background:#101e31f5;border:1px solid #9ad3fc61;box-shadow:0 6px 12px #0007;font-size:12px;padding:7px 10px;border-radius:10px;transform:translate(-50%,-100%);z-index:7}
-.synHelp{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-size:12px;color:#9ab2ce;text-shadow:0 1px 4px #020611}
-.synHelp i{font-style:normal;color:#72deec}
-.inspecting .synHelp{display:none}
-#synCard{position:absolute;z-index:9;left:var(--pad);bottom:var(--bot);padding:18px;width:min(317px,calc(100% - 2 * var(--pad)));max-height:calc(100% - 2 * var(--bot));background:linear-gradient(135deg,#14253bf7,#0d182afc);border:1px solid #a1cef342;border-radius:21px;box-shadow:0 14px 55px #0009;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.synTip{position:absolute;white-space:nowrap;background:#101e31f5;border:1px solid #9ad3fc61;box-shadow:0 6px 12px #0007;font-size:12px;padding:7px 10px;border-radius:10px;transform:translate(-50%,-100%);z-index:7}
+#modal #synBack{position:absolute;z-index:10;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;margin:0;width:auto;padding:11px 15px;border-radius:14px;background:#122338e8;color:#f3f8ff;border:1px solid #9ad3fc4f;box-shadow:0 4px 16px #0004;font-size:14px}
+#modal #synBack:hover{background:#233f5c}
+#synBack svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.4}
+#synCard{position:absolute;z-index:9;left:var(--pad);bottom:var(--bot);padding:18px;width:min(317px,calc(100% - 2 * var(--pad)));max-height:calc(100% - 68px - var(--bot) - env(safe-area-inset-top));background:linear-gradient(135deg,#14253bf7,#0d182afc);border:1px solid #a1cef342;border-radius:21px;box-shadow:0 14px 55px #0009;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
 .synTag{text-transform:uppercase;color:#7ff2e6;font-weight:850;letter-spacing:1.2px;font-size:10px}
 #synCard>strong{display:block;margin-top:4px;letter-spacing:-.6px;font-size:23px}
 #synCard p{color:#cedceb;margin:7px 0 0;font-size:13px;line-height:1.38}
@@ -32,8 +31,7 @@
  @keyframes synEntry{from{transform:translateY(10px);opacity:.35}}
 }
 @media(max-height:520px),(max-width:760px){
- .synHelp{font-size:10px;gap:6px;bottom:6px}
- #synCard{width:min(277px,44vw);border-radius:16px;padding:13px;left:10px;bottom:10px;max-height:calc(100% - 20px)}
+ #synCard{width:min(277px,44vw);border-radius:16px;padding:13px;left:10px;bottom:10px;max-height:calc(100% - 72px - env(safe-area-inset-top))}
  #synCard>strong{font-size:19px}
  #synCard p{font-size:12px;line-height:1.25;margin-top:4px}
  .synStats{gap:3px;margin-top:8px}
@@ -44,5 +42,4 @@
 }
 @media(orientation:portrait) and (max-width:570px){
  #synCard{width:calc(100% - 20px);max-height:47%}
- .synHelp{white-space:normal;width:90%;justify-content:center;text-align:center}
 }

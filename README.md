@@ -10,11 +10,11 @@ Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove eta
 
 ## Modelo de IA
 
-Arraste a rede para girar e use a roda do mouse ou dois dedos para aproximar. Selecione um ponto para ver os efeitos e toque nos requisitos em vermelho para resolver o que falta. A rede tem 30 ferramentas e 600 ajustes. Cada estudo libera uma ferramenta. Os ajustes menores usam o caixa e exigem laboratórios, preservando o estudo disponível.
+Arraste a rede para girar e use a roda do mouse ou dois dedos para aproximar. Selecione um ponto para ver os efeitos e toque nos requisitos em vermelho para resolver o que falta. A teia abre perto do núcleo. Afaste a câmera para ver a esfera completa, com 12 ramos, 60 ferramentas e 1.200 ajustes. Selecione um ponto para aproximá-lo e gire a rede mantendo a seleção em foco. Cada estudo libera uma ferramenta. Os ajustes menores usam o caixa e exigem laboratórios, preservando o estudo disponível.
 
 Os ícones ficam dentro de esferas translúcidas. Quando duas esferas se alinham, o toque seleciona a mais próxima. A ficha abre à esquerda. Cada conexão começa cinza e ganha a cor do ramo, filamentos e pulsos ao ser ativada. Resumo aumenta a cota diária em 300 tokens, Previsão mostra o clima de depois de amanhã no celular e Simulação acrescenta 10% à velocidade dos estudos.
 
-Toque no Pipê no centro da rede para avançar de nível. Um toque no fundo fecha a ficha e outro volta ao vale. A tecla **Esc** fecha a rede.
+Toque no Pipê no centro da rede para avançar de nível. Um toque no fundo fecha a ficha e outro volta ao vale. Use **Voltar** no canto superior esquerdo ou **Esc** para voltar ao vale.
 
 ## Terrenos
 
@@ -53,21 +53,21 @@ A tabela mostra os cinco primeiros níveis. Os limites continuam aumentando até
 
 ## Primeiro estudo
 
-1. Construa um **Laboratório** por $180 mil e mais um **Datacenter** por $100 mil. Toque em **Modelo de IA** no rodapé e selecione uma das seis esferas ligadas ao centro. Toque em **Estudo** e confirme o investimento de $120 mil.
+1. Construa um **Laboratório** por $180 mil e mais um **Datacenter** por $100 mil. Toque em **Modelo de IA** no rodapé e selecione uma das doze esferas ligadas ao centro. Toque em **Estudo** e confirme o investimento de $120 mil.
 2. Aguarde 12 segundos de simulação com energia suficiente. Cada laboratório exigido pelo estudo consome 2 MW e 0,0008 ponto de água por segundo durante o processamento em condições normais. A falta de energia desacelera o estudo. Sem servidores ativos ou sem laboratórios qualificados, ele pausa e mantém o progresso.
-3. Quando a barra dentro do botão verde encher, abra **Modelo de IA** e escolha um ponto disponível. Compare os efeitos e toque em **Melhorar**. Cada estudo libera uma escolha permanente. Os seis ramos iniciais são Voz, Dados, Imagem, Escrita, Lógica e Visão.
-4. Toque no Pipê no centro. Com uma ferramenta, dois datacenters e $350 mil, avance para Startup. A campanha tem 15 avanços até AGI. Cada avanço exige mais um atributo, datacenters e o investimento da etapa. Os três últimos avanços exigem 20, 23 e 27 datacenters. Para chegar à AGI, reúna 15 das 30 ferramentas e $120 mi.
+3. Quando a barra dentro do botão verde encher, abra **Modelo de IA** e escolha um ponto disponível. Compare os efeitos e toque em **Melhorar**. Cada estudo libera uma escolha permanente. Os ramos iniciais são Voz, Dados, Imagem, Escrita, Lógica, Visão, Privacidade, Projetos, Ciência, Atendimento, Operações e Design.
+4. Toque no Pipê no centro. Com uma ferramenta, dois datacenters e $350 mil, avance para Startup. A campanha tem 15 avanços até AGI. O núcleo mostra quantas ferramentas, datacenters e recursos financeiros o próximo avanço exige. Os três últimos avanços exigem 20, 23 e 27 datacenters. Para chegar à AGI, reúna 36 das 60 ferramentas e $120 mi.
 
 | Estudo | Laboratórios qualificados | Nível mínimo de cada um |
 | --- | --- | --- |
 | 1º | 1 | 1 |
 | 2º | 2 | 1 |
-| 3º ao 5º | 2 | 2 |
-| 6º e 7º | 3 | 2 |
-| 8º ao 10º | 3 | 3 |
-| 11º ao 30º | 4 | 3 |
+| 3º ao 7º | 2 | 2 |
+| 8º ao 11º | 3 | 2 |
+| 12º ao 19º | 3 | 3 |
+| 20º ao 60º | 4 | 3 |
 
-Os três primeiros estudos funcionam com qualquer datacenter ativo. O quarto exige três servidores ativos de nível 2. Até o 15º estudo, cada novo projeto exige mais um. A partir do nono, esses servidores precisam ser de nível 3. Do 15º ao 30º estudo a exigência permanece em 14 datacenters de nível 3. Se faltarem servidores ou laboratórios qualificados durante a pesquisa, o progresso fica guardado até a equipe recuperar a capacidade. A duração sobe de 12 s a 658 s com a rede em plena carga. Os atributos somam percentuais à receita e alteram a aprovação, a demanda elétrica e a retirada de água. O modelo começa com mensalidade de $20. Reajustes e cobranças em créditos já estão refletidos no percentual de receita de cada ponto.
+Os três primeiros estudos funcionam com qualquer datacenter ativo. O quarto exige três servidores ativos de nível 2. A partir do 14º, esses servidores precisam ser de nível 3. Do 33º ao 60º estudo a exigência permanece em 14 datacenters de nível 3. Se faltarem servidores ou laboratórios qualificados durante a pesquisa, o progresso fica guardado até a equipe recuperar a capacidade. A duração sobe de 12 s a 370 s com a rede em plena carga. Os atributos somam percentuais à receita e alteram a aprovação, a demanda elétrica e a retirada de água. O modelo começa com mensalidade de $20. Reajustes e cobranças em créditos já estão refletidos no percentual de receita de cada ponto.
 
 ## Melhorias e baterias
 

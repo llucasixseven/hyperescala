@@ -1,5 +1,5 @@
 import {Quaternion,Vector3,Raycaster,Sphere} from 'three'
-import {makeFibers,openingPulse} from './synapses.js'
+import {makeFibers,openingPulse,spread} from './synapses.js'
 import {neuralScene} from './neural-scene.js'
 import {owned,core} from './refinements.js'
 import {byId} from './systems.js'
@@ -26,20 +26,20 @@ export function brain(stage,s,select,exit,view){
   if(p.active&&p.parent)animate=true
  }
  const scene=neuralScene(canvas,points)
- let w,h,unit,x=0,y=0,zoom=view?.zoom||1
+ let w,h,unit,x=0,y=0,zoom=view?.zoom||spread*.93
  let selected,hover,drift,overview,frame,start,dirty=true,last=-Infinity
  function layout(){
-  scene.project(w,h,unit*zoom,zoom,rotation,x,y)
+  scene.project(w,h,unit*zoom,zoom,rotation,x,y,selected)
   dirty=true
  }
  function resize(){
   w=stage.clientWidth;h=stage.clientHeight
   if(!w||!h)return
-  unit=Math.min(w,h)/2410
+  unit=Math.min(w,h)/(2410*spread)
   scene.resize(w,h,unit)
   x=y=0;drift=null
   layout()
-  if(selected)focus(selected.n,true)
+  if(selected){overview={x,y,zoom:spread*.93};focus(selected.n,true)}
  }
  function draw(t){
   start??=t
@@ -88,7 +88,7 @@ export function brain(stage,s,select,exit,view){
    const left=portrait?0:card.offsetWidth+32
    const bottom=portrait?h-card.offsetHeight-24:h
    const r=selected.r+12
-   const target=changed?Math.min(14,Math.max(zoom,(n.tool?15:29)*zoom/selected.r)):zoom
+   const target=changed?Math.min(44,Math.max(zoom,(n.tool?15:29)*zoom/selected.r)):zoom
    if(center||target>zoom||px>w-r||px<left+r||py<r||py>bottom-r){
     const dx=left/2-x-(px-w/2-x)*(target/zoom)
     const dy=bottom*.48-h/2-y-(py-h/2-y)*(target/zoom)
@@ -98,7 +98,7 @@ export function brain(stage,s,select,exit,view){
    drift={x,y,zoom,target:overview.zoom,dx:overview.x-x,dy:overview.y-y,time:performance.now()}
    overview=null
   }
-  stage.classList.toggle('inspecting',!!selected)
+  layout()
  }
 
  // Intersect in model space so a large, distant icon cannot steal a click
@@ -138,11 +138,11 @@ export function brain(stage,s,select,exit,view){
   highlight(p||selected)
  }
  function zoomAt(ratio,a,b){
-  const next=clamp(zoom*ratio,.78,14)
+  const next=clamp(zoom*ratio,.82,44)
   x+=(a-w/2-x)*(1-next/zoom)
   y+=(b-h/2-y)*(1-next/zoom)
   zoom=next
-  if(zoom<=1){x*=Math.max(0,(zoom-.78)/.22);y*=Math.max(0,(zoom-.78)/.22)}
+  if(zoom<=1){const k=(zoom-.82)/.18;x*=k;y*=k}
   layout()
  }
  const pointers=new Map()
@@ -174,9 +174,15 @@ export function brain(stage,s,select,exit,view){
   }else if(e.shiftKey||e.buttons===2){
    x+=dx;y+=dy
   }else{
-   const k=3.85/Math.max(300,h)/Math.sqrt(zoom)
+   const k=3.85/Math.max(300,h)/zoom**.74
+   const anchor=selected?.position.clone()
    rotation.premultiply(new Quaternion().setFromAxisAngle(axisY,dx*k))
    rotation.premultiply(new Quaternion().setFromAxisAngle(axisX,dy*k)).normalize()
+   if(anchor){
+    layout()
+    x+=anchor.x-selected.position.x
+    y+=anchor.y-selected.position.y
+   }
   }
   layout()
  }
