@@ -4,9 +4,15 @@
 
 Construa datacenters e laboratórios, escolha os atributos do modelo Ipê e decida como dividir energia entre o vale e as baterias. A população reage ao barulho, às cobranças e ao consumo de água e eletricidade.
 
+## Tela inicial e modo de testes
+
+Escolha **Nova partida** para começar a campanha. **Continuar** retoma a partida em memória ou, ao reabrir o jogo, o último salvamento do navegador. Volte à tela inicial em **Esc → Tela inicial** ou **Celular → Ajustes → Tela inicial**. Salve antes de fechar a aba.
+
+O **Modo de testes** começa no nível 15 com $1 bilhão e um edifício de cada tipo. O botão **Testes** ao lado do celular permite trocar o clima e a hora, acelerar o tempo, visitar os interiores, alterar o nível do rio e simular manifestações, crises e brechas no gradil. Com **Acesso livre**, construa sem limite de quantidade, compre lotes distantes e ative ramos da rede de uma vez. Toque novamente para testar as regras normais. A simulação de testes é temporária e mantém a campanha separada.
+
 ## Pipê e o tutorial
 
-Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove etapas e destaca os controles no mapa. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação.
+Pipê é o mascote do modelo de IA. Na primeira campanha, ele voa até cada controle com o balão de fala. Os fragmentos de luz se esticam durante o percurso pelas nove etapas. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação.
 
 Em **Celular → Ajustes**, escolha Fluxo, Brasa, Aurora ou Pólen. A aparência inicial é Fluxo. Abra **Ver tutorial** e arraste a luz com o dedo ou o mouse. As peças seguem o núcleo com atrasos diferentes, formam uma cauda nas curvas e voltam a se reunir quando você solta. A opção de movimento reduzido do sistema mantém a luz estática. Toque em **Ver robôs** para usar Broto, Florada, Gota ou Órbita. A escolha vale para o tutorial, os avisos e o símbolo do modelo. É possível desligar a voz e as dicas separadamente.
 
@@ -24,7 +30,7 @@ Toque no Pipê no centro da rede para avançar de nível. Um toque no fundo fech
 
 ## Terrenos
 
-Abra **Terrenos** para ver a cidade de cima. Arraste a planta, use a roda ou faça uma pinça para mudar a escala. Toque em um lote para centralizá-lo e em **Consultar terreno** para abrir a ficha. As gotas indicam fontes de água. Toque em uma delas para ver o caminho desde a área liberada. Afaste a câmera para recuperar a visão geral. Selecione o campus para instalar ou gerenciar o gradil de todo o perímetro.
+Abra **Terrenos** para ver a cidade de cima. Arraste a planta, use a roda ou faça uma pinça para mudar a escala. Toque em um lote para centralizá-lo e em **Consultar terreno** para abrir a ficha. As gotas indicam fontes de água. Toque em uma delas para ver o caminho desde a área liberada. Afaste a câmera para recuperar a visão geral. Selecione o campus para reparar ou reforçar o gradil automático.
 
 ## Executar localmente
 
@@ -52,7 +58,6 @@ Toque no ícone verde no canto inferior esquerdo. A vitrine fica em uma única l
 | Ar frio | 1 | 2 | 3 | 4 | 6 |
 | Solar | — | 4 | 7 | 10 | 14 |
 | Bateria | — | 1 | 2 | 4 | 6 |
-| Barreira (trechos) | 8 | 16 | 24 | 36 | 56 |
 | Marketing e guarita, cada tipo | — | — | 1 | 2 | 3 |
 
 A tabela mostra os cinco primeiros níveis. Os limites continuam aumentando até a AGI, que encerra a partida. O nível de cada prédio é independente do nível do vale.
@@ -77,7 +82,9 @@ Os três primeiros estudos funcionam com qualquer datacenter ativo. O quarto exi
 
 ## Melhorias e baterias
 
-Toque em um prédio e escolha **Mover** para arrastá-lo ou tocar no destino. As setas no rodapé giram o prédio em passos de 90°. Confirme ou cancele. A mudança é gratuita e mantém o nível, o isolamento e os prazos de manutenção. O bônus de fibra depende do terreno.
+Segure um prédio e arraste-o, ou toque uma vez e escolha **Mover**. Com a ferramenta ativa, use **R**, o botão direito do mouse ou as setas do rodapé para girar em passos de 90°. Confirme ou cancele. A mudança é gratuita e mantém o nível, o isolamento e os prazos de manutenção. O bônus de fibra depende do terreno.
+
+Abra **Melhorar** ou **Detalhes** para observar o trabalho dentro do edifício. A câmera percorre o ambiente em perspectiva e a cena continua animada com a partida pausada. Na guarita, os monitores mostram o campus no instante da visita. Em telas estreitas na vertical, a cena aparece acima da ficha.
 
 Escolha **Melhorar** para comparar a aparência e os atributos atuais com os do próximo nível. O botão verde informa o preço e confirma a compra. O painel permanece aberto com o saldo atualizado e os novos atributos. É possível fazer outra melhoria na mesma janela. No nível máximo, use o × para sair. Melhorar para o nível 2 custa 80% do valor de construção. Passar para o nível 3 custa 160%. A demolição remove as melhorias daquele lote.
 
@@ -128,7 +135,7 @@ Em **Celular → Índices → Rio**, use **Ver ponte e mercado** para acompanhar
 
 A cota representativa de cada conta é de 1.200 tokens por dia. Ela se renova à meia-noite. Esgotá-la reduz a aprovação em 5 pontos. Redefinir limites zera o contador. Dobro de tokens dobra a cota e o ritmo de uso durante a oferta. A promoção de primeiro uso representa o custo médio das sessões gratuitas. Uma campanha por vez pode ficar ativa.
 
-A aprovação combina a resposta aos atributos, as fontes de energia, as barreiras em dia, a campanha em curso, a revolta e a cota. Os atributos e as ofertas também afetam a satisfação no bairro. A pressão das manifestações cresce conforme a eletricidade usada, a carga das baterias e o consumo de água. Toque em **Revolta** para consultar a contribuição desses gastos.
+A aprovação combina a resposta aos atributos, as fontes de energia, a campanha em curso, a revolta e a cota. Os atributos e as ofertas também afetam a satisfação no bairro. A pressão das manifestações cresce conforme a eletricidade usada, a carga das baterias e o consumo de água. Toque em **Revolta** para consultar a contribuição desses gastos.
 
 ## Cidade, água e gradil
 
@@ -136,7 +143,7 @@ O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 
 
 Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Os campos secam em ritmos diferentes com o calor e a redução da vazão. Cada vaca escolhe onde pastar, desvia dos obstáculos e procura a sombra à noite. Toque na propriedade para ver os seis campos e o preço do terreno. Para retornar à área inicial, toque em **Terrenos → Campus → Ver no vale**.
 
-O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços comunitários podem ser comprados. A prefeitura permanece como sede dos acordos municipais. O gradil inicial tem 52 trechos e custa $260 mil.
+O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços comunitários podem ser comprados. A prefeitura permanece como sede dos acordos municipais. O campus já vem cercado por 52 trechos de gradil.
 
 Os lagos menores têm margens próprias. Procure as garças, a barragem de pedra e o mirante de madeira junto ao museu.
 
@@ -153,24 +160,12 @@ Perto de uma obra, a barra acima do terreno mostra o tempo até a liberação e 
 - Nesses três lagos a rede se conecta assim que a obra na margem termina. Cada um contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
 - Em **Terrenos → Lago da Serra → Ver cachoeira**, conheça o parque ao norte. No início da partida o caminho sugerido exige a compra e a limpeza de sete lotes. Ao liberar a entrada, escolha **Avaliar captação** para decidir se quer instalar a bomba de $1,8 mi. É possível preservar o lago e voltar a decidir mais tarde.
 - A instalação é permanente e oferece 500 pontos de reserva. Ela acrescenta 25 pontos de revolta, desconta 12 pontos de aprovação além do efeito da revolta e antecipa o próximo protesto. Durante a retirada de água do parque, a revolta ganha mais 0,04 ponto por segundo.
-- Entre em **Terrenos → Campus → Instalar gradil** para cercar as bordas dos lotes já limpos e comprados. O primeiro gradil custa $5 mil por trecho. A cada expansão, estenda a cerca nas novas bordas. Divisórias internas desaparecem. O reparo é cobrado pelo dano acumulado.
+- A compra de cada lote estende o gradil sem custo e remove as divisórias internas. As brechas existentes nas bordas que permanecem continuam abertas. Use **Terrenos → Campus** para reparar os danos ou reforçar o perímetro. Após a limpeza, o lote recebe o gramado do campus. A grade de construção só aparece ao construir ou mover um prédio.
 - Cada marcha danifica o trecho que atingiu. Marchas pequenas causam um ou dois pontos de dano por segundo e grandes causam seis. O grupo segue em frente se o trecho ceder. Os níveis 1, 3, 6, 10 e 13 do vale liberam gradis com resistência de 22, 48, 84, 135 e 200 pontos por trecho.
 
-## Barreiras acústicas e guaritas
+## Manifestações e guaritas
 
-A **barreira acústica** é um alambrado opcional. Na loja, escolha **Barreira** e toque nas linhas da grade para instalar trechos de $32,5 mil. O modo de construção continua ativo até tocar em **×**, pressionar **Esc**, atingir o limite ou ficar sem saldo. Cada trecho ocupa uma aresta, mantendo livres os dois espaços vizinhos. Ao mover, o trecho gira para acompanhar a linha escolhida.
-
-Para fechar um datacenter de uma vez, toque nele, abra **Melhorar** ou **Detalhes** e use **Cercar**. Quatro lados custam $130 mil. Arestas compartilhadas são cobradas uma vez. O limite de cada nível é quatro vezes a quantidade permitida de datacenters. O alambrado também segura marchas. Cada trecho resiste a 18, 30 ou 42 pontos de dano conforme o nível. O gradil de **Terrenos** recebe o impacto primeiro se os dois ocuparem a mesma aresta.
-
-As barreiras ativas reduzem o ruído das máquinas dentro do raio indicado no mapa. Se houver sobreposição, cada máquina usa a maior redução disponível. A aprovação de cada trecho ativo se soma à dos demais.
-
-| Nível da barreira | Raio | Redução | Aprovação | Manutenção |
-| --- | --- | --- | --- | --- |
-| 1 | 2 lotes | 40% | +0,75 | $8,75 mil |
-| 2 | 3 lotes | 55% | +1 | $11,25 mil |
-| 3 | 4 lotes | 70% | +1,25 | $13,75 mil |
-
-Após três minutos, a barreira perde os benefícios de ruído e aprovação. A tela segura as marchas até romper. Uma ruptura permite a manutenção imediata, que também recupera a resistência. Toque em um trecho e em **Reparar** ou entre em **Bairro → Isolamento** para reparar todos os trechos vencidos. Cada reparo restaura os efeitos por mais três minutos. Ao carregar uma partida antiga, cada barreira quadrada vira um contorno com o nível e o prazo de manutenção anteriores.
+Ao carregar um salvamento com barreiras manuais, o jogo devolve o valor desses trechos e de suas melhorias. O isolamento acústico individual continua disponível.
 
 As marchas podem vir de diferentes pontos do perímetro, com quatro formações, 3 a 6 pessoas nos grupos pequenos e 8 a 14 nos grandes. A faixa **Desvio** identifica um grupo que está contornando obstáculos. A marcha procura passagens livres, recalcula a rota se uma brecha abrir ou fechar e só força um trecho se precisar romper uma cerca para chegar ao servidor. A faixa **Retida** mostra o tempo estimado até o rompimento. Se outro grupo pressionar o mesmo trecho, a resistência cai mais rápido.
 
@@ -214,7 +209,7 @@ Os efeitos da pressão se somam a esses valores. Cada família tem três histór
 
 ## Ruído e isolamento
 
-Use **Bairro → Isolamento** ou toque em uma térmica, torre de ar frio ou datacenter e escolha **Melhorar → Isolamento acústico**. No nível máximo, use **Detalhes**. O painel compara o ruído, a satisfação e o prazo estimado antes e depois da instalação. O isolador individual custa $70 mil por prédio e reduz em 78% a contribuição sonora daquela máquina. Ele permanece até a demolição e funciona junto com as barreiras de área.
+Use **Bairro → Isolamento** ou toque em uma térmica, torre de ar frio ou datacenter e escolha **Melhorar → Isolamento acústico**. No nível máximo, use **Detalhes**. O painel compara o ruído, a satisfação e o prazo estimado antes e depois da instalação. O isolador individual custa $70 mil por prédio e reduz em 78% a contribuição sonora daquela máquina. Ele permanece até a demolição.
 
 O ruído usa um índice de jogo de 0 a 100. O cálculo considera a distância de cada fonte até os nove endereços. Os servidores parados por protestos deixam de emitir ruído e o overclock aumenta a emissão. Acima ou igual a 30 pontos locais, as famílias que ainda moram ali relatam incômodo. A satisfação combina o ruído médio com os efeitos das negociações. O prazo de uma nova licença varia de 6 a 40 segundos de simulação. As análises em andamento se ajustam ao novo ritmo sem perder o progresso. Esses prazos valem para as casas das nove famílias. Os 160 espaços do campus inicial dispensam licença.
 
@@ -253,6 +248,10 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 
 | Arquivo | Conteúdo |
 | --- | --- |
+| src/welcome.css e src/sandbox.js | Tela inicial e ferramentas do modo de testes |
+| src/interiors.js, src/halls.js e src/crew.js | Ambientes em perspectiva, equipamentos e equipes animadas |
+| src/guide-flight.js | Deslocamento do Pipê e posicionamento do balão |
+| src/outskirts.js | Arredores do vale, estradas e vegetação distante |
 | src/game.js | Estado econômico, custos, crises, protestos e condições de vitória ou derrota |
 | src/district.js e src/neighbors.js | Famílias, negociação, pressão, ruído, licenças e impacto |
 | src/overclock.js | Relógio, alertas, comparação de receitas e botão de overclock |
@@ -288,7 +287,7 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/visibility.js | Descarte de instâncias estáticas fora da câmera |
 | src/index.html, src/style.css, src/controls.css, src/expansion.css e src/city.css | Interface responsiva |
 | build.mjs | Geração do HTML autônomo e inclusão de licenças |
-| test.mjs, peak.test.mjs, district.test.mjs, contract.test.mjs, systems.test.mjs, construction.test.mjs, city.test.mjs e visual.test.mjs | Testes da simulação, dos limites de cada lote e da independência das animações |
+| test.mjs, peak.test.mjs, district.test.mjs, contract.test.mjs, systems.test.mjs, construction.test.mjs, city.test.mjs, valley.test.mjs, sandbox.test.mjs e visual.test.mjs | Testes da simulação, dos limites de cada lote e da independência das animações |
 | src/thumbs.json | Miniaturas renderizadas para o menu de construção |
 
 ## Decisões de balanceamento
@@ -301,7 +300,7 @@ Uma térmica de nível 1 reduz a saúde do planeta em 0,00275 ponto por segundo.
 
 ## Validação da V4
 
-Os testes automatizados cobrem a economia, as construções, o clima, o trânsito, o alambrado, o gradil, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
+Os testes automatizados cobrem a economia, as construções, o clima, o trânsito, o modo de testes, o gradil automático, o acesso aos quatro lagos, a cachoeira, a pesquisa e uma partida completa até a AGI sem injeção de dinheiro. A tabela abaixo registra medições de uma versão anterior.
 
 | Janela Chromium | Qualidade | FPS aproximado | Desenhos por quadro | Triângulos |
 | --- | --- | --- | --- | --- |

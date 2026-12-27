@@ -1,6 +1,6 @@
 import {fresh,eras,catalog,buildings,tick} from './game.js'
 import {DAY,HOUR,weather,graphNodes} from './systems.js'
-import {park,workFence,hall} from './land.js'
+import {park,workFence,fenceQuote,hall} from './land.js'
 import {quayX,quayZ,bridgeX,bridgeZ,fishingX,fishingZ} from './river.js'
 import {headlines} from './press.js'
 
@@ -29,8 +29,9 @@ export function jumpClock(s,dayOffset,hour){
  for(const p of Object.values(s.land.plots))shift(p,'start','until')
  for(const a of s.lots)if(a.sold)shift(a,'time')
  for(const p of s.march)shift(p,'start')
- for(const a of Object.values(s.tiles))if(a.off>s.time)shift(a,'off')
- if(s.land.council.until>s.time)shift(s.land.council,'until')
+ for(const a of Object.values(s.tiles))a.off=a.off>s.time?a.off+delta:0
+ const council=s.land.council
+ council.until=council.until>s.time?council.until+delta:0
  for(const item of [s.promo,s.lastPromo])shift(item,'until')
  for(const item of [s.contract,s.lastContract])shift(item,'deadline')
  s.time=target
@@ -44,7 +45,8 @@ export function setModel(s,all){
  if(all)for(const n of graphNodes)if(n.from)(n.tool?s.upgrades:s.nodes).push(n.id)
 }
 
-export function tools({s,panel,close,world,inspect,neural,events,menu,reset,home,guide}){
+export function tools(options){
+ const {s,panel,close,world,inspect,council,neural,events,menu,reset,home,guide}=options
  const buttons=[],groups=[]
  function row(name,entries){
   const content=entries.map(([label,fn,state=false])=>{
@@ -53,7 +55,11 @@ export function tools({s,panel,close,world,inspect,neural,events,menu,reset,home
   }).join('')
   groups.push('<section><h3>'+name+'</h3><div>'+content+'</div></section>')
  }
- const refresh=()=>tools({s,panel,close,world,inspect,neural,events,menu,reset,home,guide})
+ const refresh=()=>{
+  const modal=document.getElementById('modal'),top=modal.scrollTop
+  tools(options)
+  modal.scrollTop=top
+ }
  const apply=fn=>()=>{
   fn();world.sync(s);close();events()
  }
@@ -82,11 +88,13 @@ export function tools({s,panel,close,world,inspect,neural,events,menu,reset,home
   ['Degradar',apply(()=>{s.planet=24;headlines(s)})],['Restaurar',apply(()=>{s.river=s.planet=100;s.anger=4;s.land.stock.fill(100)})],
   ['Jornal',apply(()=>s.issues.unshift({kind:'heat',value:43,publishedAt:s.time,day:sky.day,unread:true}))]
  ])
+ const fence=fenceQuote(s)
  row('Manifestações',[
   ...[['Pequena',23],['Média',34],['Grande',58]].map(([label,n])=>[label,apply(()=>{
    s.anger=n;s.next=0;world.focus(0,1,.63)
   })]),['Dispersar',apply(()=>{s.anger=4;s.march=[];s.next=46})],
-  ['Reparar gradil',apply(()=>workFence(s,'repair'))],['Reforçar',apply(()=>workFence(s,'upgrade'))]
+  ['Reparar gradil',fence.repair&&s.cash>=fence.repair?apply(()=>workFence(s,'repair')):null],
+  ['Reforçar',fence.next&&s.cash>=fence.upgrade&&(s.sandbox.free||s.era+1>=fence.next.era)?apply(()=>workFence(s,'upgrade')):null]
  ])
  row('Edifícios · ver interior',catalog.map(t=>[buildings[t][0],()=>{
   const entry=Object.entries(s.tiles).find(([,tile])=>tile.t===t)
@@ -100,7 +108,7 @@ export function tools({s,panel,close,world,inspect,neural,events,menu,reset,home
  groups.push('<section><h3>Nível do vale</h3><select aria-label="Nível do vale" id="sandboxLevel">'+eras.slice(0,-1).map(([name],i)=>
   '<option value="'+i+'" '+(s.era===i?'selected':'')+'>'+(i+1)+' · '+name+'</option>').join('')+'</select></section>')
  row('Demonstrações',[
-  ['Prefeito',()=>{close();world.focus(hall.cx,hall.cz,1.7)}],
+  ['Prefeito',()=>council()],
   ['Crise',apply(()=>{s.era=Math.max(1,s.era);s.crisis=true})],
   ['Superaquecer',apply(()=>{s.boost=true;s.heat=98;s.locked=false;world.reset()})],
   ['Abrir brecha',apply(()=>{

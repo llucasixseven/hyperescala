@@ -3,7 +3,7 @@
   "version": "4.0.0",
   "description": "Hyperescala V4 • Vida no bairro",
   "scripts": {
-    "test": "node --test test.mjs visual.test.mjs peak.test.mjs district.test.mjs contract.test.mjs systems.test.mjs construction.test.mjs city.test.mjs valley.test.mjs",
+    "test": "node --test test.mjs visual.test.mjs peak.test.mjs district.test.mjs contract.test.mjs systems.test.mjs construction.test.mjs city.test.mjs valley.test.mjs sandbox.test.mjs",
     "build": "node build.mjs"
   },
   "type": "module",

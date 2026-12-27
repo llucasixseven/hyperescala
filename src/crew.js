@@ -64,7 +64,7 @@ export function worker(scene,index,role,seated=false){
   if(seated){leg.rotation.x=-PI/2;foot.rotation.x=PI/2}
   return {side,arm,elbow,leg,foot}
  })
- return (t,x,z,angle,action='idle')=>{
+ function animate(t,x,z,angle,action='idle'){
   const walk=action==='walk',writing=action==='write',wash=action==='wash'
   const u=t+phase,step=t*8.3+phase
   group.position.set(x,walk?.042*Math.abs(sin(step)):0,z)
@@ -87,10 +87,12 @@ export function worker(scene,index,role,seated=false){
     elbow.rotation.x=-.52+.15*cos(u*7)
    }
    if(wash){
-    arm.rotation.x=-1.15+.33*sin(t*3);elbow.rotation.x=-.59
+    arm.rotation.x=-.91-.24*sin(t*3);elbow.rotation.x=-.49
    }
   }
  }
+ animate.grip=(side,target)=>limbs[side].elbow.localToWorld(target.set(0,-.29,.009))
+ return animate
 }
 
 // Dwell at each station, turn and walk to the next one.

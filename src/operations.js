@@ -111,7 +111,8 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   info.className='buildingInfo';room.className='liveRoom'
   info.append(...$('modal').querySelectorAll(':scope > :not(.dismiss)'),links)
   $('modal').append(info,room)
-  disconnect=watchRoom(room,{...a,now:s.time})
+  const security=t===9?world.photo(s,0,1,20,.25,.14,.97,true):null
+  disconnect=watchRoom(room,{...a,now:s.time,security})
  }
  function grid(){
   const s=get(),r=rates(s),opinion=energyOpinion(s)

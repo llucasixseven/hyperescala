@@ -425,7 +425,7 @@ export function view(canvas,api){
   scene.add(item,light,new T.HemisphereLight(0xecf5ff,0xb8cadd,1.9))
   try{return capture(scene,camera,w,h)}finally{release(item)}
  }
- function photo(s,x,z,size,y=.24,angle=.56,elevation=.63){
+ function photo(s,x,z,size,y=.24,angle=.56,elevation=.63,asCanvas=false){
   const half=size*.5
   const lens=new T.OrthographicCamera(-half,half,half*.51,-half*.51,.1,180)
   lens.position.set(x+Math.sin(angle)*31,y+31*Math.tan(elevation),z+Math.cos(angle)*31)
@@ -434,13 +434,13 @@ export function view(canvas,api){
   for(const obj of tools)obj.visible=false
   try{
    update(lastTime,s,false,lens,false,true)
-   return capture(scene,lens,540,276,true)
+   return capture(scene,lens,540,276,true,asCanvas)
   }finally{
    update(lastTime,s,api.tool()>=0||!!api.moving(),cam,false,true)
    for(const obj of tools)obj.visible=true
   }
  }
- function capture(scene,camera,w,h,photo=false){
+ function capture(scene,camera,w,h,photo=false,asCanvas=false){
   const target=new T.WebGLRenderTarget(w,h,{samples:photo?0:4,colorSpace:T.SRGBColorSpace})
   const data=new Uint8Array(w*h*4)
   const previous=renderer.getRenderTarget()
@@ -457,6 +457,7 @@ export function view(canvas,api){
   const ctx=image.getContext('2d'),pixels=ctx.createImageData(w,h),stride=w*4
   for(let y=0;y<h;y++)pixels.data.set(data.subarray(y*stride,(y+1)*stride),(h-1-y)*stride)
   ctx.putImageData(pixels,0,0)
+  if(asCanvas)return image
   return photo?image.toDataURL('image/jpeg',.86):image.toDataURL()
  }
  function focus(x,z,scale=1.6){

@@ -262,7 +262,7 @@ click('tryGame',()=>begin(playground()))
 $('testTools').prepend($('tryGame').querySelector('svg').cloneNode(true))
 click('testTools',()=>{
  if(!s.sandbox||dialog||guide.active())return
- tools({s,world,panel,close,inspect:ops.inspect,neural,events,menu,reset:restart,home,guide})
+ tools({s,world,panel,close,inspect:ops.inspect,council:land.council,neural,events,menu,reset:restart,home,guide})
 })
 function menu(){
  const saved=!s.sandbox&&readSave()

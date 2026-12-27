@@ -79,6 +79,7 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
 .buildingInfo h2{margin:0 0 5px}
 .liveRoom{isolation:isolate;position:relative;background:radial-gradient(ellipse at 50% 42%,#42616b,#142839 73%);box-shadow:inset 1px 0 #ffffff14;min-height:min(425px,70dvh);overflow:hidden}
 .liveRoom canvas{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.liveRoom:before{content:"";position:absolute;inset:0;background:linear-gradient(#06132c55,transparent 20%,transparent 79%,#071629bf);pointer-events:none}
 .liveRoom span,.liveRoom strong{position:absolute;left:21px;display:flex;align-items:center;gap:7px}
 .liveRoom span{top:18px;background:#0b1c29b8;border:1px solid #ffffff1a;border-radius:22px;padding:6px 11px;color:#daffec;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:800}
 .liveRoom span:before{content:"";background:#56f9bc;border-radius:100%;box-shadow:0 0 8px #4cffa286;width:7px;height:7px}
@@ -173,4 +174,11 @@ body[data-mode=moving] :is(#activities,#dispatch,#markers){visibility:hidden}
  #modal[data-area=building] .statDiff{font-size:11px;padding:5px 0}
  #modal[data-area=building] button:not(.dismiss){min-height:35px;padding:7px;font-size:12px}
  #modal[data-area=building] button.primary{font-size:17px;min-height:43px}
+}
+@media (max-height:350px) and (orientation:landscape){
+ #modal[data-area=building] .buildingInfo{gap:3px;padding:7px 10px}
+ #modal[data-area=building] .buildingInfo .statDiff{padding:2px 0}
+ #modal[data-area=building] .buildingInfo .minor{font-size:10px;line-height:1.16}
+ #modal[data-area=building] .buildingInfo .primary{min-height:31px;font-size:14px}
+ #modal[data-area=building] .buildingInfo h2{font-size:18px}
 }

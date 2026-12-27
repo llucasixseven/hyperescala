@@ -85,7 +85,7 @@ export function expansion({get,world,panel,close,events,town,say}){
    if(workFence(s,id)){cue('build');fence()}
   },buttons.length?'':'primary',locked||s.cash<q[id]])
   if(q.repair)action('Reparar danos','repair')
-  if(q.next)action('Melhorar · '+q.next.name+' (nível '+q.next.era+')','upgrade',s.era+1<q.next.era)
+  if(q.next)action('Melhorar · '+q.next.name+' (nível '+q.next.era+')','upgrade',!s.sandbox?.free&&s.era+1<q.next.era)
   const total=Object.values(f.parts).reduce((n,a)=>n+a.hp,0)
   const hp=Math.round(total/(q.current.hp*q.count)*100)
   const text=`<div class="step">Perímetro automático <b>${q.count} trechos</b></div>

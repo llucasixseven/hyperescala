@@ -377,7 +377,7 @@ export function fenceQuote(s){
 export function workFence(s,action){
  const q=fenceQuote(s),f=s.land.fence
  if(s.end||s.crisis||!['repair','upgrade'].includes(action)||!q[action]||s.cash<q[action])return false
- if(action==='upgrade'&&s.era+1<q.next.era)return false
+ if(action==='upgrade'&&!s.sandbox?.free&&s.era+1<q.next.era)return false
  s.cash-=q[action]
  if(action==='upgrade')f.level++
  for(const part of Object.values(f.parts))part.hp=tiers[f.level-1].hp

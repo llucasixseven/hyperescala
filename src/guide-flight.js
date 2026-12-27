@@ -20,14 +20,20 @@ export function guidePose(w,h,cardW,cardH,size,target){
   y=target?(above?target.top-18-r:target.bottom+18+r):(h-cardH-gap)/2
   by=clamp(y+(above?-r-gap-cardH:r+gap),pad,h-pad-cardH)
   bx=clamp(x-cardW/2,pad,w-pad-cardW)
-  // On very short screens tuck the bubble beside the portrait instead.
-  if(target&&Math.abs(y-(by+cardH/2))<r+cardH/2){
+  const tight=target&&Math.abs(y-(by+cardH/2))<r+cardH/2+gap
+  if(tight&&cardW+gap+size+2*pad<=w){
    x=clamp(tx,pad+r+(left?gap+cardW:0),w-pad-r-(left?0:gap+cardW))
    bx=left?x-r-gap-cardW:x+r+gap
    y=clamp(y,pad+r,h-pad-r)
    side=left?'right':'left'
    tail=clamp(y-by,24,cardH-24)
   }else{
+   // Narrow portrait screens have room beside the button, but not
+   // beside the bubble. Slide Pipê sideways and keep the bubble stacked.
+   if(tight){
+    x=clamp(left?target.left-18-r:target.right+18+r,pad+r,w-pad-r)
+    y=above?by+cardH+gap+r:by-gap-r
+   }
    tail=clamp(x-bx,24,cardW-24)
    side=above?'bottom':'top'
   }

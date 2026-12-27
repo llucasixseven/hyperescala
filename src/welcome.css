@@ -1,9 +1,7 @@
 body:not(.titleScreen) #welcome,.titleScreen>:not(#welcome,#map,#boot,#vignette){display:none!important}
 #welcome{position:fixed;inset:0;z-index:10;display:flex;align-items:center;padding-left:max(8vw,env(safe-area-inset-left));background:linear-gradient(90deg,#08192bf7,#0c2434de 21%,#08213788 39%,transparent 68%),linear-gradient(0deg,#08213956,transparent 38%)}
 .titleMenu{animation:welcome .6s cubic-bezier(.18,.78,.19,1)}
-.location{display:flex;align-items:center;gap:12px;text-transform:uppercase;font-weight:800;letter-spacing:.26em;font-size:clamp(11px,1.1vw,16px);color:#eaffea}
-.location svg{width:2em;height:2em;color:var(--lime)}
-.titleMenu h1{margin:.14em 0 .42em -.046em;display:block;font:italic 900 clamp(60px,min(11.1vw,17.7dvh),195px)/.78 Barlow,sans-serif;letter-spacing:-.044em;text-transform:uppercase;filter:drop-shadow(0 .048em #152f41) drop-shadow(0 .055em .127em #0115228c)}
+.titleMenu h1{margin:0 0 .42em -.046em;display:block;font:italic 900 clamp(60px,min(11.1vw,17.7dvh),195px)/.78 Barlow,sans-serif;letter-spacing:-.044em;text-transform:uppercase;filter:drop-shadow(0 .048em #152f41) drop-shadow(0 .055em .127em #0115228c)}
 .titleMenu h1 span{display:block;color:var(--lime)}
 .titleMenu nav{display:grid;gap:13px;width:clamp(220px,24vw,335px)}
 .titleMenu button{justify-content:flex-start;text-align:left;height:clamp(52px,8.1dvh,72px);padding:0 22px;border:1px solid #ffffff3b;border-radius:15px;gap:16px;font-size:clamp(16px,1.44vw,22px);font-weight:800;background:#152c3ded;box-shadow:0 4px #05152098;transition:.18s ease}
@@ -30,7 +28,6 @@ body:not(.titleScreen) #welcome,.titleScreen>:not(#welcome,#map,#boot,#vignette)
  .titleMenu button{height:43px;border-radius:12px;font-size:15px;padding:0 16px}
  .titleMenu nav{gap:9px;width:208px}
  .titleMenu h1{font-size:16dvh;margin-bottom:.35em}
- .titleMenu .location{font-size:10px}
  #testTools{padding:9px 11px;font-size:12px}
  #modal[data-area=tests]{padding:12px 16px}
  .testGroups{gap:11px}
@@ -47,10 +44,3 @@ body:not(.titleScreen) #welcome,.titleScreen>:not(#welcome,#map,#boot,#vignette)
  .titleMenu nav{margin-top:auto;width:min(80vw,350px)}
 }
 @media(prefers-reduced-motion:reduce){.titleMenu{animation:none}}
-@media (max-height:350px) and (orientation:landscape){
- #modal[data-area=building] .buildingInfo{gap:3px;padding:7px 10px}
- #modal[data-area=building] .buildingInfo .statDiff{padding:2px 0}
- #modal[data-area=building] .buildingInfo .minor{font-size:10px;line-height:1.16}
- #modal[data-area=building] .buildingInfo .primary{min-height:31px;font-size:14px}
- #modal[data-area=building] .buildingInfo h2{font-size:18px}
-}
