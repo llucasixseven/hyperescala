@@ -1,18 +1,21 @@
 import {portraits,portrait} from './portraits.js'
 import {voiceContext} from './sound.js'
+import {lights} from './lumen.js'
+import {lightGuide,lightIcon,lightPortrait} from './light-guide.js'
 
-const appearanceKey='hyperescala.pipe.art'
+const appearanceKey='hyperescala.pipe.light'
 let skin=0
 try{
  const saved=Number(localStorage.getItem(appearanceKey))
- if(Number.isInteger(saved)&&portraits[saved])skin=saved
+ if(Number.isInteger(saved)&&saved>=0&&saved<lights.length+portraits.length)skin=saved
 }catch{}
+const drawing=(i,id)=>lights[i]?lightPortrait(i):portrait(i-lights.length,id)
 function icon(){
- return `<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="${portraits[skin][2]}"/><path d="M11 19v4m10-4v4" stroke="#c1fa52" stroke-width="3.5" stroke-linecap="round"/></svg>`
+ if(lights[skin])return lightIcon(skin)
+ return `<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="${portraits[skin-lights.length][2]}"/><path d="M11 19v4m10-4v4" stroke="#c1fa52" stroke-width="3.5" stroke-linecap="round"/></svg>`
 }
 export let badge=icon()
-export const wardrobe=`<div id="wardrobe" role="group" aria-label="Aparência do Pipê">${portraits.map(([name],i)=>
- `<button data-art="${i}">${portrait(i,'sample'+i)}${name}</button>`).join('')}</div>`
+export const wardrobe='<div id="wardrobe" role="group" aria-label="Aparência do Pipê"></div>'
 
 const steps=[
  [null,'Oi! Eu sou o Pipê.','Sou a IA do vale. Vou te mostrar como fazer o campus crescer sem secar o rio nem acordar o bairro inteiro.'],
@@ -52,8 +55,9 @@ export function companion(){
  const $=id=>document.getElementById(id)
  const host=document.createElement('aside')
  host.id='pipe';host.hidden=true;host.setAttribute('aria-label','Pipê, assistente da IA')
- host.innerHTML=`<button id="spotlight" aria-label="Avançar pelo destaque"></button><div class="buddy">${portrait(skin,'bot')}<div class="bubble" aria-live="polite"></div></div>`
+ host.innerHTML=`<button id="spotlight" aria-label="Avançar pelo destaque"></button><div class="buddy">${drawing(skin,'bot')}<div class="bubble" aria-live="polite"></div></div>`
  document.body.append(host)
+ const light=lightGuide(host)
  const card=host.querySelector('.bubble'),focus=$('spotlight')
  const pref=name=>{try{return localStorage.getItem('hyperescala.pipe.'+name)==='1'}catch{return false}}
  const mark=(name,value)=>{try{localStorage.setItem('hyperescala.pipe.'+name,value?'1':'0')}catch{}}
@@ -79,6 +83,7 @@ export function companion(){
  function show(i=0){
   clearTimeout(timeout)
   if(i===steps.length){dismiss();return}
+  const reverse=index>i
   index=i
   const [,title,text]=steps[i]
   host.dataset.mood='guide'
@@ -90,6 +95,7 @@ export function companion(){
   if(i)$('backGuide').onclick=()=>show(i-1)
   $('nextGuide').onclick=focus.onclick=()=>show(i+1)
   position()
+  light.arrive(!i,reverse)
   if(i)beep()
  }
  function warn(text,mood='alert'){
@@ -99,21 +105,30 @@ export function companion(){
   card.innerHTML='<button id="closeTip" aria-label="Fechar aviso">×</button><strong>Pipê</strong><p></p>'
   card.querySelector('p').textContent=text
   $('closeTip').onclick=dismiss
-  host.hidden=false;beep()
+  host.hidden=false;light.arrive(true);beep()
   timeout=setTimeout(dismiss,5950)
   return true
  }
  function controls(close){
-  const options=document.querySelectorAll('#wardrobe button')
-  const paint=()=>options.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===skin)))
-  options.forEach((button,i)=>button.onclick=()=>{
-   skin=i
-   try{localStorage.setItem(appearanceKey,String(i))}catch{}
-   badge=icon()
-   host.querySelector('.pipeBot').outerHTML=portrait(i,'bot')
-   paint()
-  })
-  paint()
+  function collection(abstract){
+   $('artSet').textContent=abstract?'Ver robôs':'Ver luzes'
+   $('artSet').onclick=()=>collection(!abstract)
+   const group=$('wardrobe')
+   group.innerHTML=(abstract?lights.map(l=>l.name):portraits.map(p=>p[0])).map((name,index)=>{
+    const i=abstract?index:index+lights.length
+    return `<button data-art="${i}" aria-pressed="${skin===i}">${drawing(i,'sample'+i)}${name}</button>`
+   }).join('')
+   for(const button of group.children)button.onclick=()=>{
+    skin=Number(button.dataset.art)
+    try{localStorage.setItem(appearanceKey,String(skin))}catch{}
+    badge=icon()
+    host.querySelector('.pipeBot').outerHTML=drawing(skin,'bot')
+    light.mount()
+    for(const b of group.children)b.setAttribute('aria-pressed',String(b===button))
+   }
+   light.preview()
+  }
+  collection(!!lights[skin])
   $('replayGuide').onclick=()=>{close();show()}
   const sound=$('botSound'),alerts=$('botTips')
   const labels=()=>{
@@ -124,5 +139,5 @@ export function companion(){
   alerts.onclick=()=>{tips=!tips;mark('noTips',!tips);labels()}
   labels()
  }
- return {show,warn,dismiss,controls,active:()=>index>=0,start(){if(!pref('introduced'))show()}}
+ return {show,warn,dismiss,controls,paint:light.paint,active:()=>index>=0,start(){if(!pref('introduced'))show()}}
 }

@@ -86,8 +86,10 @@ export function iconAtlas(){
   if(i===0){
    const [body,eyes]=[...badge.matchAll(/ d="([^"]+)"/g)].map(m=>new Path2D(m[1]))
    ctx.fill(body)
-   ctx.globalCompositeOperation='destination-out'
-   ctx.lineWidth=3.5;ctx.stroke(eyes)
+   if(eyes){
+    ctx.globalCompositeOperation='destination-out'
+    ctx.lineWidth=3.5;ctx.stroke(eyes)
+   }
   }else{
    ctx.lineWidth=2.2
    ctx.stroke(new Path2D(icons[id]))

@@ -252,7 +252,7 @@ function menu(){
   <div class="smallButtons"><button id="saveGame">Salvar partida</button><button id="restoreGame" ${saved?'':'disabled'}>Retomar partida</button></div>
   ${mixer}
   </section><section>
-  <div class="kicker">Pipê · Assistente</div>
+  <div class="kicker artTitle">Pipê · Assistente <button id="artSet"></button></div>
   ${wardrobe}
   <div class="smallButtons"><button id="replayGuide">Ver tutorial</button><button id="botSound"></button><button id="botTips"></button></div>
   <div class="kicker">Qualidade gráfica</div><div class="row" id="quality"></div></section></div>`
@@ -396,6 +396,7 @@ function frame(now){
  if(dialog!=='network'&&!$('phone').classList.contains('inHand')){world.frame(s,t,dt);flags();site.position()}
  if(dialog==='land')land.paint()
  listen(now,world,s,!!dialog||guide.active()||site.open()||!!site.moving())
+ guide.paint(now)
  if(!guide.active()&&!dialog&&$('overlay').hidden&&!site.open()&&!site.moving()&&site.tool()<0&&!s.end&&!s.crisis){
   const pending=s.issues?.find(i=>!i.delivered)
   if(pending){say('');openPaper(pending)}

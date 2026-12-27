@@ -14,6 +14,8 @@ import {propertyModel} from './src/architecture.js'
 import {clearance} from './src/clearance.js'
 import {release} from './src/models.js'
 import {portraits,portrait} from './src/portraits.js'
+import {followers,lights} from './src/lumen.js'
+import {lightIcon} from './src/light-guide.js'
 
 test('A câmera aproxima o som do passeio, dos motores, do rio e da marcha',()=>{
  const s=fresh(),pos={x:stream(19),z:19}
@@ -125,12 +127,33 @@ test('As máquinas trabalham no modelo original. Árvores caem em sequência sem
   release(item);release(job.root)
  }
 })
-test('As quatro aparências têm ilustrações e ícones distintos, com gradientes independentes',()=>{
+test('As quatro versões robóticas têm ilustrações e ícones distintos, com gradientes independentes',()=>{
  assert.equal(new Set(portraits.map(a=>a[2])).size,4)
  assert.equal(new Set(portraits.map(a=>a[1])).size,4)
  for(let i=0;i<4;i++){
   const svg=portrait(i,'active')
   assert.match(svg,/class="botEyes"/)
   for(const [,id] of svg.matchAll(/url\(#(.*?)\)/g))assert.ok(svg.includes('id="'+id+'"')&&id.startsWith('active'))
+ }
+})
+test('As quatro luzes têm símbolos próprios e fragmentos que se esticam e se reagrupam',()=>{
+ assert.equal(new Set(lights.map((_,i)=>lightIcon(i))).size,4)
+ const swarm=followers()
+ swarm.reset(-40,0)
+ swarm.step(100,0,.11)
+ const lead=swarm.points[0],tail=swarm.points.at(-1)
+ assert.ok(lead.x>tail.x+90)
+ swarm.step(100,-100,.1)
+ assert.ok(lead.y<tail.y-60&&tail.x<lead.x)
+ for(let i=0;i<180;i++)swarm.step(0,0,1/60)
+ assert.ok(swarm.points.every(p=>Math.hypot(p.x,p.y)<.001))
+})
+test('A inércia mantém a resposta a uma mudança de destino em diferentes taxas de quadros',()=>{
+ const a=followers(),b=followers()
+ for(let i=0;i<18;i++)a.step(30,-130,1/90)
+ for(let i=0;i<6;i++)b.step(30,-130,1/30)
+ for(const [i,p] of a.points.entries()){
+  const q=b.points[i]
+  assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<1e-6)
  }
 })

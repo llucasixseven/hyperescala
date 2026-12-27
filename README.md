@@ -6,7 +6,9 @@ Construa datacenters e laboratórios, escolha os atributos do modelo Ipê e deci
 
 ## Pipê e o tutorial
 
-Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove etapas e destaca os controles no mapa. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação. Em **Celular → Ajustes**, escolha Broto, Florada, Gota ou Órbita para o tutorial, os avisos e o símbolo do modelo. A voz eletrônica e as dicas podem ser desligadas separadamente.
+Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove etapas e destaca os controles no mapa. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação.
+
+Em **Celular → Ajustes**, escolha Fluxo, Brasa, Aurora ou Pólen. A aparência inicial é Fluxo. Abra **Ver tutorial** e arraste a luz com o dedo ou o mouse. As peças seguem o núcleo com atrasos diferentes, formam uma cauda nas curvas e voltam a se reunir quando você solta. A opção de movimento reduzido do sistema mantém a luz estática. Toque em **Ver robôs** para usar Broto, Florada, Gota ou Órbita. A escolha vale para o tutorial, os avisos e o símbolo do modelo. É possível desligar a voz e as dicas separadamente.
 
 O áudio começa com a primeira interação. A trilha instrumental **Tarde no Vale** dura dois minutos e se repete. Em **Ajustes → Som**, regule música, ambiente e interface separadamente ou deixe o volume em zero para silenciar cada canal. O navegador guarda os volumes e a aparência escolhida, mesmo em uma nova partida.
 
@@ -269,6 +271,7 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/bridge.js, src/waterfront.js e src/residents.js | Ponte, feira, navegação, pesca e pedestres |
 | src/ponds.js | Margens e recuo da água nos três lagos menores |
 | src/assistant.js, src/assistant.css e src/portraits.js | Pipê, tutorial e aparências |
+| src/lumen.js e src/light-guide.js | Partículas, fragmentos, luz e movimento por inércia |
 | src/sound.js, src/acoustics.js e src/audio | Efeitos, som espacial e trilha incorporada ao HTML |
 | src/gait.js | Passadas de pedestres e manifestantes |
 | src/clearance.js e src/work-status.js | Máquinas, etapas de demolição e progresso das obras |
