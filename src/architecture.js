@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {cropStress} from './systems.js'
 import {pasture,trees} from './pasture.js'
+import {cowshed} from './stable.js'
 import {farmland,farmLot} from './land.js'
 import {batch} from './models.js'
 import {rock,pine,dome,ring} from './shapes.js'
@@ -19,13 +20,13 @@ function local(q,a){
  const trunk=(i,j)=>i==null?q.trunk?.():q.trunk?.(x(i,j),z(i,j))
  return {b,cyl,shade,trunk,w:c?a.w:a.d,d:c?a.d:a.w}
 }
-function sapling(p,x,z,r,rand){
+function sapling(p,x,z,r,rand,fruit=false){
  const {b,cyl,shade}=p
  p.trunk(x,z)
  const color=['#377851','#558a35','#99b940','#427c41','#a4bb3f','#ce7736'][Math.floor(rand()*6)]
  cyl(x,.22*r,z,.072*r,.43*r,'#795337')
  shade(x,z,r*.84,r*.9)
- if(rand()<.34){
+ if(rand()<.34&&!fruit){
   for(let j=0;j<3;j++)b(x,(.43+j*.193)*r,z,(.62-.099*j)*r,.59*r,(.6-.08*j)*r,['#165d4a','#21734a','#459653'][j],0,pine)
  }else{
   b(x,.56*r,z,.61*r,.62*r,.63*r,color,rand(),rock)
@@ -387,11 +388,11 @@ export function farm(world,models){
  b(10.542,.028,-7.261,5.15,.022,4.73,'#90b346')
  const yard=local(q,{cx:0,cz:0,w:21,d:14,face:0})
  for(const [x,z] of [...trees,[-2.76,-5.31],[1.598,-5.58],[-6.85,-9.71]]){
-  sapling(yard,x,z,1.15+rand()*.42,rand)
+  sapling(yard,x,z,1.15+rand()*.42,rand,x>8)
  }
  b(8.46,.088,-6.97,.28,.106,.795,'#7d6445')
  b(8.46,.144,-6.97,.21,.015,.734,'#6bbdce')
- const herd=pasture(generator)
+ const herd=pasture(generator),call=cowshed(q,scene)
  const cows=herd(0,0).map((a,i)=>{
   const cow=new T.Group(),neck=new T.Group(),torso=batch(),head=batch(),legs=[]
   cow.name='Vaca '+i;neck.name='Cabeça'
@@ -424,7 +425,7 @@ export function farm(world,models){
    const {x,z,yaw,walk,stride,graze,rest}=a
    const breath=Math.cos(t*(1.6+i*.06)+i*3)
    const lift=walk*.009*Math.cos(2*stride)+breath*.004-rest*.129
-   cow.position.set(x,.022,z)
+   cow.position.set(x,.022+.02*rest,z)
    cow.rotation.y=yaw
    body.position.y=lift
    body.rotation.x=walk*.035*Math.sin(stride)
@@ -472,11 +473,13 @@ export function farm(world,models){
   b(tractor+i*.216,.05+r/2,-6.911+j*.225,.087,r*.61,r*.61,'#ffd965')
  }
  scene.add(q.done())
- return (s,t)=>{
+ const update=(s,t)=>{
   root.visible=!s.land.plots[farmLot.k]
-  if(!root.visible)return
+  if(!root.visible){update.herd=[];update.farmer=null;return}
   cropStress(s).forEach((stress,i)=>plots[i](stress))
-  herd(s.time,t)
+  update.herd=herd(s.time,t)
+  update.farmer=call(s.time)
   for(const cow of cows)cow(t)
  }
+ return update
 }

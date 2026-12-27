@@ -23,7 +23,11 @@ import music from './audio/vale.mp3'
 import people from './audio/people.mp3'
 import river from './audio/river.mp3'
 import motor from './audio/motor.mp3'
-installAudio({river,people,motor,music})
+import cow from './audio/cow.mp3'
+import whistle from './audio/whistle.mp3'
+import step from './audio/step.mp3'
+import diesel from './audio/diesel.mp3'
+installAudio({river,people,motor,music,cow,whistle,step,diesel})
 const $=id=>document.getElementById(id), click=(id,fn)=>$(id).onclick=fn
 const paths={
  shop:'M3 11v10h18V11M2 10l2-7h16l2 7M2 10a3.3 3 0 0 0 6.6 0 3.4 3 0 0 0 6.8 0 3.3 3 0 0 0 6.6 0M9 21v-6h6v6',

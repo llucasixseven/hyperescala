@@ -105,12 +105,19 @@ export function waterfront(scene,q){
   q.b(x,.632,z,.123,.176,.131,'!#fff0bb')
   q.b(x,.751,z,.186,.102,.186,ink,0,0,0,pine)
  }
- return (s,t)=>{
+ const boats=[]
+ function update(s,t){
   const {count}=riverStatus(s)
   trade.visible=cover.visible=count>=2
   ferries.visible=count===3
   outings.visible=count>0
   if(ferries.visible)for(const cruise of cruises)cruise(t,s.river)
   if(outings.visible)for(const paddle of kayaks)paddle(t,s.river)
+  boats.length=0
+  for(const group of [outings,ferries])if(group.visible)for(const hull of group.children){
+   boats.push({position:hull.position,passengers:group===ferries})
+  }
  }
+ update.boats=boats
+ return update
 }

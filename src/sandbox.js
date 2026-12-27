@@ -109,6 +109,8 @@ export function tools(options){
   '<option value="'+i+'" '+(s.era===i?'selected':'')+'>'+(i+1)+' · '+name+'</option>').join('')+'</select></section>')
  row('Demonstrações',[
   ['Prefeito',()=>council()],
+  ['Recolher vacas',apply(()=>{jumpClock(s,0,18.4);world.focus(10.6,-7.6,1.84)})],
+  ['Soltar vacas',apply(()=>{jumpClock(s,1,5.8);world.focus(10.6,-7.6,1.84)})],
   ['Crise',apply(()=>{s.era=Math.max(1,s.era);s.crisis=true})],
   ['Superaquecer',apply(()=>{s.boost=true;s.heat=98;s.locked=false;world.reset()})],
   ['Abrir brecha',apply(()=>{

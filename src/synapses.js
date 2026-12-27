@@ -32,6 +32,10 @@ function distribute(shoots,random){
  shoots.forEach((shoot,i)=>shoot.grow(tips[i]))
 }
 
+// Each trio shares one stem. The shorter shoots split off at vertices
+// common to both resolutions of the spline (18 and 48 segments).
+export const strandTip=k=>[1,2/3,1/2][k%3]
+
 export function makeFibers(){
  const random=randomSequence(300),jitter=()=>random()*2-1
  const vector=()=>new Vector3(jitter(),jitter(),jitter()).normalize()
@@ -121,15 +125,23 @@ export function makeFibers(){
   }
   const spline=new CatmullRomCurve3(controls)
   points.forEach((f,i)=>{
-   const steps=f.depth===1?24:12
+   const steps=f.depth===1?48:18
    f.line=Array.from({length:steps+1},(_,j)=>spline.getPoint((i+j/steps)/points.length))
-   f.strands=Array.from({length:f.depth===1?6:3},()=>{
-    const offset=new Vector3(jitter(),jitter(),jitter()).normalize().multiplyScalar((f.depth===1?54:26)*(1+random()))
-    return f.line.map((v,j)=>{
-     const u=j/steps
-     return v.clone().addScaledVector(offset,Math.sin(Math.PI*u)*(1+.32*Math.sin(8*u+jitter()*.38)))
-    })
-   })
+   const extent=f.depth===1?73:Math.min(36,f.parent.point.distanceTo(f.point)*.18)
+   f.strands=[]
+   for(let k=0;k<(f.depth===1?6:3);k++){
+    const tip=strandTip(k),stem=f.strands[k-k%3]||f.line
+    const offset=vector().multiplyScalar(extent*(.83+.46*random()))
+    const curl=vector().multiplyScalar(extent*.36)
+    const phase=random()*Math.PI*2
+    f.strands.push(stem.map((v,j)=>{
+     const u=j/(steps*tip)
+     if(u>=1||!j)return v
+     const s=Math.sin(Math.PI*u)
+     return v.clone().addScaledVector(offset,s*(1+.27*Math.sin(6*u+phase)))
+      .addScaledVector(curl,s*Math.sin(9*u+phase))
+    }))
+   }
   })
  }
  return fibers
@@ -193,11 +205,18 @@ function separate(fibers){
 
 export function openingPulse(s,fibers){
  const depth=fibers.reduce((max,f)=>owned(s,f.n)?Math.max(max,f.depth):max,0)
- const duration=depth?Math.min(875,depth*135+80):0
+ const duration=depth?Math.min(740,depth*135+80):0
  return {duration,step:duration/Math.max(1,depth)}
 }
 
-// The leading edge paints the main fiber and reveals the filaments together.
+// Growth starts at the receiving neuron, only once per activation. A shorter
+// opening wave leaves room for the last filaments within the first second.
+export function sprouting(f,time){
+ if(!f.active)return 0
+ if(!f.duration)return 1
+ return Math.max(0,Math.min(1,(time-f.start-f.duration)/f.growTime))
+}
+
 // After activation, short flashes travel out along each family at intervals.
 export function signal(f,time){
  if(!f.active)return {progress:0,spark:-1}
@@ -205,4 +224,17 @@ export function signal(f,time){
  if(progress<1)return {progress,spark:progress||-1}
  const phase=(time-1450-f.family*634-(f.depth-1)*180)%5100
  return {progress,spark:phase>=0&&phase<180?phase/180:-1}
+}
+
+// Count the root tool, its refinements and all descendant tools in its color.
+export function branchTotals(fibers){
+ const totals=[]
+ for(const f of fibers){
+  if(!f.parent)continue
+  if(f.parent.n===core)totals[f.family]={label:f.n.label,active:0,total:0}
+  const row=totals[f.family]
+  row.total++
+  if(f.active)row.active++
+ }
+ return totals
 }

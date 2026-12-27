@@ -18,13 +18,13 @@ Em **Celular → Ajustes**, escolha Fluxo, Brasa, Aurora ou Pólen. A aparência
 
 O áudio começa com a primeira interação. A trilha instrumental **Tarde no Vale** dura dois minutos e se repete. Em **Ajustes → Som**, regule música, ambiente e interface separadamente ou deixe o volume em zero para silenciar cada canal. O navegador guarda os volumes e a aparência escolhida, mesmo em uma nova partida.
 
-Aproxime a câmera do rio, da cachoeira, das calçadas, dos carros ou de uma marcha para ouvir o local. O som acompanha a posição na tela. O motor muda quando o carro para, e a praia e o cais ficam mais silenciosos quando os visitantes vão embora. Abrir um painel reduz a música e silencia o ambiente. Trocar de aba suspende o áudio.
+Aproxime a câmera do rio, da cachoeira, das calçadas, dos carros ou de uma marcha para ouvir o local. Cada veículo, pedestre e vaca tem uma posição sonora própria. Pessoas próximas conversam. Quem anda só pode assobiar ou usar fones, que deixam escapar um pouco da trilha abafada. O motor muda quando o carro para. A praia e o cais ficam mais silenciosos quando os visitantes vão embora. O jogo prioriza as 24 fontes locais mais audíveis. Abrir um painel reduz a música e silencia o ambiente. Trocar de aba suspende o áudio.
 
 ## Modelo de IA
 
 Arraste a rede para girar e use a roda do mouse ou dois dedos para aproximar. Selecione um ponto para ver os efeitos e toque nos requisitos em vermelho para resolver o que falta. A teia abre perto do núcleo. Afaste a câmera para ver a esfera completa, com 12 ramos, 60 ferramentas e 1.200 ajustes. Selecione um ponto para aproximá-lo e gire a rede mantendo a seleção em foco. Cada estudo libera uma ferramenta. Os ajustes menores usam o caixa e exigem laboratórios, preservando o estudo disponível.
 
-Os ícones ficam dentro de esferas translúcidas. Quando duas esferas se alinham, o toque seleciona a mais próxima. A ficha abre à esquerda. Cada conexão começa cinza e ganha a cor do ramo, filamentos e pulsos ao ser ativada. Resumo aumenta a cota diária em 300 tokens, Previsão mostra o clima de depois de amanhã no celular e Simulação acrescenta 10% à velocidade dos estudos.
+Os ícones ficam dentro de esferas translúcidas. Quando duas esferas se alinham, o toque seleciona a mais próxima. A ficha abre à esquerda. No canto superior direito, cada cor mostra os pontos ativos e o total da área, incluindo ferramentas e aperfeiçoamentos. Cada conexão começa cinza. Quando o pulso chega ao neurônio, os filamentos brotam de volta pelo ramo e continuam ondulando. A opção de reduzir movimento do sistema torna a ativação imediata. Resumo aumenta a cota diária em 300 tokens, Previsão mostra o clima de depois de amanhã no celular e Simulação acrescenta 10% à velocidade dos estudos.
 
 Toque no Pipê no centro da rede para avançar de nível. Um toque no fundo fecha a ficha e outro volta ao vale. Use **Voltar** no canto superior esquerdo ou **Esc** para voltar ao vale.
 
@@ -141,7 +141,7 @@ A aprovação combina a resposta aos atributos, as fontes de energia, a campanha
 
 O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 160 espaços, 158 estão livres no início da partida. Uma faixa de mata separa o campus dos bairros. A prefeitura fica no centro urbano, mais de 40 espaços a leste do datacenter. Cada lote residencial ou comercial tem de 16 a 42 espaços.
 
-Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Os campos secam em ritmos diferentes com o calor e a redução da vazão. Cada vaca escolhe onde pastar, desvia dos obstáculos e procura a sombra à noite. Toque na propriedade para ver os seis campos e o preço do terreno. Para retornar à área inicial, toque em **Terrenos → Campus → Ver no vale**.
+Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Os campos secam em ritmos diferentes com o calor e a redução da vazão. Cada vaca escolhe onde pastar e desvia dos obstáculos. Ao entardecer o fazendeiro chama as cinco vacas para as baias do estábulo. De manhã ele volta para soltá-las. Em **Testes**, use **Recolher vacas** e **Soltar vacas** para acompanhar esses momentos. Toque na propriedade para ver os seis campos e o preço do terreno. Para retornar à área inicial, toque em **Terrenos → Campus → Ver no vale**.
 
 O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços comunitários podem ser comprados. A prefeitura permanece como sede dos acordos municipais. O campus já vem cercado por 52 trechos de gradil.
 
@@ -158,7 +158,7 @@ Perto de uma obra, a barra acima do terreno mostra o tempo até a liberação e 
 - Compare os dois caminhos até a Lagoa Azul no início da partida. A rota direta atravessa o Museu da Lagoa e custa $13,131 mi em quatro lotes. A perda do acervo local acrescenta 22 pontos de revolta. O desvio preserva o museu e custa $6,695 mi por cinco lotes.
 - Toque na prefeitura ou abra **Terrenos → Prefeitura**. Um suborno de $250 mil aumenta a revolta em seis pontos. Por 180 segundos, as compras diretas custam 25% a menos, as multas caem 60% e o tempo de licença dessas compras é zerado. As famílias ainda negociam o valor e a prefeitura libera as licenças residenciais em seis segundos.
 - Nesses três lagos a rede se conecta assim que a obra na margem termina. Cada um contém 100 pontos de reserva. Quando o rio chega a 50%, a rede usa as reservas conectadas em sequência até o fim. A chuva repõe o rio.
-- Em **Terrenos → Lago da Serra → Ver cachoeira**, conheça o parque ao norte. No início da partida o caminho sugerido exige a compra e a limpeza de sete lotes. Ao liberar a entrada, escolha **Avaliar captação** para decidir se quer instalar a bomba de $1,8 mi. É possível preservar o lago e voltar a decidir mais tarde.
+- Em **Terrenos → Lago da Serra → Ver cachoeira**, conheça o parque ao norte. Acima da queda, o rio segue até uma nascente entre as pedras. Uma pequena trilha termina no mirante. No início da partida o caminho sugerido exige a compra e a limpeza de sete lotes. Ao liberar a entrada, escolha **Avaliar captação** para decidir se quer instalar a bomba de $1,8 mi. É possível preservar o lago e voltar a decidir mais tarde.
 - A instalação é permanente e oferece 500 pontos de reserva. Ela acrescenta 25 pontos de revolta, desconta 12 pontos de aprovação além do efeito da revolta e antecipa o próximo protesto. Durante a retirada de água do parque, a revolta ganha mais 0,04 ponto por segundo.
 - A compra de cada lote estende o gradil sem custo e remove as divisórias internas. As brechas existentes nas bordas que permanecem continuam abertas. Use **Terrenos → Campus** para reparar os danos ou reforçar o perímetro. Após a limpeza, o lote recebe o gramado do campus. A grade de construção só aparece ao construir ou mover um prédio.
 - Cada marcha danifica o trecho que atingiu. Marchas pequenas causam um ou dois pontos de dano por segundo e grandes causam seis. O grupo segue em frente se o trecho ceder. Os níveis 1, 3, 6, 10 e 13 do vale liberam gradis com resistência de 22, 48, 84, 135 e 200 pontos por trecho.
@@ -258,7 +258,7 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/contracts.js | Painel de propostas, ritmo de entrega e resultado dos contratos |
 | src/systems.js | Clima, atributos, requisitos de pesquisa, campanhas e risco de protesto |
 | src/network.js, src/brain.js e src/neural-scene.js | Teia neural em 3D, pesquisa e avanço de era |
-| src/pasture.js | Deslocamento, pastoreio e descanso das vacas |
+| src/pasture.js e src/stable.js | Pastoreio, estábulo e rotina do fazendeiro |
 | src/construction.js | Loja horizontal, seleção, movimento, rotação e demolição |
 | src/operations.js | Prédios, rede elétrica, marketing e jornal do celular |
 | src/land.js e src/expansion.js | Lotes, captação, gradil e mapa de expansão |

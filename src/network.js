@@ -25,7 +25,7 @@ export function modelPanel(params,id,view){
  const next=eras[s.era+1]
  let selected=null
  panel('network','','',`<div class="synScene" tabindex="0" aria-label="Modelo de IA. Arraste para girar. Use as setas para escolher pontos.">
-   <canvas aria-hidden="true"></canvas><span class="synTip" hidden></span>
+   <canvas aria-hidden="true"></canvas><div class="synTotals" aria-label="Pontos por área" role="group"></div><span class="synTip" hidden></span>
   </div><aside id="synCard" aria-live="polite" hidden></aside>
   <button id="synBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Voltar</button>`)
  $('synBack').onclick=()=>close()
@@ -145,7 +145,7 @@ export function modelPanel(params,id,view){
     action=()=>{
      if(!addNeuron(s,n.id))return
      cue('signal')
-     map.update(n.id)
+     map.update(path)
      select(n)
     }
    }

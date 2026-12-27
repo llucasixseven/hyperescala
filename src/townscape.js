@@ -9,7 +9,7 @@ import {pond} from './ponds.js'
 import {mountainPark} from './park.js'
 
 const translucent=new T.MeshBasicMaterial({transparent:true,opacity:.14,depthWrite:false})
-export function townscape(scene,p,models){
+export function townscape(scene,p,models,machines=[]){
  const pools=sources.map((_,i)=>i===parkIndex?mountainPark(scene):pond(scene,i)),works=new Map()
  for(const a of properties){
   if(['farm','campus','home'].includes(a.kind))continue
@@ -64,6 +64,7 @@ export function townscape(scene,p,models){
   fence=q.done();scene.add(fence)
  }
  function sync(s){
+  machines.length=0
   if(s!==state){
    for(const w of works.values())release(w.root)
    works.clear();version=-1;state=s;shape=''
@@ -78,7 +79,9 @@ export function townscape(scene,p,models){
    const start=job.start??job.time
    if(s.time>=start+a.duration)continue
    if(!works.has(a.k))works.set(a.k,clearance(scene,a,models.get(a.k)))
-   works.get(a.k).update((s.time-start)/a.duration)
+   const work=works.get(a.k)
+   work.update((s.time-start)/a.duration)
+   machines.push(...work.engines)
   }
   for(const [k,w] of works){
    const p=districts[k],job=p.kind==='home'?s.lots[p.id]:s.land.plots[k]

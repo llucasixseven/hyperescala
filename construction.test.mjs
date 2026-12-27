@@ -64,7 +64,8 @@ test('Mover e girar conserva melhorias, alvo da marcha e parada. O bônus de fib
  assert.equal(relocate(s,lot.key,1,0,0),'')
  assert.equal(rates(s).compute,0)
  tick(s,10)
- assert.equal(rates(s).income,income)
+ // The route length varies. A long march can end during peak pricing.
+ assert.equal(rates(s).baseIncome,income)
 })
 test('O gradil automático não ocupa lotes nem tem ferramenta de construção',()=>{
  const s=valley()

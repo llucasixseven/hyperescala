@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {START,END,contractOffers,fresh,rates,build,tick,setBoost,setGrid,upgrade,train,startStudy,addNeuron,promote} from './src/game.js'
 import {DAY,approval,weather,studyPlan,requiredTools,campaigns,neurons,campaignCost,protestReport,quota,effects,graphNodes,missingPath,byId,restoreModel} from './src/systems.js'
-import {makeFibers,openingPulse,signal,distance} from './src/synapses.js'
+import {makeFibers,openingPulse,signal,distance,sprouting,branchTotals,strandTip} from './src/synapses.js'
 import {newsTopics,hasNews} from './src/operations.js'
 import {district} from './src/district.js'
 import {headlines} from './src/press.js'
@@ -175,12 +175,19 @@ test('Fios 3D contínuos e pulso adaptativo a partir do núcleo',()=>{
  s.nodes.push('arte')
  const first=openingPulse(s,fibers)
  assert.ok(first.duration>0&&first.duration<300)
+ for(const f of fibers)f.active=f.n.id==='arte'||f.n.id==='arte-1'
+ const totals=branchTotals(fibers)
+ assert.equal(totals.length,12)
+ assert.equal(totals.find(t=>t.label==='Imagem').active,2)
+ assert.equal(totals.reduce((sum,r)=>sum+r.total,0),fibers.length-1)
  for(const f of fibers.slice(1)){
   assert.equal(f.parent.n.id,f.n.from)
   assert.ok(f.parent.point.distanceTo(f.line[0])<1e-6)
   assert.ok(f.point.distanceTo(f.line.at(-1))<1e-6)
   assert.ok(f.line.every(v=>Number.isFinite(v.length())))
-  for(const line of f.strands){
+  for(const [k,line] of f.strands.entries()){
+   const j=strandTip(k)*(line.length-1)
+   assert.deepEqual(line[j],f.strands[k-k%3][j])
    assert.ok(f.parent.point.distanceTo(line[0])<1e-6)
    assert.ok(f.point.distanceTo(line.at(-1))<1e-6)
   }
@@ -189,7 +196,18 @@ test('Fios 3D contínuos e pulso adaptativo a partir do núcleo',()=>{
  s.upgrades=graphNodes.filter(n=>n.tool).map(n=>n.id)
  const full=openingPulse(s,fibers)
  assert.ok(full.duration>first.duration&&full.step<first.step)
- assert.ok(Math.max(...fibers.map(p=>p.depth*full.step))+65<=1000)
+ assert.ok(Math.max(...fibers.map(p=>p.depth*full.step))+65+190<=1000)
+})
+test('Os filamentos só brotam após a chegada do pulso, sem reiniciar a cada brilho',()=>{
+ const f={active:true,depth:1,family:0,start:80,duration:260,growTime:370}
+ assert.equal(sprouting(f,339),0)
+ assert.equal(sprouting(f,340),0)
+ assert.equal(sprouting(f,525),.5)
+ for(const t of [710,1540,6640])assert.equal(sprouting(f,t),1)
+ f.duration=0
+ assert.equal(sprouting(f,0),1)
+ f.active=false
+ assert.equal(sprouting(f,1540),0)
 })
 test('Só conexões ativas acendem, com avanço gradual e pulsos periódicos',()=>{
  const f={active:false,depth:1,family:0,start:80,duration:220}

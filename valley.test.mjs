@@ -22,18 +22,40 @@ test('A câmera aproxima o som do passeio, dos motores, do rio e da marcha',()=>
  const cars=[{position:{...pos,x:pos.x+1},userData:{speed:1.15}}]
  const groups=new Map([[{large:true},{position:pos,children:Array(10)}]])
  const mix=(zoom,x=pos.x,angle=0)=>landscapeMix(s,{...pos,x,zoom,angle,span:14},cars,[pos],groups)
- const near=mix(3),far=mix(.32)
+ const byBus=mix=>Object.fromEntries(Object.values(mix).map(a=>[a.bus,a]))
+ const near=byBus(mix(3)),far=byBus(mix(.32))
  for(const name of ['river','people','march','motor']){
   assert.ok(near[name].gain>far[name].gain*3)
   assert.ok(near[name].cutoff>far[name].cutoff)
  }
- assert.ok(near.motor.pan>0&&mix(3,pos.x,Math.PI).motor.pan<0)
+ assert.ok(near.motor.pan>0&&byBus(mix(3,pos.x,Math.PI)).motor.pan<0)
  cars[0].userData.speed=0
- assert.ok(mix(3).motor.rate<near.motor.rate)
+ assert.ok(byBus(mix(3)).motor.rate<near.motor.rate)
  assert.deepEqual(mix(3,2),{})
  s.river=0
  const dry=landscapeMix(s,{...pos,zoom:3,angle:0,span:14},[],[],new Map())
  assert.deepEqual(dry,{})
+})
+test('Conversas exigem companhia. Assobios, fones, motores e animais têm posições independentes',()=>{
+ const s=fresh(),point={x:40,z:10},cam={...point,zoom:3,span:14,angle:0}
+ s.time=0
+ const single={...point,id:0},other={...point,x:40.42,id:1}
+ const local=(people,cars=[],extra)=>landscapeMix(s,cam,cars,people,new Map(),extra)
+ const alone=local([single])
+ assert.ok(alone['whistle:0']&&alone['step:0']&&!alone['people:0'])
+ assert.ok(local([single,other])['people:0'])
+ other.headphones=true
+ const listening=local([single,other])
+ assert.ok(!listening['people:0']&&listening['headphones:1'].cutoff<1000)
+ const cars=[-1,1].map(i=>({position:{...point,x:40+i},userData:{speed:1,truck:i<0}}))
+ const road=local([],cars)
+ assert.ok(road['motor:0'].pan<0&&road['motor:1'].pan>0)
+ assert.ok(road['motor:0'].rate<road['motor:1'].rate)
+ const cow={...point,walk:0,rest:0},fields={herd:[cow],farmer:{...point,call:1}}
+ const site=local([],[],{fields,machines:[{position:point,speed:1,id:'a'}]})
+ assert.ok(site['cow:0']&&site['whistle:farmer']&&site['diesel:a'])
+ cow.rest=1
+ assert.ok(!local([],[],{fields})['cow:0'])
 })
 test('A passada mantém um pé plantado e levanta o outro. O pedestre desacelera na esquina',()=>{
  const a=gait(.15),b=gait(.31)
@@ -104,6 +126,26 @@ test('Contagem inclui a licença, passa pela etapa correta e acaba junto com a l
  assert.equal(workStatus(s,family).stage,'Licença')
  assert.equal(workStatus(s,family).percent,50)
 })
+test('O maquinário acelera e freia no mesmo eixo sem oscilar nem sair do chão',()=>{
+ for(const kind of ['trees','home','farm','shop']){
+  const scene=new T.Scene(),p=properties.find(p=>p.kind===kind)
+  const source=propertyModel(p),job=clearance(scene,p,source)
+  const times=[0,.045,.15,.3,.45,.6,.75,.89,.98]
+  const samples=times.map(t=>{
+   job.update(t)
+   const {position,speed}=job.engines[0]
+   return {p:job.root.worldToLocal(position.clone()),speed}
+  })
+  const start=samples[0].p
+  for(const [i,{p}] of samples.entries()){
+   assert.ok(Math.abs(p.x-start.x)<1e-6&&Math.abs(p.y-start.y)<1e-6)
+   if(i)assert.ok(p.z<=samples[i-1].p.z+1e-6)
+  }
+  assert.ok(start.z-samples.at(-1).p.z>1)
+  assert.ok(samples[1].speed<samples[4].speed&&samples[7].speed<samples[4].speed)
+  release(source);release(job.root)
+ }
+})
 test('As máquinas trabalham no modelo original. Árvores caem em sequência sem alterar o lote de referência',()=>{
  const scene=new T.Scene()
  for(const [kind,rig] of [['trees','Harvester florestal'],['home','Escavadeira'],['shop','Rompedor hidráulico'],['museum','Guindaste de demolição'],['skate','Trator de esteiras']]){
@@ -123,7 +165,11 @@ test('As máquinas trabalham no modelo original. Árvores caem em sequência sem
    assert.deepEqual(src.instanceMatrix.array,initial)
   }
   job.update(.99)
-  assert.ok(new T.Box3().setFromObject(job.root).max.y<.75)
+  // The machinery remains full-size as it brakes, including the crane.
+  for(const obj of job.root.children){
+   const height=new T.Box3().setFromObject(obj).max.y
+   assert.ok(obj.name===rig?height>.75:height<.75)
+  }
   release(item);release(job.root)
  }
 })

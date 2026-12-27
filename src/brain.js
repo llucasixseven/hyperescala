@@ -1,6 +1,6 @@
 import {Quaternion,Vector3,Raycaster,Sphere} from 'three'
-import {makeFibers,openingPulse,spread} from './synapses.js'
-import {neuralScene} from './neural-scene.js'
+import {makeFibers,openingPulse,spread,branchTotals} from './synapses.js'
+import {neuralScene,palette} from './neural-scene.js'
 import {owned,core} from './refinements.js'
 import {byId} from './systems.js'
 
@@ -22,9 +22,14 @@ export function brain(stage,s,select,exit,view){
   p.active=owned(s,p.n)
   p.highlight=false
   p.duration=reduce?0:step
+  p.growTime=190
   p.start=65+(p.depth-1)*step
   if(p.active&&p.parent)animate=true
  }
+ const totals=stage.querySelector('.synTotals')
+ const rows=branchTotals(points)
+ totals.innerHTML=rows.map(({label,active,total},i)=>
+  `<div style="color:${palette[i]}"><span>${label}</span><b>${active}</b><span>/${total}</span></div>`).join('')
  const scene=neuralScene(canvas,points)
  let w,h,unit,x=0,y=0,zoom=view?.zoom||spread*.93
  let selected,hover,drift,overview,frame,start,dirty=true,last=-Infinity
@@ -61,11 +66,18 @@ export function brain(stage,s,select,exit,view){
  observer.observe(stage)
  resize()
  frame=requestAnimationFrame(draw)
- function update(id){
-  const p=index.get(id)
-  p.active=true
-  p.start=performance.now()-(start??performance.now())
-  p.duration=reduce?0:260
+ function update(path){
+  // Sandbox purchases may activate a whole chain. Animate it in path order.
+  const now=performance.now(),at=now-(start??now)
+  const duration=reduce?0:Math.min(260,740/path.length)
+  for(const [i,n] of path.entries()){
+   const p=index.get(n.id),row=rows[p.family]
+   totals.children[p.family].querySelector('b').textContent=++row.active
+   p.active=true
+   p.start=at+i*duration
+   p.duration=duration
+   p.growTime=path.length===1?370:190
+  }
   animate=dirty=true
  }
  function highlight(p){

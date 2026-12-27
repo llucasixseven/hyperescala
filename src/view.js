@@ -471,7 +471,7 @@ export function view(canvas,api){
  }
  function soundscape(s){
   const {x,z}=point(width*.5,height*.5)
-  return landscapeMix(s,{x,z,zoom,angle,span},update.cars,update.people,crowd)
+  return landscapeMix(s,{x,z,zoom,angle,span},update.cars,update.people,crowd,update.localSounds)
  }
  return {sync,frame,reset,postcard,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,survey,soundscape,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }

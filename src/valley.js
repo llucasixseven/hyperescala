@@ -22,7 +22,7 @@ export function valley(scene){
  const river=stream,trees=batch()
  const {riverMesh,glints,guideMesh,turf}=terrain(scene,p,rand)
  const swim=riverside(scene,p,rand),port=waterfront(scene,p)
- const models=new Map(),city=townscape(scene,p,models)
+ const models=new Map(),machines=[],city=townscape(scene,p,models,machines)
  // Municipal water tower on the eastern outskirts.
  p.at(84.1,0,0)
  p.round(0,.009,0,2.06,.063,2.06,'#c4bea6')
@@ -219,6 +219,7 @@ export function valley(scene){
  a.shadow(0,.055,0,.544,.31)
  const car=a.done()
  car.name='Veículo '+i
+ car.userData.truck=truck
  car.scale.set(1.46,.77,1.17)
  car.traverse(o=>o.castShadow=false);cars.push(car);scene.add(car)
  }
@@ -245,6 +246,7 @@ export function valley(scene){
  animate.models=models
  animate.cars=cars
  animate.people=walk.people
+ animate.localSounds={machines,fields,boats:port.boats}
  animate.sync=s=>{
  for(const h of parcels){
  h.obj.visible=!s.lots[h.id].sold

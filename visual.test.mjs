@@ -4,6 +4,7 @@ import * as T from 'three'
 import {model,release,batch,chainLink} from './src/models.js'
 import {properties,buyLand,museum,cleared,walkwayZ} from './src/land.js'
 import {drawProperty} from './src/architecture.js'
+import {stable} from './src/pasture.js'
 import {valley} from './src/valley.js'
 import {fresh,tick} from './src/game.js'
 import {marchModel,positionMarch} from './src/crowd.js'
@@ -56,10 +57,13 @@ test('O rio alcança o topo da queda e mantém o leito livre de árvores',()=>{
  mountainPark(scene)
  const stream=scene.getObjectByName('Rio da Serra').geometry.getAttribute('position')
  const waterfall=scene.getObjectByName('Cachoeira da Serra').geometry.getAttribute('position')
+ assert.ok(scene.getObjectByName('Trilha da cachoeira'))
+ assert.ok(scene.getObjectByName('Nascente da Serra'))
  let left=Infinity,right=-Infinity
  for(let i=0;i<stream.count;i++){
   const x=stream.getX(i),z=stream.getZ(i)
   assert.equal(uplandGround(x,z),null)
+  assert.ok(height(park.x+x,park.z+z)<stream.getY(i))
   if(Math.abs(z-drop.z)<.01){
    assert.ok(Math.abs(stream.getY(i)-drop.height)<1e-5)
    left=Math.min(left,x);right=Math.max(right,x)
@@ -119,12 +123,13 @@ test('O cais, as canoas e os barcos fecham em etapas, com movimento dos animais 
   assert.deepEqual(visible(),[n>=3,n>=2,n>=1])
  }
 })
-test('Os carros são maiores que vacas e pedestres. O rebanho dorme à sombra e volta a pastar',()=>{
+test('Os carros são maiores que vacas e pedestres. O fazendeiro chama o rebanho para dormir no estábulo e voltar a pastar',()=>{
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-12,12,9,-9,.1,120),s=fresh()
  cam.position.set(0,20,20);cam.lookAt(0,0,0);cam.updateMatrixWorld()
  const draw=valley(scene)
  draw(0,s,false,cam,false)
  const cows=Array.from({length:5},(_,i)=>scene.getObjectByName('Vaca '+i))
+ const farmer=scene.getObjectByName('Fazendeiro')
  const starting=cows.map(a=>a.position.clone())
  const size=o=>new T.Box3().setFromObject(o).getSize(new T.Vector3())
  const car=scene.getObjectByName('Veículo 1')
@@ -135,16 +140,25 @@ test('Os carros são maiores que vacas e pedestres. O rebanho dorme à sombra e 
  assert.ok(size(march).y<length)
  for(let t=1;t<=175;t++){
   s.time=t;draw(t,s,false,cam,false)
+  if(t===52||t===165)assert.ok(farmer.visible)
+  if(t===110){
+   assert.ok(!farmer.visible)
+   const stalls=cows.map(c=>Math.floor((c.position.x-stable.left)/stable.bay))
+   assert.deepEqual(stalls.sort(),[0,1,2,3,4])
+  }
   for(const [i,a] of cows.entries()){
    const {x,z}=a.position
    assert.ok(x>8&&x<13.15&&z< -4.85&&z> -9.56)
    for(const b of cows.slice(i+1))assert.ok(a.position.distanceTo(b.position)>=.379)
    if(t===12)assert.ok(starting[i].distanceTo(a.position)>.05)
    if(t===110){
-    assert.ok(z< -7.5&&x<11.1)
+    assert.ok(z<stable.front&&z>stable.back)
     assert.ok(a.getObjectByName('Cabeça').position.y<.2)
    }
-   if(t===175)assert.ok(a.getObjectByName('Cabeça').position.y>.24)
+   if(t===175){
+    assert.ok(z>stable.front)
+    assert.ok(a.getObjectByName('Cabeça').position.y>.24)
+   }
   }
  }
 })

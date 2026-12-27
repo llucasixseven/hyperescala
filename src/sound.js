@@ -6,7 +6,8 @@ try{
  for(const key in volumes)if(Number.isFinite(saved?.[key]))volumes[key]=Math.max(0,Math.min(100,saved[key]))
 }catch{}
 let ctx,ambient,music,ui,assets,last=-Infinity,muted=false
-const layers={}
+const buffers={},layers=new Map()
+const levels={people:.68,march:.9,river:.53,motor:.63,diesel:1.18,whistle:.72,step:3.4,cow:2.85,headphones:.83}
 const ramp=(param,value,seconds=.09)=>param.setTargetAtTime(value,ctx.currentTime,seconds)
 function balance(){
  if(!ctx)return
@@ -19,28 +20,37 @@ function channel(to){
  node.gain.value=0;node.connect(to)
  return node
 }
-async function loop(key,url){
+async function decode(key,url){
  const raw=atob(url.slice(url.indexOf(',')+1))
  const bytes=new Uint8Array(raw.length)
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  const buffer=await ctx.decodeAudioData(bytes.buffer)
- function start(name,offset){
+ buffers[key]=buffer
+ if(key==='people')buffers.march=buffer
+ if(key==='music'){
+  buffers.headphones=buffer
   const source=ctx.createBufferSource()
   source.buffer=buffer;source.loop=true
-  if(name==='music')source.connect(music)
-  else{
-   const filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.()
-   const gain=channel(ambient)
-   filter.type='lowpass';filter.Q.value=-3
-   source.connect(filter)
-   if(pan){filter.connect(pan);pan.connect(gain)}else filter.connect(gain)
-   layers[name]={source,filter,pan,gain}
-  }
-  source.start(0,offset)
+  source.connect(music);source.start()
  }
- start(key,0)
- // Crowds are the same residents heard from a different position in the valley.
- if(key==='people')start('march',buffer.duration*.48)
+}
+// Share decoded clips, but let each moving object keep its own playhead.
+function emitter(sound){
+ const source=ctx.createBufferSource()
+ const filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.()
+ const gain=channel(ambient)
+ source.buffer=buffers[sound.bus]
+ source.loop=sound.bus!=='cow'&&sound.bus!=='whistle'
+ source.playbackRate.value=sound.rate
+ filter.type='lowpass';filter.Q.value=-3
+ filter.frequency.value=sound.cutoff
+ source.connect(filter)
+ if(pan){pan.pan.value=sound.pan;filter.connect(pan);pan.connect(gain)}else filter.connect(gain)
+ source.onended=()=>{
+  source.disconnect();filter.disconnect();pan?.disconnect();gain.disconnect()
+ }
+ source.start(0,sound.offset%source.buffer.duration)
+ return {source,filter,pan,gain}
 }
 function unlock(){
  if(!ctx){
@@ -49,7 +59,7 @@ function unlock(){
   try{ctx=new Context()}catch{return}
   music=channel(ctx.destination);ambient=channel(ctx.destination);ui=channel(ctx.destination)
   balance()
-  for(const [key,url] of Object.entries(assets))loop(key,url).catch(()=>console.warn('Áudio indisponível',key))
+  for(const [key,url] of Object.entries(assets))decode(key,url).catch(()=>console.warn('Áudio indisponível',key))
  }
  if(ctx.state!=='running'&&!document.hidden)ctx.resume().catch(()=>{})
 }
@@ -57,16 +67,29 @@ export function voiceContext(){return ctx}
 export function listen(now,world,s,paused){
  if(!ctx)return
  if(muted!==paused){muted=paused;balance()}
- if(paused||now-last<80||!volumes.ambient)return
- last=now
- const mix=world.soundscape(s)
- for(const [key,node] of Object.entries(layers)){
-  const sound=mix[key]
-  ramp(node.gain.gain,(sound?.gain||0)*({people:.8,march:.99,river:.53,motor:.82}[key]),.115)
-  if(!sound)continue
+ const quiet=paused||!volumes.ambient
+ if(!quiet&&now-last<70)return
+ last=quiet?-Infinity:now
+ if(quiet&&!layers.size)return
+ // Bound the number of voices on small devices, especially at busy crossings.
+ const mix=quiet?{}:world.soundscape(s)
+ const audible=new Map(Object.entries(mix)
+  .filter(([,a])=>a.gain>.004&&buffers[a.bus]&&(a.bus!=='headphones'||volumes.music))
+  .sort((a,b)=>b[1].gain-a[1].gain).slice(0,24))
+ for(const [key,node] of layers){
+  if(audible.has(key))continue
+  ramp(node.gain.gain,0,.032)
+  node.source.stop(ctx.currentTime+.17)
+  layers.delete(key)
+ }
+ for(const [key,sound] of audible){
+  if(!layers.has(key))layers.set(key,emitter(sound))
+  const node=layers.get(key)
+  const level=levels[sound.bus]*(sound.bus==='headphones'?volumes.music/31:1)
+  ramp(node.gain.gain,sound.gain*level,.065)
   ramp(node.filter.frequency,sound.cutoff)
   if(node.pan)ramp(node.pan.pan,sound.pan)
-  ramp(node.source.playbackRate,sound.rate,.22)
+  ramp(node.source.playbackRate,sound.rate,.14)
  }
 }
 

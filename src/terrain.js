@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {batch} from './models.js'
 import {shrub,rock} from './shapes.js'
-import {roads,campus,bounds} from './land.js'
+import {roads,campus,bounds,park} from './land.js'
+import {headwaterHeight} from './uplands.js'
 
 import {clearingDistance,roadside} from './outskirts.js'
 import {stream,halfWidth,shallows,bankHeight,bridgeHeight,waterY} from './river.js'
@@ -20,7 +21,8 @@ export function height(x,z){
  const peaks=7.4+2.36*Math.sin(x*.148+z*.077)+2.85*Math.cos(z*.11-x*.073)+1.65*Math.sin(.29*x-.214*z)+.8*Math.cos(.39*z+.22*x)
  // Blend the source of the park stream into the northern high country.
  const headwaters=smooth(-z,83,102)*(1-smooth(Math.abs(x-24),6,19))
- return ground+Math.max(ridge+distant*peaks,headwaters*10)*valley*clear*shoulder
+ const y=ground+Math.max(ridge+distant*peaks,headwaters*10)*valley*clear*shoulder
+ return z<park.z-30?headwaterHeight(x-park.x,z-park.z,y):y
 }
 function ribbon(scene,rows,cols,sample,water=false){
  const pos=[],colors=[],idx=[]

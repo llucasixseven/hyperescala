@@ -4,6 +4,20 @@ import {rock} from './shapes.js'
 
 const clamp=n=>Math.min(1,Math.max(0,n))
 const smooth=n=>{n=clamp(n);return n*n*(3-2*n)}
+// Integrate a trapezoidal speed curve. Its inverse tells the scenery when
+// the cutting edge reaches a given point, even during braking.
+const ramp=.17
+function travel(t){
+ t=clamp(t)
+ if(t>1-ramp)return 1-travel(1-t)
+ return (t<ramp?t*t/(2*ramp):t-ramp/2)/(1-ramp)
+}
+function passage(d){
+ d=clamp(d)
+ if(d>.5)return 1-passage(1-d)
+ const x=d*(1-ramp)
+ return x<ramp/2?Math.sqrt(2*ramp*x):x+ramp/2
+}
 const tire='#283440',steel='#687981',hub=new T.CylinderGeometry(.5,.5,1,12)
 const rigs={
  trees:['Harvester florestal','#a2bd22'],home:['Escavadeira','#ffae1b'],house:['Escavadeira','#ffae1b'],
@@ -18,15 +32,10 @@ function part(parent,build){
 function machine(root,type){
  const [name,paint]=rigs[type],wheels=type==='farm'||type==='trees'
  const truck=part(root,q=>{
-  q.shadow(0,.072,0,.94,1.26)
+  q.shadow(0,.005,0,.96,1.38)
   for(const j of [-1,1]){
-   if(!wheels)q.round(.225*j,.132,0,.143,.183,.83,tire)
-   for(let i=-1;i<=1;i++){
-    if(!i&&wheels)continue
-    const r=wheels?(i===1?.36:.26):.14
-    q.b(.24*j,wheels?r/2+.025:.133,i*.28,r,.158,r,tire,0,0,Math.PI/2,hub)
-    q.b(.24*j+.01*j,wheels?r/2+.025:.133,i*.28,r*.61,.163,r*.61,wheels?paint:steel,0,0,Math.PI/2,hub)
-   }
+   q.shadow(.237*j,.006,0,.35,1.14)
+   if(!wheels)q.round(.227*j,.099,0,.158,.198,.846,tire)
   }
   q.round(0,.269,0,.49,.217,.756,paint)
   q.round(-.076,.506,.08,.322,.321,.361,'#1b3543')
@@ -38,6 +47,24 @@ function machine(root,type){
   for(const i of [-1,1])q.b(.19*i,.34,-.381,.061,.052,.03,'!#fffbe5')
  })
  truck.name=name
+ // Each axle rotates about its own centre. Ground contact is independent
+ // of the hydraulic arm and the tracks turn at the vehicle's road speed.
+ const axles=(wheels?[-1,1]:[-1,0,1]).map(i=>{
+  const r=wheels?(i===1?.18:.137):.085
+  const wheel=part(truck,q=>{
+   for(const side of [-1,1]){
+    q.b(.24*side,0,0,r*2,.158,r*2,tire,0,0,Math.PI/2,hub)
+    q.b(.25*side,0,0,r*1.28,.163,r*1.28,wheels?paint:steel,0,0,Math.PI/2,hub)
+    q.b(.335*side,0,0,.015,.22*r,.84*r,tire)
+    if(wheels)for(let k=0;k<12;k++){
+     const angle=k*Math.PI/6
+     q.b(.24*side,r*.977*Math.cos(angle),r*.977*Math.sin(angle),.167,.014,r*.19,'#39424a',angle)
+    }
+   }
+  })
+  wheel.position.set(0,wheels?r:.103,i*.28)
+  return {wheel,r}
+ })
  const crane=type==='museum',grader=type==='grader'||type==='farm',wood=type==='trees'
  const boom=part(truck,q=>{
   if(grader){
@@ -74,13 +101,14 @@ function machine(root,type){
  const dust=part(truck,q=>{
   for(let i=0;i<10;i++)q.b(.35*Math.sin(i*17),.16*Math.sin(i*7),.14*Math.cos(i),.29,.19,.24,wood?'#b4ac63':'#ddc59c',0,i,.4,rock)
  })
- return (u,stroke)=>{
+ return (u,stroke,distance,speed)=>{
+  for(const {wheel,r} of axles)wheel.rotation.x=-distance/r
   boom.rotation.x=grader?.042*stroke:crane?1.09:wood?.385+.086*stroke:.77+.39*stroke
   forearm.rotation.x=crane?-Math.PI/2-boom.rotation.x+.56*stroke:wood?-1.27:-1.63+.195*stroke
   head.rotation.x=-boom.rotation.x-forearm.rotation.x+(wood||crane?0:stroke*.38)
   if(type==='shop')head.position.y=.079*Math.sin(112*u)
-  dust.position.set(0,.204+stroke*.071,grader?-.59:-1.13)
-  dust.scale.setScalar((.64-.28*stroke)*smooth(u*13)*smooth((1-u)*9))
+  dust.position.set(0,.132+stroke*.028,grader?-.59:-1.13)
+  dust.scale.setScalar((.52-.13*stroke)*speed)
   return truck
  }
 }
@@ -93,6 +121,7 @@ function contents(original,root,p){
  const fromWorld=new T.Matrix4().makeTranslation(-p.cx,0,-p.cz)
  const livestock=[]
  function visit(node){
+  if(node.name==='Fazendeiro')return
   if(node.name.startsWith('Vaca ')){
    const cow=node.clone()
    cow.position.applyMatrix4(fromWorld).applyMatrix4(basis)
@@ -133,9 +162,17 @@ export function clearance(scene,p,original){
  const type=rigs[p.kind]?p.kind:'grader'
  const count=wood||field||type==='grader'?Math.ceil(width/2.55):1
  const laneWidth=width/count
- const crews=Array.from({length:count},(_,i)=>machine(root,field&&i===Math.floor(count/3)?'house':type))
- const wobble=i=>.032*Math.sin(i*3.7)
- const arrival=(x,z)=>.07+.72*(.5-z/depth)+wobble(Math.max(0,Math.min(count-1,Math.floor((x+width/2)/laneWidth))))
+ const front=depth*.5-.46
+ const crews=Array.from({length:count},(_,i)=>{
+  const rig=field&&i===Math.floor(count/3)?'house':type
+  const reach=rig==='grader'||rig==='farm'?.57:rig==='museum'?1.34:1.12
+  const start=.025+.022*Math.sin(i*3.7)
+  return {move:machine(root,rig),x:(i+.5)*laneWidth-width/2,reach,start,run:depth-.46-reach}
+ })
+ function arrival(x,z){
+  const {reach,run,start}=crews[Math.min(count-1,Math.max(0,Math.floor((x+width/2)/laneWidth)))]
+  return start+.812*passage((front-z-reach)/run)
+ }
  const scraps=batch()
  for(const {data} of batches)for(const a of data){
   const {x,y,z,tree,shade,extent}=a
@@ -155,8 +192,8 @@ export function clearance(scene,p,original){
  const dirt=batch(),rows=Math.ceil(depth*2)
  for(let i=0;i<count;i++)for(let j=0;j<rows;j++){
   const x=(i+.5)*laneWidth-width/2,z=depth/2-(j+.5)*depth/rows
-  dirt.b(x,.046,z,laneWidth,.017,depth/rows+.002,j%3?'#b09865':'#b69a62')
-  for(const side of [-1,1])dirt.b(x+.222*side,.059,z,.116,.015,depth/rows*.83,'#906e46')
+  dirt.b(x,.032,z,laneWidth,.017,depth/rows+.002,j%3?'#b09865':'#b69a62')
+  for(const side of [-1,1])dirt.b(x+.237*side,.041,z,.135,.006,depth/rows*.83,'#906e46')
  }
  const soil=dirt.done();root.add(soil)
  const marks=[...rubble.children,...soil.children].map(mesh=>{
@@ -169,12 +206,16 @@ export function clearance(scene,p,original){
   return {mesh,list,isSoil:mesh.parent===soil}
  })
  const m=new T.Matrix4(),tmp=new T.Matrix4()
- return {root,update(u){
-  for(const [i,move] of crews.entries()){
-   const stroke=Math.sin(33*u+i*4.4),travel=clamp((u-.07-wobble(i))/.72)
-   const vehicle=move(u,stroke)
-   vehicle.position.set((i+.5)*laneWidth-width/2+.12*stroke,.04,Math.min(depth*.5-.33,depth*(.5-travel)+(type==='grader'||field?.48:1.04)))
-   vehicle.scale.setScalar(Math.min(1,width*.68)*smooth((1-u)*8))
+ const engines=crews.map((_,i)=>({id:p.k+'/'+i,position:new T.Vector3()}))
+ return {root,engines,update(u){
+  for(const [i,{move,x,run,start}] of crews.entries()){
+   const t=clamp((u-start)/.88),distance=run*travel(t)
+   const speed=clamp(Math.min(t,1-t)/ramp)
+   const stroke=Math.sin(21*u+i*4.4)*smooth(u*12)*smooth((1-u)*9)
+   const vehicle=move(u,stroke,distance,speed)
+   vehicle.position.set(x,.043,front-distance)
+   engines[i].position.copy(vehicle.position).applyQuaternion(root.quaternion).add(root.position)
+   engines[i].speed=speed
   }
   for(const {cow,from} of livestock){
    const walk=smooth(u*4)
@@ -210,7 +251,7 @@ export function clearance(scene,p,original){
   }
   for(const {mesh,list,isSoil} of marks){
    for(const [i,{at,base}] of list.entries()){
-    const k=isSoil?smooth((u-at-.043)*14):smooth((u-at-.069)*21)*smooth((1-u)*9)
+    const k=isSoil?smooth((u-at+.014)*26):smooth((u-at-.069)*21)*smooth((1-u)*9)
     mesh.setMatrixAt(i,k?m.copy(base).scale(tmpScale.setScalar(k)):m.makeScale(0,0,0))
    }
    mesh.instanceMatrix.needsUpdate=true

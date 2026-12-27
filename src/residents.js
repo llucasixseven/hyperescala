@@ -25,6 +25,15 @@ export function streetLife(scene){
    const q=batch(),route={start:start+.62,length,vertical,axis:axis+(random()>.5?1:-1)*(.339+random()*.047),
     offset:random()*2,speed:.16+.094*random(),scale:personScale*(.88+random()*.18),parts:[]}
    resident(q,random,people.length%5,true)
+   route.headphones=people.length%4===1
+   if(route.headphones){
+    q.b(0,.388,-.01,.168,.022,.034,'#253657')
+    for(const dir of [-1,1]){
+     q.b(.078*dir,.353,-.01,.02,.076,.03,'#253657')
+     q.round(.079*dir,.301,0,.058,.092,.09,'#182139')
+     q.round(.109*dir,.301,0,.012,.059,.057,'#4ef1dd')
+    }
+   }
    const model=q.done()
    for(const m of model.children){
     if(!groups.has(m.geometry))groups.set(m.geometry,{count:0,mat:m.material})
@@ -59,7 +68,7 @@ export function streetLife(scene){
    const a=people[i],{x,z,angle,phase,amount}=sidewalkPose(a,time)
    vec.set(x,.2,z).project(camera)
    if(Math.abs(vec.x)>1.1||Math.abs(vec.y)>1.2)continue
-   visible.push({x,z})
+   visible.push({id:i,x,z,amount,speed:a.speed,headphones:a.headphones})
    const {lift,joints}=gait(phase,amount)
    body.position.set(x,.02,z)
    body.scale.setScalar(a.scale)

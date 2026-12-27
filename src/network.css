@@ -43,3 +43,12 @@
 @media(orientation:portrait) and (max-width:570px){
  #synCard{width:calc(100% - 20px);max-height:47%}
 }
+.synTotals{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:grid;gap:.38em;font-size:clamp(12px,1.56vh,15px);font-weight:720;line-height:1.18;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #020610,0 0 6px #020610;isolation:isolate}
+.synTotals::before{content:"";position:absolute;inset:-20px -24px -40px -50px;z-index:-1;background:radial-gradient(ellipse 98% 94% at 74% 27%,#030914f5 16%,#040b18c2 62%,transparent)}
+.synTotals>div{display:grid;grid-template-columns:1fr 3.6ch 4ch;align-items:baseline;gap:2px}
+.synTotals b{text-align:right;font-weight:850}
+.synTotals span:last-child{opacity:.78;font-weight:600;font-size:.9em}
+@media(max-height:520px),(max-width:760px){
+ .synTotals{top:max(9px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));font-size:clamp(10px,3.05vh,12px);gap:.26em}
+}
+@media(max-height:270px){.synTotals{grid-template-columns:repeat(2,1fr);column-gap:14px}}
