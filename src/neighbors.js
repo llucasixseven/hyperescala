@@ -1,4 +1,6 @@
 import {homes,complaintsNow,noisy,district,pressure,purchase,insulate,terms,INSULATION,PRESSURE,MOVING} from './district.js'
+import {workPanel,workStatus} from './work-status.js'
+import {cue} from './sound.js'
 import {build,buildings,availability} from './game.js'
 import {specs,level,serviceBarrier} from './systems.js'
 const $=id=>document.getElementById(id)
@@ -98,11 +100,11 @@ export function community({get,panel,close,world,events,choose,select,say}){
  const plot=districts[h.key],size=plot.w+' × '+plot.d+' · '+plot.cells.length+' espaços'
  if(a.sold){
  const built=!!s.tiles[h.key],ready=a.progress>=1
- const status=built?'Datacenter construído':ready?'Licença aprovada':'Licenciamento · '+remaining(a,m)+' s restantes'
+ const status=built?'Datacenter construído':ready?'Licença aprovada':''
  const desc=ready?size+'. O ponto central tem fibra local exclusiva para datacenter. Os outros espaços estão disponíveis para construção.':'Feche o painel para o tempo avançar. Instalar isoladores pode reduzir a espera.'
  open(h.name,'<div class="story result '+(a.outcome===2?'alert':'')+'"><strong>'+labels[a.outcome]+' · '+people(h.people)+'</strong><p>'+h.stories[a.outcome]+'</p></div>'+
  '<div class="step">Pago pela empresa <b>'+cash(a.price+(a.pressured?PRESSURE:0))+'</b></div><div class="step">Revolta gerada <b>+'+(a.revolt+(a.pressured?6:0))+' pts</b></div>'+
- '<h3>'+status+'</h3><div class="meter"><span style="width:'+Math.round(a.progress*100)+'%"></span></div><p class="fine">'+desc+'</p>'+
+ (ready?'<h3>'+status+'</h3><p class="fine">'+desc+'</p>':workPanel(workStatus(s,plot)))+
  (!built&&ready?button('commission','Construir datacenter · $100 mil','primary'):!ready?button('silence','Ver isoladores'):'')+
  button('locate','Ver no mapa')+button('backHub','Voltar ao bairro'),h.address+' · '+cash(s.cash))
  if($('commission')){
@@ -144,6 +146,7 @@ export function community({get,panel,close,world,events,choose,select,say}){
  refresh()
  on('offer',()=>{
  const result=purchase(s,id,Number($('bid').value),$('move').checked)
+ cue(result==='sold'?'confirm':'error')
  if(result==='refused'){$('answer').textContent='“Por esse valor não dá. O mínimo é '+cash(quote().minimum)+'.”';return}
  if(result!=='sold')return
  world.sync(s);choose(-1)

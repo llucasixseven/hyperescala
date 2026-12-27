@@ -6,7 +6,11 @@ Construa datacenters e laboratórios, escolha os atributos do modelo Ipê e deci
 
 ## Pipê e o tutorial
 
-Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove etapas e destaca os controles no mapa. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação. Em **Celular → Ajustes**, é possível rever o tutorial, silenciar a voz eletrônica e desligar as dicas separadamente. Os sons são gerados no navegador após a primeira interação.
+Pipê é o mascote do modelo de IA. Na primeira abertura, ele apresenta nove etapas e destaca os controles no mapa. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação. Em **Celular → Ajustes**, escolha Broto, Florada, Gota ou Órbita para o tutorial, os avisos e o símbolo do modelo. A voz eletrônica e as dicas podem ser desligadas separadamente.
+
+O áudio começa com a primeira interação. A trilha instrumental **Tarde no Vale** dura dois minutos e se repete. Em **Ajustes → Som**, regule música, ambiente e interface separadamente ou deixe o volume em zero para silenciar cada canal. O navegador guarda os volumes e a aparência escolhida, mesmo em uma nova partida.
+
+Aproxime a câmera do rio, da cachoeira, das calçadas, dos carros ou de uma marcha para ouvir o local. O som acompanha a posição na tela. O motor muda quando o carro para, e a praia e o cais ficam mais silenciosos quando os visitantes vão embora. Abrir um painel reduz a música e silencia o ambiente. Trocar de aba suspende o áudio.
 
 ## Modelo de IA
 
@@ -99,7 +103,9 @@ Quando a reserva acaba, o overclock desliga se a geração for insuficiente. A b
 
 O smartphone no canto superior direito vibra na tela e mostra **!** quando chega uma notícia do clima ou uma marcha. A barra inferior do aparelho reúne **Notícias**, **Índices**, **Ajustes** e **Sair**. Os índices de energia, cálculo, planeta, rio e revolta aparecem em uma coluna. O caixa fica sempre visível no mapa. A aba **Notícias** abre **O Correio do Ipê**. Cada dia completo dura quatro minutos. A edição muda à meia-noite e traz fotos do vale, previsão, manifestações, energia, pesca, feira, lavoura, ciência e outros assuntos locais. Acordos com a prefeitura e a demolição do museu também viram notícia. As matérias mudam conforme a situação do vale. O risco acompanha a revolta, a proximidade da próxima marcha e os protestos em curso. A tendência acompanha a variação da revolta.
 
-Uma **edição extra** pausa o jogo quando a saúde do planeta cai para 75%, 50%, 25% ou 10%, quando a aprovação atinge 40%, 25% ou 10%, ou quando o calor supera o recorde de 42 °C da década. Cada marco aparece uma vez por partida. **Ler mais tarde** envia a edição com a foto original para o topo do feed. O arquivo de edições lidas fica no fim do feed e acompanha a partida salva.
+Depois da previsão, o feed mostra primeiro os acontecimentos mais recentes. Quando a situação muda, a nova matéria substitui a anterior. As notícias comuns saem em até um dia de jogo. Marchas em curso continuam em destaque. A recuperação da pesca, do cais e da lavoura também rende notícia.
+
+Uma **edição extra** pausa o jogo quando a saúde do planeta cai para 75%, 50%, 25% ou 10%, quando a aprovação atinge 40%, 25% ou 10%, ou quando o calor supera o recorde de 42 °C da década. Cada marco aparece uma vez por partida. **Ler mais tarde** guarda a foto e a edição no topo do feed por até três dias de jogo. As edições lidas aparecem no fim do feed até completar um dia da publicação.
 
 O clima segue um ciclo de oito dias. Ondas de calor aceleram o aquecimento em 50% e aumentam o consumo de água em 35%. A seca aumenta o consumo em 20% e retira mais 0,009 ponto do rio por segundo. A chuva devolve 0,018 ponto por segundo. Toque em **Rio** para ver o saldo, a temperatura da água e a presença de banhistas. Use **Ver o poço do campus** para ir à margem.
 
@@ -134,7 +140,10 @@ Os lagos menores têm margens próprias. Procure as garças, a barragem de pedra
 
 Passe o mouse sobre uma propriedade negociável ou espaço público, como as pistas de skate, para ver o contorno branco do lote. Toque em uma casa, comércio ou área de mata para abrir a proposta com uma imagem do terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar ruas e o passeio arborizado. A planta e a vista 3/4 mostram um aviso vermelho se faltar acesso. Nesse caso o botão de compra aparece em cinza com o preço. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
 
-- Uma área de mata leva quatro segundos para limpar. A equipe de corte retira as árvores e a madeira.
+Perto de uma obra, a barra acima do terreno mostra o tempo até a liberação e mantém o tamanho durante o zoom. Toque na barra ou no terreno para ver o percentual, o tempo restante e a etapa atual. O relógio pausa enquanto o painel está aberto. Nas casas de família, o tempo estimado depende da satisfação no bairro.
+
+- Uma área de mata leva quatro segundos para limpar. As máquinas florestais derrubam as árvores em sequência, deixando tocos e marcas no solo.
+- As escavadeiras trabalham nas casas, o rompedor hidráulico nos comércios e o guindaste no museu. Tratores limpam os campos e os espaços públicos. A obra usa a vegetação, os edifícios e os objetos da própria propriedade.
 - Uma casa comum leva seis segundos para demolir. A compra inclui a mudança e acrescenta dois pontos de revolta. Demolir um comércio acrescenta cinco. A licença leva mais quatro segundos em lotes comuns, dez nas margens e vinte no museu.
 - Abra **Terrenos** e selecione a Lagoa Azul, o Lago das Garças ou a Represa do Cedro. O mapa destaca um caminho curto e o botão **Próximo lote** abre a compra ou negociação. Você também pode abrir um caminho próprio.
 - Compare os dois caminhos até a Lagoa Azul no início da partida. A rota direta atravessa o Museu da Lagoa e custa $13,131 mi em quatro lotes. A perda do acervo local acrescenta 22 pontos de revolta. O desvio preserva o museu e custa $6,695 mi por cinco lotes.
@@ -259,7 +268,10 @@ Abra Hyperescala-V4-Mobile.html em um navegador com WebGL 2. Fontes, código e T
 | src/crowd.js e src/navigation.js | Pessoas, formações e rotas das manifestações |
 | src/bridge.js, src/waterfront.js e src/residents.js | Ponte, feira, navegação, pesca e pedestres |
 | src/ponds.js | Margens e recuo da água nos três lagos menores |
-| src/assistant.js e src/assistant.css | Pipê, tutorial e efeitos eletrônicos |
+| src/assistant.js, src/assistant.css e src/portraits.js | Pipê, tutorial e aparências |
+| src/sound.js, src/acoustics.js e src/audio | Efeitos, som espacial e trilha incorporada ao HTML |
+| src/gait.js | Passadas de pedestres e manifestantes |
+| src/clearance.js e src/work-status.js | Máquinas, etapas de demolição e progresso das obras |
 | src/press.js, src/photos.js e src/press.css | Edições extras e fotos do noticiário |
 | src/motion.js e src/office.js | Animações dos painéis e gabinete do prefeito |
 | src/money.js | Apresentação do caixa e das mensalidades |

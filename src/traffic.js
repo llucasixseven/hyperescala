@@ -74,6 +74,7 @@ export function traffic(scene,cars,roads,avenues){
   cars.forEach((car,i)=>{
    for(let j=1;j<car.children.length;j++)car.children[j].visible=!distant
    const {vertical,pos,sign,a}=sim.vehicles[i],along=pos*sign
+   car.userData.speed=sim.vehicles[i].speed
    if(vertical)car.position.set(a-sign*.136,0,along)
    else if(a===bridgeZ){
     car.position.set(along,roadHeight(along),a+sign*.137)

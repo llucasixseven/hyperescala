@@ -1,4 +1,6 @@
 import {office} from './office.js'
+import {cue} from './sound.js'
+import {workStatus,workPanel} from './work-status.js'
 import {cropStress} from './systems.js'
 import {cadastre,sheet,noAccess} from './cadastre.js'
 import {cash} from './money.js'
@@ -18,6 +20,7 @@ export function expansion({get,world,panel,close,events,town,say}){
    ${active?`<div class="agreement">Acordo ativo · ${Math.ceil(c.until-s.time)} s</div>`:''}</section>`
   const buttons=active?[]:[['Subornar · '+cash(BRIBE)+' · 180 s',()=>{
    if(payCouncil(s)){
+    cue('paper')
     if(s.end){close();events()}else council(true)
    }
   },'primary',s.cash<BRIBE]]
@@ -29,6 +32,13 @@ export function expansion({get,world,panel,close,events,town,say}){
   if(p.kind==='hall')return council()
   const job=s.land.plots[p.root],ok=adjacent(s,p),q=landQuote(s,p)
   const title=p.name||(p.kind==='house'?'Casa de bairro':'Área de mata')
+  if(job&&!job.done){
+   const size=Math.max(p.w,p.d)*1.36
+   const image=world.photo(s,p.cx,p.cz,size*1.6,.18,.47,.78)
+   return panel('parcel','Liberação do terreno',title,
+    '<img class="lotPreview" alt="Obra no terreno" src="'+image+'">'+workPanel(workStatus(s,p)),
+    [['Ver no vale',()=>focus(p.cx,p.cz,Math.min(1.58,13/size)),'primary']])
+  }
   const text={
    house:'Mudança inclusa · +2 de revolta.',
    shop:'Comércio fechado · +5 de revolta.',
@@ -39,8 +49,8 @@ export function expansion({get,world,panel,close,events,town,say}){
   const buttons=[]
   if(!job)buttons.push(['Comprar e '+(p.kind==='trees'?'limpar':'demolir')+' · '+cash(q.cost),()=>{
    if(buyLand(s,p.k)){
-    focus(p.cx,p.cz,1.24);events()
-    if(!s.end)say('Obra e liberação · '+(p.duration+q.wait)+' s')
+    cue('remove')
+    focus(p.cx,p.cz,Math.min(1.58,10/Math.max(p.w,p.d)));events()
    }
   },ok?'primary':'unreachable',!ok||s.cash<q.cost])
   if(p.kind==='museum'&&!job)buttons.push(['Preservar e ver o desvio',()=>{preserve=true;map(2)}])
@@ -72,7 +82,7 @@ export function expansion({get,world,panel,close,events,town,say}){
   const status=q.current?q.current.name+' · Nível '+f.level:'Sem gradil'
   const buttons=[]
   const action=(label,id,locked=false)=>buttons.push([label+' · '+cash(q[id]),()=>{
-   if(workFence(s,id))fence()
+   if(workFence(s,id)){cue('build');fence()}
   },buttons.length?'':'primary',locked||s.cash<q[id]])
   if(q.missing)action((f.level?'Estender':'Instalar')+' em '+q.missing+' trechos','install')
   if(q.repair)action('Reparar danos','repair')
@@ -97,6 +107,7 @@ export function expansion({get,world,panel,close,events,town,say}){
   panel('intake','Parque da Serra · '+cash(s.cash),'Captar água do lago?',message,[
    ['Instalar bomba · '+cash(park.price),()=>{
     if(!connectPark(s))return
+    cue('build')
     focus(park.x,park.z-1,world.parkZoom());events()
     if(!s.end)say('Bomba instalada. Os moradores estão se mobilizando.',4500)
    },'danger',s.cash<park.price],

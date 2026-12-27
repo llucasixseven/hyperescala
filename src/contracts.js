@@ -1,4 +1,5 @@
 import {acceptContract,contractOffers,rates} from './game.js'
+import {cue} from './sound.js'
 
 const $=id=>document.getElementById(id)
 const number=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
@@ -57,6 +58,7 @@ export function contracts(s,panel,close,say){
  if(!job)offers.forEach((offer,i)=>{
   $('accept'+i).onclick=()=>{
    if(!acceptContract(s,i))return
+   cue('confirm')
    close()
    say(offer.name+' · '+offer.target+' PF·s em '+offer.duration+' s')
   }

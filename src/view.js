@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {landscapeMix} from './acoustics.js'
 import {model,release} from './models.js'
 import {marchModel,positionMarch} from './crowd.js'
 import {valley} from './valley.js'
@@ -278,7 +279,7 @@ export function view(canvas,api){
  const fx=new T.InstancedMesh(new T.TorusGeometry(.122,.011,5,22).rotateX(-Math.PI/2),new T.MeshBasicMaterial({toneMapped:false}),parcels.length*4)
  fx.frustumCulled=false;fx.count=0;scene.add(fx)
  const hub=new T.Object3D(),led=new T.Color(),tint=new T.Color()
- let lastTime=0,spin=0,shadowState=''
+ let lastTime=0,spin=0,shadowState='',workShadow=-1
  function peakLighting(s,t){
  const {hour}=clock(s.time)
  const fade=(a,b)=>T.MathUtils.smoothstep(hour,a,b)
@@ -326,6 +327,8 @@ export function view(canvas,api){
  }
  function frame(s,t,dt){
  advancePlan(dt)
+ const workFrame=Object.values(s.land.plots).some(a=>!a.done)||s.lots.some(a=>a.sold&&a.progress<1)?Math.floor(t*7):-1
+ if(workFrame!==workShadow){renderer.shadowMap.needsUpdate=true;workShadow=workFrame}
  const footprint=[riverStatus(s).count,fishing(s).stage,...cropStress(s).map(v=>Math.round(v*2))].join()
  if(footprint!==shadowState){
   renderer.shadowMap.needsUpdate=true
@@ -472,5 +475,9 @@ export function view(canvas,api){
  }else goal=scale
  camera()
  }
- return {sync,frame,reset,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,survey,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
+ function soundscape(s){
+  const {x,z}=point(width*.5,height*.5)
+  return landscapeMix(s,{x,z,zoom,angle,span},update.cars,update.people,crowd)
+ }
+ return {sync,frame,reset,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,survey,soundscape,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}
 }

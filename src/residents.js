@@ -5,6 +5,7 @@ import {avenues,roads} from './land.js'
 import {fishingX,fishingZ,waterY} from './river.js'
 import {fishing,weather,PROTEST_MIN} from './systems.js'
 import {ring,pipe} from './shapes.js'
+import {gait,sidewalkPose} from './gait.js'
 
 function seeded(seed){
  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -23,7 +24,7 @@ export function streetLife(scene){
   for(let i=0;i<Math.ceil(length/6);i++){
    const q=batch(),route={start:start+.62,length,vertical,axis:axis+(random()>.5?1:-1)*(.339+random()*.047),
     offset:random()*2,speed:.16+.094*random(),scale:personScale*(.88+random()*.18),parts:[]}
-   resident(q,random,people.length%5)
+   resident(q,random,people.length%5,true)
    const model=q.done()
    for(const m of model.children){
     if(!groups.has(m.geometry))groups.set(m.geometry,{count:0,mat:m.material})
@@ -31,8 +32,7 @@ export function streetLife(scene){
     for(let j=0;j<m.count;j++){
      const local=new T.Matrix4(),color=new T.Color()
      m.getMatrixAt(j,local);m.getColorAt(j,color)
-     const pos=local.elements
-     route.parts.push({group,local,color,leg:pos[13]<.09?Math.sign(pos[12]):0})
+     route.parts.push({group,local,color,joint:m===model.children[0]&&j<10?j:-1})
      group.count++
     }
     m.dispose()
@@ -47,33 +47,36 @@ export function streetLife(scene){
   mesh.frustumCulled=false
   street.add(mesh)
  }
- return (s,time,camera)=>{
+ const visible=[]
+ function walk(s,time,camera){
+  visible.length=0
   street.visible=camera.right/camera.zoom<34
   if(!street.visible)return
   for(const g of groups.values())g.mesh.count=0
   const w=weather(s.time),night=(s.time+140)%240
   const thin=night<55||night>212?4:w.temp>39||w.name==='Chuva'?2:1
   for(let i=0;i<people.length;i+=thin){
-   const a=people[i],u=(a.offset+time*a.speed/a.length)%2,dir=u<1?1:-1
-   const along=a.start+a.length*(1-Math.abs(u-1))
-   const x=a.vertical?a.axis:along,z=a.vertical?along:a.axis
+   const a=people[i],{x,z,angle,phase,amount}=sidewalkPose(a,time)
    vec.set(x,.2,z).project(camera)
    if(Math.abs(vec.x)>1.1||Math.abs(vec.y)>1.2)continue
-   const step=Math.sin(time*a.speed*35+i)
-   body.position.set(x,.039+.008*Math.abs(step),z)
+   visible.push({x,z})
+   const {lift,joints}=gait(phase,amount)
+   body.position.set(x,.02,z)
    body.scale.setScalar(a.scale)
-   body.rotation.y=a.vertical?(dir===1?0:Math.PI):dir*Math.PI/2
+   body.rotation.y=angle
    body.updateMatrix()
-   for(const {group,local,color,leg} of a.parts){
+   for(const {group,local,color,joint} of a.parts){
     const m=group.mesh
-    pose.copy(local)
-    if(leg)pose.elements[14]+=.046*leg*step
+    pose.copy(joint>=0?joints[joint]:local)
+    if(joint<0)pose.elements[13]+=lift
     m.setMatrixAt(m.count,pose.premultiply(body.matrix))
     m.setColorAt(m.count++,color)
    }
   }
   for(const g of groups.values())if(g.mesh.count)g.mesh.instanceColor.needsUpdate=g.mesh.instanceMatrix.needsUpdate=true
  }
+ walk.people=visible
+ return walk
 }
 
 export function fishingPier(scene){

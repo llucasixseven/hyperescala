@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {pathPoint} from './navigation.js'
 import {batch} from './models.js'
+import {gait,stride} from './gait.js'
 
 const clothes=['#e34632','#ffa62d','#1ba897','#ffda35','#536dda','#f1efe3','#b45185','#2d405d','#9ec648']
 const complexions=['#87452f','#bc724b','#e39961','#f0b78b','#603d31']
@@ -21,10 +22,14 @@ export function formationSlot(style,i,n){
 export const personScale=.54
 
 // Both pedestrians and marchers use this silhouette and wardrobe.
-export function resident(q,random,style=-1){
+export function resident(q,random,style=-1,walking=false){
  const pick=a=>a[Math.floor(random()*a.length)]
  const shirt=pick(clothes),skin=pick(complexions),top=pick(hair),pants=pick(['#435370','#483b46','#276084'])
- for(const j of [-1,1]){
+ // For walkers the first ten cubes get their transforms from the shared rig.
+ if(walking){
+  for(const side of [-1,1])for(const c of [shirt,skin,pants,pants,'#202c36'])
+   q.b(.04*side,.1,0,.04,.06,.04,c)
+ }else for(const j of [-1,1]){
   q.b(j*.071,.186,0,.036,.088,.052,shirt,0,0,j*.15)
   q.b(j*.077,.136,.009,.032,.052,.041,skin)
   q.b(j*.033,.06,j*.016,.044,.12,.059,pants)
@@ -61,20 +66,22 @@ export function marchModel(p){
  const lead=Math.floor(random()*Math.min(count,style===1?2:3))
  for(let i=0;i<count;i++){
   const q=batch(),pos=formationSlot(style,i,count)
-  steps.push({q,pos})
   const size=(.9+random()*.16)*personScale
-  q.at((random()-.5)*.022,0,-random()*.03,size)
-  resident(q,random)
-  if(i===lead||i===lead+6||i===lead+11){
+  const sign=i===lead||i===lead+6||i===lead+11
+  steps.push({q,pos,size,sign})
+  resident(q,random,i%5,true)
+  if(sign){
    const h=.538+random()*.069,paper=pick(signs),tilt=(random()-.5)*.19
-   q.b(.018,.354,.066,.019,.427,.019,'#804f33')
-   q.b(.018,h,.065,.327,.162,.019,paper,0,0,tilt)
+   q.b(.07,.354,.111,.019,.427,.019,'#804f33')
+   q.b(.018,h,.111,.327,.162,.019,paper,0,0,tilt)
    for(const side of [-1,1])for(const j of [-1,1])
-    q.b(.018,h+j*.026,.065+side*.012,j===1?.238:.17,.022,.006,'#3a3944',0,0,tilt)
+    q.b(.018,h+j*.026,.111+side*.012,j===1?.238:.17,.022,.006,'#3a3944',0,0,tilt)
   }
  }
- for(const {q,pos} of steps){
+ for(const {q,pos,size,sign} of steps){
   const person=q.done()
+  person.scale.setScalar(size)
+  person.userData.sign=sign
   person.userData.slot=pos;person.position.set(pos.x,0,pos.z)
   group.add(person)
  }
@@ -84,6 +91,19 @@ export function marchModel(p){
 
 export function positionMarch(model,team,target,time){
  const {p,hit,blocked,path}=team
+ const length=path?.length||Math.hypot(target.x-p.origin.x,target.z-p.origin.z)
+ const step=length/(1-(path?.base||0))
+ const strideLength=Math.max(stride*personScale,step/(team.duration||16)/2.8)
+ const travel=(p.progress-(model.userData.progress??p.progress))*step
+ model.userData.progress=p.progress
+ model.userData.phase=(model.userData.phase||0)+travel/strideLength
+ for(const [i,person] of model.children.entries()){
+  const {lift,joints}=gait(model.userData.phase+i*.319,blocked||team.dispersing?0:1,person.userData.sign)
+  const cubes=person.children[0]
+  joints.forEach((m,j)=>{m.elements[13]-=lift;cubes.setMatrixAt(j,m)})
+  cubes.instanceMatrix.needsUpdate=true
+  person.userData.lift=lift*person.scale.y
+ }
  if(path?.length&&path.detour){
   const front=pathPoint(path,p.progress)
   model.position.set(front.x,.034,front.z)
@@ -92,7 +112,7 @@ export function positionMarch(model,team,target,time){
    const {x,z}=person.userData.slot
    const at=pathPoint(path,p.progress+z*(1-path.base)/path.length)
    const offset=x*.76
-   person.position.set(at.x-front.x+Math.cos(at.angle)*offset,.012*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),at.z-front.z-Math.sin(at.angle)*offset)
+   person.position.set(at.x-front.x+Math.cos(at.angle)*offset,person.userData.lift,at.z-front.z-Math.sin(at.angle)*offset)
    person.rotation.y=at.angle
   })
   return
@@ -117,6 +137,6 @@ export function positionMarch(model,team,target,time){
  model.children.forEach((row,i)=>{
   const {x,z}=row.userData.slot
   row.rotation.y=0
-  row.position.set(x,(blocked?.005:.013)*Math.abs(Math.sin(time*(blocked?4:8)+i*1.19)),z)
+  row.position.set(x,row.userData.lift,z)
  })
 }

@@ -2,14 +2,14 @@ import {construction} from './construction.js'
 import {restoreBarriers} from './barriers.js'
 import {community} from './neighbors.js'
 import {homeAt,district} from './district.js'
-import {operations,hasNews} from './operations.js'
+import {operations,hasNews,recentIssues} from './operations.js'
 import {modelPanel,stopBrain} from './network.js'
 import {DAY,weather,approval,guardCount,patrols,barrierBonus,riverStatus,swimmingSpots,fishing,restoreModel,requiredTools} from './systems.js'
 import {stream,fishingX,fishingZ,bridgeX,bridgeZ,quayX,quayZ} from './river.js'
 import {article} from './press.js'
 import {issuePhoto} from './photos.js'
 import {panelMotion} from './motion.js'
-import {companion,badge} from './assistant.js'
+import {companion,badge,wardrobe} from './assistant.js'
 import {readout,toggleBoost,tariffs,changes} from './overclock.js'
 import {contracts,contractHud,contractResult} from './contracts.js'
 import {clock,eras,endings,key,fresh,build,tick,mars,rates,negotiate,decide} from './game.js'
@@ -17,6 +17,13 @@ import {view} from './view.js'
 import {expansion} from './expansion.js'
 import {districts,cleared,lakeAt,waterSupply,sources,restoreLand} from './land.js'
 import {cash} from './money.js'
+import {workLabels} from './work-status.js'
+import {installAudio,listen,cue,mixer,bindMixer} from './sound.js'
+import music from './audio/vale.mp3'
+import people from './audio/people.mp3'
+import river from './audio/river.mp3'
+import motor from './audio/motor.mp3'
+installAudio({river,people,motor,music})
 const $=id=>document.getElementById(id), click=(id,fn)=>$(id).onclick=fn
 const paths={
  shop:'M3 11v10h18V11M2 10l2-7h16l2 7M2 10a3.3 3 0 0 0 6.6 0 3.4 3 0 0 0 6.8 0 3.3 3 0 0 0 6.6 0M9 21v-6h6v6',
@@ -55,7 +62,7 @@ const site=construction({get:()=>s,world:()=>world,icon,say,hint,modal,close,ins
 const choose=site.choose
 function pick(x,z){
  if(dialog)return
- if(site.open())return site.clear()
+ if(site.open()){cue('close');return site.clear()}
  if(site.moving())return site.place(x,z)
  const tool=site.tool()
  if(tool===8)return site.installEdge(x,z)
@@ -71,13 +78,14 @@ function pick(x,z){
  }
  if(tool<0){
  const a=s.tiles[key(x,z)]
- if(a)site.select(a)
+ if(a){site.select(a);cue('select')}
  else site.clear()
  return
  }
  const boosting=s.boost
  const err=build(s,x,z,tool)
- if(err)return say(err)
+ if(err){cue('error');return say(err)}
+ cue('build')
  if(boosting&&!s.boost)say('Overclock interrompido. Confira a energia e os servidores.')
  world.sync(s);choose(-1);hud();events()
 }
@@ -110,7 +118,10 @@ function hud(){
  $('v1').style.color=r.need>r.power?'#ff9379':'white'
  const w=r.climate
  const forecast=w.next-s.time<=10
- $('phone').classList.toggle('unread',s.issues?.some(i=>i.unread)||w.day>s.readDay||s.readBulletin<s.bulletin||forecast&&s.forecastRead!==w.day||hasNews(s,r))
+ const freshPost=hasNews(s,r)
+ const unread=freshPost||recentIssues(s).some(i=>i.unread)||w.day>s.readDay||forecast&&s.forecastRead!==w.day
+ if(unread&&!dialog&&!$('phone').classList.contains('unread'))cue('news',0)
+ $('phone').classList.toggle('unread',unread)
  $('reserve').hidden=!r.capacity
  if(r.capacity)$('reserve').firstElementChild.style.width=s.charge*100/r.capacity+'%'
  $('promoBar').hidden=!s.promo
@@ -122,6 +133,7 @@ function hud(){
  if(!r.on&&s.cash<100&&!r.dc&&!dialog&&!$('notice').className)say('Sem servidores e sem caixa. Reinicie em Ajustes no celular.',7000)
 }
 function close(toPhone=false){
+ cue(dialog==='phone'||toPhone===true?'pocket':'close',1)
  if(dialog==='land')land.leave()
  stopBrain()
  ops.stopPhotos()
@@ -129,6 +141,7 @@ function close(toPhone=false){
  dialog='';last=performance.now();hud()
 }
 function modal(id,k,h,body,buttons){
+ if(id!==dialog)cue(({phone:'phone',paper:'paper',network:'signal',end:'down',crisis:'warning'})[id]||'open',1)
  if(dialog==='land'&&id!=='land')land.leave()
  stopBrain()
  guide.dismiss()
@@ -222,6 +235,7 @@ function menu(){
    localStorage.setItem(saveKey,JSON.stringify({version:1,game:s},(k,v)=>k==='screen'?undefined:v))
    menu()
    $('saveStatus').textContent='Partida salva neste navegador.'
+   cue('confirm')
   }catch{
    $('saveStatus').textContent='O navegador bloqueou a gravação. Verifique o armazenamento local.'
   }
@@ -234,11 +248,14 @@ function menu(){
    say('Partida retomada.')
   },'primary']
  ])
- const body=`<p id="saveStatus" class="fine">${saved?'Última partida salva · Dia '+weather(saved.time).day+' · Nível '+(saved.era+1):'Salve neste navegador antes de fechar a partida.'}</p>
+ const body=`<div id="preferences"><section><p id="saveStatus" class="fine">${saved?'Última partida salva · Dia '+weather(saved.time).day+' · Nível '+(saved.era+1):'Salve neste navegador antes de fechar a partida.'}</p>
   <div class="smallButtons"><button id="saveGame">Salvar partida</button><button id="restoreGame" ${saved?'':'disabled'}>Retomar partida</button></div>
+  ${mixer}
+  </section><section>
   <div class="kicker">Pipê · Assistente</div>
+  ${wardrobe}
   <div class="smallButtons"><button id="replayGuide">Ver tutorial</button><button id="botSound"></button><button id="botTips"></button></div>
-  <div class="kicker">Qualidade gráfica</div><div class="row" id="quality"></div>`
+  <div class="kicker">Qualidade gráfica</div><div class="row" id="quality"></div></section></div>`
  modal('menu','Hyperescala · Pausa','Configurações',body,[
   ['Continuar',close,'primary'],
   ['Ver eras e viagem a Marte',progress],
@@ -246,12 +263,13 @@ function menu(){
  ])
  click('saveGame',saveGame);click('restoreGame',restore)
  guide.controls(close)
+ bindMixer()
  ;['Baixa','Média','Alta'].forEach((n,i)=>{
  const b=document.createElement('button');b.textContent=n;b.className=i===world.quality()?'primary':'';b.onclick=()=>{world.preset(i);menu()};$('quality').append(b)
  })
 }
 // The settings menu freezes the simulation while open.
-click('boost',()=>{if(!dialog){toggleBoost(s,say);hud()}})
+click('boost',()=>{if(!dialog){const before=s.boost;toggleBoost(s,say);cue(s.boost===before?'error':s.boost?'boost':'down');hud()}})
 click('market',()=>{if(!dialog)tariffs(s,modal,close,say)})
 click('contracts',()=>{if(!dialog)contracts(s,panel,close,say)})
 click('train',()=>{if(!dialog)neural()})
@@ -305,13 +323,19 @@ document.onkeydown=e=>{
  }
 }
 const markers=new Map()
+const markWorks=workLabels($('markers'),world,land.parcel)
 function flags(){
+ markWorks(s)
  const teams=patrols(s)
  for(const [a,el] of markers)if(!s.march.includes(a)&&!(s.tiles[key(a.x,a.z)]===a&&a.off>s.time)){el.remove();markers.delete(a)}
  for(const a of [...s.march,...Object.values(s.tiles).filter(v=>v.off>s.time)]){
  if(!markers.has(a)){
  const el=document.createElement('button');el.className='flag'
- el.onclick=()=>{if(a.k)say(negotiate(s,a)?'Acordo fechado por $30 mil.':'Você precisa de $30 mil.');else say('O servidor volta a funcionar automaticamente.')}
+ el.onclick=()=>{
+  if(!a.k)return say('O servidor volta a funcionar automaticamente.')
+  const ok=negotiate(s,a);cue(ok?'confirm':'error')
+  say(ok?'Acordo fechado por $30 mil.':'Você precisa de $30 mil.')
+ }
  $('markers').append(el);markers.set(a,el)
  }
  const el=markers.get(a),pos=a.k?a.screen:world.project(a.x,.94,a.z)
@@ -333,6 +357,11 @@ function frame(now){
  if(s.end)events()
  changes(s,before,say);town.check()
  const today=weather(s.time)
+ if(today.next-DAY>before.time||!before.ready&&s.study?.ready)cue('news')
+ if(!before.boost&&s.boost)cue('boost')
+ if(before.bulletin!==s.bulletin)cue('warning',1)
+ if(before.contract&&!s.contract)cue(s.lastContract.delivered?'confirm':'error')
+ if(!before.locked&&s.locked)cue('down')
  if(!s.end&&before.time<today.next-10&&s.time>=today.next-10){
   const next=weather(s.time,1)
   if(next.temp>=36)advise('Amanhã, '+next.temp+' °C! Vou fritar meus circuitos. Prepare o ar frio e poupe água.')
@@ -358,6 +387,7 @@ function frame(now){
  }
  const march=s.march.at(-1)
  if(march&&march.start>before.time){
+  cue('warning')
   const team=patrols(s).at(-1)
   say(team.dispersing?'Marcha pequena. A equipe já está cuidando disso.':(march.large?'Marcha grande! ':'Marcha pequena! ')+(team.guards?'Os guardas ganharam tempo. ':'')+'Toque na faixa para negociar.')
  }
@@ -365,6 +395,7 @@ function frame(now){
  if(now-frameStep>160){hud();frameStep=now}
  if(dialog!=='network'&&!$('phone').classList.contains('inHand')){world.frame(s,t,dt);flags();site.position()}
  if(dialog==='land')land.paint()
+ listen(now,world,s,!!dialog||guide.active()||site.open()||!!site.moving())
  if(!guide.active()&&!dialog&&$('overlay').hidden&&!site.open()&&!site.moving()&&site.tool()<0&&!s.end&&!s.crisis){
   const pending=s.issues?.find(i=>!i.delivered)
   if(pending){say('');openPaper(pending)}

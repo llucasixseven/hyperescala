@@ -1,0 +1,136 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {fresh,tick,rates} from './src/game.js'
+import {weather,DAY} from './src/systems.js'
+import {properties,districts,buyLand} from './src/land.js'
+import {stream} from './src/river.js'
+import {landscapeMix} from './src/acoustics.js'
+import {sidewalkPose,gait,stride} from './src/gait.js'
+import {marchModel,positionMarch} from './src/crowd.js'
+import {updateFeed,recentIssues} from './src/operations.js'
+import {workStatus} from './src/work-status.js'
+import {propertyModel} from './src/architecture.js'
+import {clearance} from './src/clearance.js'
+import {release} from './src/models.js'
+import {portraits,portrait} from './src/portraits.js'
+
+test('A câmera aproxima o som do passeio, dos motores, do rio e da marcha',()=>{
+ const s=fresh(),pos={x:stream(19),z:19}
+ const cars=[{position:{...pos,x:pos.x+1},userData:{speed:1.15}}]
+ const groups=new Map([[{large:true},{position:pos,children:Array(10)}]])
+ const mix=(zoom,x=pos.x,angle=0)=>landscapeMix(s,{...pos,x,zoom,angle,span:14},cars,[pos],groups)
+ const near=mix(3),far=mix(.32)
+ for(const name of ['river','people','march','motor']){
+  assert.ok(near[name].gain>far[name].gain*3)
+  assert.ok(near[name].cutoff>far[name].cutoff)
+ }
+ assert.ok(near.motor.pan>0&&mix(3,pos.x,Math.PI).motor.pan<0)
+ cars[0].userData.speed=0
+ assert.ok(mix(3).motor.rate<near.motor.rate)
+ assert.deepEqual(mix(3,2),{})
+ s.river=0
+ const dry=landscapeMix(s,{...pos,zoom:3,angle:0,span:14},[],[],new Map())
+ assert.deepEqual(dry,{})
+})
+test('A passada mantém um pé plantado e levanta o outro. O pedestre desacelera na esquina',()=>{
+ const a=gait(.15),b=gait(.31)
+ const foot=(pose,i)=>pose.joints[i].elements
+ assert.ok(Math.abs(foot(a,4)[14]-foot(b,4)[14]-stride*.16)<1e-7)
+ assert.equal(foot(a,4)[13],foot(b,4)[13])
+ assert.ok(foot(a,9)[13]>foot(a,4)[13])
+ assert.ok(foot(a,1)[14]<foot(b,1)[14])
+ const route={length:5,offset:0,axis:4,speed:.2,start:3,scale:.54}
+ const end=route.length/route.speed+.32
+ for(const vertical of [true,false]){
+  route.vertical=vertical
+  const pose=t=>sidewalkPose(route,t)
+  assert.ok(Math.abs(pose(end-.001).angle-pose(end+.001).angle)<.1)
+  assert.equal(pose(end).amount,0)
+  assert.equal(pose(end)[vertical?'z':'x'],8)
+  assert.ok(pose(end-2)[vertical?'z':'x']<8&&pose(end+2)[vertical?'z':'x']<8)
+ }
+})
+test('Pessoas retidas no gradil param os pés, sem saltar no lugar',()=>{
+ const p={origin:{x:1,z:7},formation:1,progress:.4,count:4,seed:871}
+ const group=marchModel(p),target={x:1,z:0}
+ const sample=(t,blocked)=>{
+  positionMarch(group,{p,blocked},target,t)
+  return group.children.map(m=>[m.position.y,...m.children[0].instanceMatrix.array])
+ }
+ const a=sample(0,false)
+ p.progress+=.01
+ assert.notDeepEqual(sample(.2,false),a)
+ assert.deepEqual(sample(3,true),sample(4.2,true))
+ release(group)
+})
+test('O feed expira, publica recuperações e preserva os marcos sem reenviar exemplares',()=>{
+ const s=fresh()
+ const feed=(read=false)=>updateFeed(s,rates(s),read).posts
+ assert.equal(feed().length,0)
+ s.river=26
+ assert.ok(feed().some(a=>a.key==='fish'&&!a.read))
+ feed(true)
+ assert.ok(feed().every(a=>a.read))
+ s.time+=DAY+1
+ assert.ok(!feed().some(a=>a.key==='fish'))
+ const loaded=JSON.parse(JSON.stringify(s))
+ assert.ok(!updateFeed(loaded,rates(loaded)).posts.some(a=>a.key==='fish'))
+ s.time=DAY*4;s.river=100
+ assert.ok(feed().some(a=>a.key==='fish'&&a.recovery&&!a.read))
+ s.time+=81
+ assert.ok(!feed().some(a=>a.key==='fish'))
+ s.issues=[false,true].map(unread=>({day:weather(s.time).day,publishedAt:s.time,unread,delivered:true}))
+ s.time+=DAY
+ assert.equal(recentIssues(s).length,1)
+ s.time+=DAY*2
+ assert.equal(recentIssues(s).length,0)
+ assert.equal(s.issues.length,2)
+})
+test('Contagem inclui a licença, passa pela etapa correta e acaba junto com a liberação',()=>{
+ const s=fresh(),p=districts['9,-3']
+ s.cash=5000;assert.ok(buyLand(s,p.k))
+ assert.deepEqual(workStatus(s,p),{stage:'Desmatamento',percent:0,seconds:8})
+ tick(s,2)
+ assert.equal(workStatus(s,p).percent,25)
+ tick(s,2)
+ assert.deepEqual(workStatus(s,p),{stage:'Licença',percent:50,seconds:4})
+ tick(s,4)
+ assert.equal(workStatus(s,p),undefined)
+ const family=properties.find(a=>a.kind==='home')
+ Object.assign(s.lots[family.id],{time:s.time-7,sold:true,progress:.5})
+ assert.equal(workStatus(s,family).stage,'Licença')
+ assert.equal(workStatus(s,family).percent,50)
+})
+test('As máquinas trabalham no modelo original. Árvores caem em sequência sem alterar o lote de referência',()=>{
+ const scene=new T.Scene()
+ for(const [kind,rig] of [['trees','Harvester florestal'],['home','Escavadeira'],['shop','Rompedor hidráulico'],['museum','Guindaste de demolição'],['skate','Trator de esteiras']]){
+  const p=properties.find(a=>a.kind===kind),item=propertyModel(p)
+  scene.add(item)
+  const job=clearance(scene,p,item)
+  job.update(0)
+  assert.ok(job.root.getObjectByName(rig))
+  if(kind==='trees'){
+   const src=item.children.find(m=>m.userData.trees)
+   const initial=src.instanceMatrix.array.slice()
+   const visible=job.root.children.find(m=>m.geometry===src.geometry)
+   assert.deepEqual(visible.instanceMatrix.array,initial)
+   job.update(.53)
+   const trunk=Array.from({length:src.count},(_,i)=>visible.instanceMatrix.array[16*i+5])
+   assert.ok(trunk.some(n=>n===0)&&trunk.some(n=>n>0))
+   assert.deepEqual(src.instanceMatrix.array,initial)
+  }
+  job.update(.99)
+  assert.ok(new T.Box3().setFromObject(job.root).max.y<.75)
+  release(item);release(job.root)
+ }
+})
+test('As quatro aparências têm ilustrações e ícones distintos, com gradientes independentes',()=>{
+ assert.equal(new Set(portraits.map(a=>a[2])).size,4)
+ assert.equal(new Set(portraits.map(a=>a[1])).size,4)
+ for(let i=0;i<4;i++){
+  const svg=portrait(i,'active')
+  assert.match(svg,/class="botEyes"/)
+  for(const [,id] of svg.matchAll(/url\(#(.*?)\)/g))assert.ok(svg.includes('id="'+id+'"')&&id.startsWith('active'))
+ }
+})

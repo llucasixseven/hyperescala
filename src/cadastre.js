@@ -1,5 +1,7 @@
 import {properties,cleared,adjacent,sources,parkIndex,districts,lakeAt,deed,route,landQuote,museum,park} from './land.js'
 import {shores} from './ponds.js'
+import {cue} from './sound.js'
+import {workStatus} from './work-status.js'
 import {cash} from './money.js'
 
 const $=id=>document.getElementById(id)
@@ -27,8 +29,8 @@ export function cadastre(s,world,actions,index){
   selected=p
   plan.center(p.cx,p.cz,Math.max(13,2.05*Math.max(p.w,p.d)))
   const {owned:own,near,number:n}=areas.find(a=>a.p===p)
-  const works=s.land.plots[p.k]||p.kind==='home'&&s.lots[p.id].sold
-  const text=own?'Área liberada':works?'Em obras':p.kind==='hall'?'Área pública':p.kind==='home'?'Casa de família':cash(landQuote(s,p).cost)
+  const works=workStatus(s,p)
+  const text=own?'Área liberada':works?works.stage+' · '+works.percent+'% · '+works.seconds+' s':p.kind==='hall'?'Área pública':p.kind==='home'?'Casa de família':cash(landQuote(s,p).cost)
   const campus=p.kind==='campus'
   info.innerHTML=`<small>LOTE ${n} · ${p.w} × ${p.d}</small><strong>${label(p)}</strong><span>${text}</span>
    ${!own&&!works&&!near&&p.kind!=='hall'?noAccess:''}
@@ -105,6 +107,7 @@ export function cadastre(s,world,actions,index){
   fingers.delete(e.pointerId)
   if(moved||plan.progress<.9)return
   const target=hit(e.clientX,e.clientY)
+  if(target!=null)cue('select')
   if(Number.isInteger(target))showWater(target)
   else if(target)showParcel(target)
   else clear()

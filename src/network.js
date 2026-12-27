@@ -3,6 +3,7 @@ import {neurons,graphNodes,byId,missingPath,effects,approval,studyPlan,qualified
 import {owned,core} from './refinements.js'
 import {cash,dollars} from './money.js'
 import {brain} from './brain.js'
+import {cue} from './sound.js'
 
 const $=id=>document.getElementById(id)
 const signed=n=>(n>0?'+':'')+n.toLocaleString('pt-BR',{maximumFractionDigits:2})
@@ -88,7 +89,7 @@ export function modelPanel(params,id,view){
   const back=returnToGraph()
   const process=s.study?`<div class="meter"><span style="width:${100*plan.progress/plan.duration}%"></span></div>`:''
   const action=s.study?['Retomar simulação',close,'primary']:['Estudar · '+cash(plan.cost),()=>{
-   if(startStudy(s)){close();say('Estudo iniciado · '+seconds+' s com energia suficiente.')}
+   if(startStudy(s)){cue('signal');close();say('Estudo iniciado · '+seconds+' s com energia suficiente.')}
   },'primary',!c.ready()]
   panel('research','Laboratório · '+cash(s.cash),s.study?'Estudo em andamento':'Novo estudo',
    `<p class="fine">${seconds} s · +${plan.labs*2} MW · Libera uma ferramenta</p>${process}${c.html()}`,[action,['Voltar ao modelo',back]])
@@ -96,6 +97,7 @@ export function modelPanel(params,id,view){
  }
 
  function select(n,center=false){
+  cue(n?'select':'close',0)
   selected=n
   card.hidden=!n
   if(!n){map.focus(null);return}
@@ -115,6 +117,7 @@ export function modelPanel(params,id,view){
    c.money(next[1])
    action=()=>{
     if(train(s))return
+    cue('upgrade')
     choose(-1);close();events()
    }
   }else{
@@ -137,6 +140,7 @@ export function modelPanel(params,id,view){
     }
     action=()=>{
      if(!addNeuron(s,n.id))return
+     cue('signal')
      map.update(n.id)
      select(n)
     }

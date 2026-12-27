@@ -16,10 +16,12 @@ function local(q,a){
  const b=(i,y,j,w,h,d,color,roll=0,g)=>q.b(x(i,j),y,z(i,j),w,h,d,color,0,angle,roll,g)
  const cyl=(i,y,j,w,h,color,taper)=>q.cyl(x(i,j),y,z(i,j),w,h,color,taper)
  const shade=(i,j,w,d)=>q.shadow(x(i,j),.043,z(i,j),c?w:d,c?d:w)
- return {b,cyl,shade,w:c?a.w:a.d,d:c?a.d:a.w}
+ const trunk=(i,j)=>i==null?q.trunk?.():q.trunk?.(x(i,j),z(i,j))
+ return {b,cyl,shade,trunk,w:c?a.w:a.d,d:c?a.d:a.w}
 }
 function sapling(p,x,z,r,rand){
  const {b,cyl,shade}=p
+ p.trunk(x,z)
  const color=['#377851','#558a35','#99b940','#427c41','#a4bb3f','#ce7736'][Math.floor(rand()*6)]
  cyl(x,.22*r,z,.072*r,.43*r,'#795337')
  shade(x,z,r*.84,r*.9)
@@ -30,6 +32,7 @@ function sapling(p,x,z,r,rand){
   b(x-.07*r,.778*r,z+.077*r,.42*r,.401*r,.44*r,color,rand(),rock)
   b(x+.15*r,.62*r,z-.09*r,.396*r,.5*r,.43*r,color,rand(),rock)
  }
+ p.trunk()
 }
 function gable(b,x,y,z,w,d,color){
  for(const i of [-1,1])b(x+i*w*.25,y+.111*w,z,w*.585,.062,d,color,-i*.415)

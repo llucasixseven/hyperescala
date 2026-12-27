@@ -1,6 +1,7 @@
 import {media,illustrate} from './photos.js'
 import {article} from './press.js'
-import {cropStress,fishing} from './systems.js'
+import {cue} from './sound.js'
+import {cropStress,fishing,DAY} from './systems.js'
 import {buildings,rates,upgrade,setGrid,promote,clock,availability,enclose,enclosure} from './game.js'
 import {approval,campaigns,campaignCost,level,specs,upgradeCost,weather,protestReport,quota,riverStatus} from './systems.js'
 import {noisy,district} from './district.js'
@@ -20,14 +21,45 @@ export function newsTopics(s,r){
   fish:fishing(s).stage,crops:s.land.plots[farmLot.k]?0:cropStress(s).filter(n=>n>=.5).length,
   noise:repairs?2:district(s).level>=30?1:0,
   energy:r.power<r.need?3:energyOpinion(s)>0?2:r.active||r.dc>1?1:0,
-  river:s.river<90||water.temp>=28?1:0,port:3-water.count,
+  river:s.river<=0?4:s.river<=30?3:s.river<=60?2:s.river<90||water.temp>=28?1:0,port:3-water.count,
   science:s.study?.ready?'ready':s.study?'research':s.nodes.at(-1)||(tiles.some(t=>t.t===7)?'lab':''),
-  promo:s.promo?'campaign':s.lastPromo?'end':s.tokens>=quota(s)?'limit':'',
-  watch:s.march.length?3:s.dispersed?2:guardCount(s)?1:0,
-  market:s.contract?'order':s.lastContract?'result':clock(s.time).peak?'peak':''
+  promo:s.promo?'campaign'+s.promo.until:s.tokens>=quota(s)?'limit':s.lastPromo?.until>s.time-DAY/3?'end'+s.lastPromo.until:'',
+  watch:s.march.length?'march'+s.march.at(-1).start:s.dispersed?'quiet'+s.dispersed:guardCount(s)?1:0,
+  market:s.contract?'order'+s.contract.deadline:s.lastContract?.deadline>s.time-DAY/4?'result'+s.lastContract.deadline:clock(s.time).peak?'peak'+r.climate.day:'',
+  park:s.land.taps[parkIndex],heritage:!!s.land.plots[museum.k],
+  deal:s.land.council.deals&&s.land.council.deals+(favored(s)?'on':'off')
  }
 }
-export const hasNews=(s,r)=>Object.entries(newsTopics(s,r)).some(([key,value])=>value&&s.readTopics?.[key]!==value)
+// Keep an expired signature until the underlying event changes. Otherwise a
+// permanent change (e.g. a demolished museum) would be republished every day.
+export function updateFeed(s,r,read=false){
+ const topics=newsTopics(s,r),history=s.feed??={},posts=[]
+ for(const [key,value] of Object.entries(topics)){
+  const previous=history[key]
+  if(previous?.value!==value){
+   const recovery=previous?.value&&!value&&['port','fish','crops'].includes(key)
+   history[key]={value,at:s.time,recovery:!!recovery,read:!previous&&s.readTopics?.[key]===value}
+  }
+  const item=history[key]
+  if(!value&&!item.recovery)continue
+  if(key==='crops'&&s.land.plots[farmLot.k])continue
+  const ongoing=(key==='watch'||key==='streets')&&s.march.length
+  if(!ongoing&&s.time-item.at>=(item.recovery?DAY/3:DAY))continue
+  if(read||value&&s.readTopics?.[key]===value)item.read=true
+  posts.push({key,...item})
+ }
+ // Migrate the previous save format once.
+ delete s.readTopics
+ return {topics,posts:posts.sort((a,b)=>b.at-a.at)}
+}
+export const hasNews=(s,r)=>updateFeed(s,r).posts.some(item=>!item.read)
+export function recentIssues(s){
+ const day=weather(s.time).day
+ return (s.issues||[]).filter(issue=>{
+  const age=issue.publishedAt==null?day-issue.day:(s.time-issue.publishedAt)/DAY
+  return !issue.delivered||age<(issue.unread?3:1)
+ })
+}
 import {cash,dollars} from './money.js'
 const row=(label,value)=>`<div class="step"><span>${label}</span><b>${value}</b></div>`
 const meter=p=>`<div class="meter"><span style="width:${p}%"></span></div>`
@@ -69,6 +101,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   },'primary',s.cash<specs(t,lv).service])
   if(!max)buttons.push(['Melhorar · '+cash(cost),()=>{
    if(!upgrade(s,k))return
+   cue('upgrade')
    world.sync(s)
    inspect(k,back)
   },expired?'':'primary',s.cash<cost])
@@ -80,6 +113,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    const label=!n?'Alambrado completo':n>remaining?'Limite de barreiras':'Cercar · '+n+(n===1?' trecho':' trechos')+' · '+cash(cost)
    buttons.push([label,()=>{
     if(!enclose(s,k))return
+    cue('build')
     world.sync(s);close();say('Alambrado completo · '+cash(cost))
    },'',!allowed])
   }
@@ -109,7 +143,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    <p class="fine">Déficit elétrico reduz produção e pesquisa.</p>`
   const buttons=[]
   if(r.capacity)buttons.push(['Aplicar distribuição',()=>{
-   setGrid(s,mode,allocation);close()
+   setGrid(s,mode,allocation);cue('confirm');close()
    say('Rede ajustada · '+options.find(a=>a[0]===mode)[1])
   },'primary'])
   const lock=availability(s,6).reason
@@ -156,14 +190,13 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const buttons=available?[]:[[lock?'Marketing · '+lock:'Construir marketing · $220 mil',()=>place(4),'primary',!!lock]]
   panel('marketing','Aprovação '+approval(s)+'% · '+cash(s.cash),'Marketing',body+'<p class="fine">Água em milésimos de unidade por segundo. Cada ponto do rio vale 10 unidades. Só uma campanha por vez.</p>',[...buttons,['Voltar ao vale',close]])
   campaigns.forEach((c,i)=>on('promo'+i,()=>{
-   if(promote(s,i)){close();say(c.name+' · +'+c.approval+' de aprovação por '+c.duration+' s')}
+   if(promote(s,i)){cue('confirm');close();say(c.name+' · +'+c.approval+' de aprovação por '+c.duration+' s')}
   }))
  }
  function phone(indices=false){
   const s=get(),r=rates(s),w=r.climate,next=weather(s.time,1),report=protestReport(s,r)
-  const topics=newsTopics(s,r)
+  const {topics,posts:recent}=updateFeed(s,r,indices!==true)
   if(indices!==true){
-   s.readTopics=topics
    s.readDay=w.day;s.readBulletin=s.bulletin
    if(w.next-s.time<=10)s.forecastRead=w.day
   }
@@ -180,7 +213,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    ${media('weather','Tempo no vale')}
    <h3>${w.title}</h3><p>${w.story}</p><div class="tomorrow">Amanhã · ${next.name} · ${next.temp}°
    ${later?`<br>Depois de amanhã · ${later.name} · ${later.temp}°`:''}</div></article>`
-  const issues=s.issues||[]
+  const issues=recentIssues(s)
   const extra=issues.map((issue,i)=>{
    const story=article(issue)
    return `<article class="storyPost archived"><div class="postMeta"><b>${issue.unread?'LER AGORA':'EDIÇÃO EXTRA'}</b><small>Dia ${issue.day}</small></div>
@@ -234,13 +267,13 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
    'As máquinas mais perto das casas incomodam mais. A barreira acústica ajuda a vizinhança a dormir e rende aprovação. Só não esqueça da manutenção a cada três minutos.',
    ['newsNoise','Ver isolamento'])
   const promo=post('DB','Defesa do Bolso','Planos',
-   s.promo?s.promo.name+' no vale!':s.tokens>=quota(s)?'Acabaram os tokens no meio da frase!':'Quanto custa perguntar ao Ipê?',
+   s.promo?s.promo.name+' no vale!':s.tokens>=quota(s)?'Acabaram os tokens no meio da frase!':'Fim da oferta, de volta ao plano',
    (s.promo?'A oferta acaba em '+Math.ceil(s.promo.until-s.time)+' segundos. A empresa paga a diferença. ':
     'O plano custa '+dollars(effects(s).monthly)+' por mês. A cota volta à meia-noite. ')+
    (s.era<2?'No nível 3, o marketing pode oferecer um agrado à clientela.':'Promoções animam a clientela, mas a conta de água e luz também cresce.'),['newsAds','Ver campanhas'])
   const market=post('BM','Balcão de negócios',clock(s.time).peak?'Pico':'Economia',
-   s.contract?'Tem entrega no forno':s.lastContract?.delivered?'Chegou o bônus!':'Quem quer um trabalho extra?',
-   (s.contract?'O pedido de '+s.contract.name+' vence em '+Math.ceil(s.contract.deadline-s.time)+' segundos. ':'Os contratos dão bônus por serviço entregue no prazo. ')+
+   s.contract?'Tem entrega no forno':topics.market.toString().startsWith('peak')?'A hora de ouro dos servidores':s.lastContract?.delivered?'Chegou o bônus!':'A entrega perdeu o prazo',
+   (s.contract?'O pedido de '+s.contract.name+' vence em '+Math.ceil(s.contract.deadline-s.time)+' segundos. ':topics.market.toString().startsWith('result')?s.lastContract.name+(s.lastContract.delivered?' rendeu '+cash(s.lastContract.bonus)+' de bônus. ':' ficou sem bônus. '):'Os contratos dão bônus por serviço entregue no prazo. ')+
    'Das seis às dez da noite a computação rende mais. O relógio não dá desconto se os servidores pararem.', ['newsContracts','Ver contratos'])
   const dockButton=(id,name,path)=>`<button id="${id}" aria-label="${name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${name}</button>`
   const tabs=`<nav id="phoneTabs">${dockButton('newsTab','Notícias','M4 3h13v17H4zM17 8h4v10q0 2-4 2M7 7h7m-7 4h7m-7 4h4')}
@@ -254,15 +287,10 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   const parkNews=s.land.taps[parkIndex]?post('PS','Voz da Serra','Parque','Até o pedalinho entrou em greve',
    'A empresa puxou um cano até a cachoeira. Os banhistas trocaram as boias por cartazes e o clube de pesca agora se reúne na porta do datacenter.'):''
   const saved=unread=>extra.filter((_,i)=>issues[i].unread===unread).join('')
-  const posts=[
-   saved(true),report.marching&&streets+watch,today,
-   !report.marching&&topics.streets&&streets,
-   topics.fish&&fish,dry&&crops,parkNews,heritage,deal,
-   topics.noise&&publicPost,topics.energy&&energy,
-   topics.river&&river,topics.port&&port,
-   topics.science&&science,topics.promo&&promo,
-   !report.marching&&topics.watch&&watch,topics.market&&market,saved(false)
-  ].filter(Boolean)
+  const stories={streets,fish,crops,park:parkNews,heritage,deal,noise:publicPost,energy,river,port,science,promo,watch,market}
+  const posts=[saved(true),report.marching&&streets+watch,today,
+   ...recent.filter(({key})=>!report.marching||!['watch','streets'].includes(key)).map(({key})=>stories[key]),
+   saved(false)].filter(Boolean)
   const body=`<section class="edition" aria-label="Feed do Vale">${posts.join('')}
    ${posts.length>2?'<button id="topFeed">Voltar ao início ↑</button>':''}</section>`
   const data=`<div id="phoneData"><section><small>NÍVEL ${s.era+1}</small><h3>Vale do Ipê</h3>

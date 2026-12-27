@@ -1,4 +1,31 @@
 #train strong svg{display:block}
+#preferences section{min-width:0}
+#preferences .smallButtons+.kicker{margin-top:12px}
+@media(min-width:660px){
+ #modal:has(#preferences){width:min(785px,100%);display:grid;grid-template-columns:1fr 1.3fr 1fr;column-gap:10px}
+ #modal:has(#preferences)>:not(button){grid-column:1/-1}
+ #preferences{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;align-items:start}
+ #preferences #saveStatus{margin:0 0 7px}
+ #preferences #soundMix{margin:10px 0 0}
+ #preferences #soundMix label{min-height:35px}
+ #preferences #quality button{margin-top:4px;padding:10px 3px}
+ #modal:has(#preferences)>button{align-self:stretch}
+}
+@media(min-width:660px) and (max-height:480px){
+ #modal:has(#preferences){padding:12px 16px}
+ #modal:has(#preferences)>h2{font-size:21px;margin:2px 0 8px}
+ #modal:has(#preferences) button{font-size:12px;padding:9px 3px}
+ #preferences #soundMix label{min-height:29px}
+ #preferences .smallButtons+.kicker{margin-top:5px}
+ #preferences #wardrobe{margin:3px 0}
+}
+#wardrobe{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 4px}
+#modal #wardrobe button{margin:0;min-width:0;display:block;background:radial-gradient(ellipse at 50% 38%,#304c63,#152737 80%);padding:4px 0 7px;border-radius:14px;box-shadow:inset 0 0 0 1px #3c5367;font-size:12px;color:#d3e5f2}
+#modal #wardrobe [aria-pressed=true]{box-shadow:inset 0 0 0 2px #c1fa52;background:radial-gradient(ellipse at 50% 38%,#4c685b,#203740);color:#d3ff83}
+#wardrobe .pipeBot{margin:auto;width:88%;max-height:76px}
+#wardrobe button:not(:hover):not([aria-pressed=true]) *{animation-play-state:paused}
+@media(max-height:540px){#wardrobe .pipeBot{max-height:64px}}
+@media(prefers-reduced-motion:reduce){#wardrobe *{animation:none!important}}
 #pipe{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;overflow:hidden}
 #pipe[data-mood=guide]{pointer-events:auto;background:#081d3042}
 #spotlight{position:absolute;border:2px solid #d3ff91;box-shadow:0 0 0 2000px #040e215e,0 0 0 7px #c2ff5544;border-radius:18px;animation:guideHalo 1.5s infinite ease-in-out}

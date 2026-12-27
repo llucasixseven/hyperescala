@@ -1,7 +1,7 @@
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=p=>readFileSync(p,'utf8')
-const result=await build({entryPoints:['src/main.js'],bundle:true,write:false,minify:true,target:'es2020',legalComments:'inline'})
+const result=await build({entryPoints:['src/main.js'],loader:{'.mp3':'dataurl'},bundle:true,write:false,minify:true,target:'es2020',legalComments:'inline'})
 let css=['style','expansion','controls','city','press','assistant','network','cadastre'].map(name=>read('src/'+name+'.css')).join('\n')
 for(const [f,w,s] of [['barlow',900,'italic'],['inter',500,'normal'],['inter',600,'normal'],['inter',700,'normal'],['inter',800,'normal']]){
  const data=readFileSync('node_modules/@fontsource/'+f+'/files/'+f+'-latin-'+w+'-'+s+'.woff2').toString('base64')

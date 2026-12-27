@@ -6,7 +6,7 @@ export function headlines(s){
  const {temp,day}=weather(s.time),pop=approval(s)
  const issues=s.issues??=[]
  function print(kind,value){
-  issues.unshift({kind,value,day,unread:true})
+  issues.unshift({kind,value,day,publishedAt:s.time,unread:true})
  }
  if(temp>42&&!issues.some(a=>a.kind==='heat'&&a.value>=temp))print('heat',temp)
  for(const [kind,current,limits] of [['planet',s.planet,[10,25,50,75]],['public',pop,[10,25,40]]]){

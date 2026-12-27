@@ -1,0 +1,154 @@
+// A single user-activated context for the valley, interface and assistant.
+const storage='hyperescala.audio.v1'
+const volumes={music:31,ambient:74,ui:55}
+try{
+ const saved=JSON.parse(localStorage.getItem(storage))
+ for(const key in volumes)if(Number.isFinite(saved?.[key]))volumes[key]=Math.max(0,Math.min(100,saved[key]))
+}catch{}
+let ctx,ambient,music,ui,assets,last=-Infinity,muted=false
+const layers={}
+const ramp=(param,value,seconds=.09)=>param.setTargetAtTime(value,ctx.currentTime,seconds)
+function balance(){
+ if(!ctx)return
+ ramp(ambient.gain,muted?0:volumes.ambient/100)
+ ramp(ui.gain,volumes.ui/100,.02)
+ ramp(music.gain,volumes.music/100*(muted?.58:.87),.21)
+}
+function channel(to){
+ const node=ctx.createGain()
+ node.gain.value=0;node.connect(to)
+ return node
+}
+async function loop(key,url){
+ const raw=atob(url.slice(url.indexOf(',')+1))
+ const bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ const buffer=await ctx.decodeAudioData(bytes.buffer)
+ function start(name,offset){
+  const source=ctx.createBufferSource()
+  source.buffer=buffer;source.loop=true
+  if(name==='music')source.connect(music)
+  else{
+   const filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.()
+   const gain=channel(ambient)
+   filter.type='lowpass';filter.Q.value=-3
+   source.connect(filter)
+   if(pan){filter.connect(pan);pan.connect(gain)}else filter.connect(gain)
+   layers[name]={source,filter,pan,gain}
+  }
+  source.start(0,offset)
+ }
+ start(key,0)
+ // Crowds are the same residents heard from a different position in the valley.
+ if(key==='people')start('march',buffer.duration*.48)
+}
+function unlock(){
+ if(!ctx){
+  const Context=globalThis.AudioContext||globalThis.webkitAudioContext
+  if(!Context)return
+  try{ctx=new Context()}catch{return}
+  music=channel(ctx.destination);ambient=channel(ctx.destination);ui=channel(ctx.destination)
+  balance()
+  for(const [key,url] of Object.entries(assets))loop(key,url).catch(()=>console.warn('Áudio indisponível',key))
+ }
+ if(ctx.state!=='running'&&!document.hidden)ctx.resume().catch(()=>{})
+}
+export function voiceContext(){return ctx}
+export function listen(now,world,s,paused){
+ if(!ctx)return
+ if(muted!==paused){muted=paused;balance()}
+ if(paused||now-last<80||!volumes.ambient)return
+ last=now
+ const mix=world.soundscape(s)
+ for(const [key,node] of Object.entries(layers)){
+  const sound=mix[key]
+  ramp(node.gain.gain,(sound?.gain||0)*({people:.8,march:.99,river:.53,motor:.82}[key]),.115)
+  if(!sound)continue
+  ramp(node.filter.frequency,sound.cutoff)
+  if(node.pan)ramp(node.pan.pan,sound.pan)
+  ramp(node.source.playbackRate,sound.rate,.22)
+ }
+}
+
+// Frequency sweeps in milliseconds, short enough for repeated taps.
+const effects={
+ tap:[[590,350,58,.062]],open:[[326,620,117,.066]],close:[[489,263,109,.062]],
+ phone:[[325,781,160,.065],[835,945,85,.032,66]],
+ pocket:[[700,311,141,.057],[168,103,74,.084,121]],
+ select:[[721,894,79,.051]],turn:[[352,466,72,.048],[568,426,56,.04,58]],
+ confirm:[[498,658,100,.068],[771,932,146,.055,72]],
+ upgrade:[[345,587,134,.077],[655,802,160,.055,62],[976,1176,177,.037,137]],
+ build:[[159,72,162,.125],[568,273,81,.061,37],[823,938,115,.038,115]],
+ error:[[233,127,122,.082],[207,133,119,.065,96]],
+ boost:[[141,625,242,.078],[295,873,171,.036,73]],
+ down:[[559,116,240,.07]],news:[[865,981,128,.047],[1082,1193,155,.04,99]],
+ warning:[[387,298,142,.066],[440,319,165,.065,164]],
+ paper:[[194,76,214,.112,215]],remove:[[251,48,289,.109]],
+ slide:[[668,590,43,.032]],signal:[[725,1243,103,.056],[1120,1520,152,.027,75]]
+}
+function play(name){
+ if(!ctx||document.hidden||!volumes.ui)return
+ for(const [f0,f1,d,volume,wait=0] of effects[name]){
+  const wave=ctx.createOscillator(),out=channel(ui),t=ctx.currentTime+wait/1000,end=t+d/1000
+  wave.type=f0<270?'triangle':'sine'
+  wave.frequency.setValueAtTime(f0,t);wave.frequency.exponentialRampToValueAtTime(f1,end)
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(volume,t+.007)
+  out.gain.exponentialRampToValueAtTime(.0001,end)
+  wave.connect(out);wave.start(t);wave.stop(end+.005)
+ }
+ if(name==='paper'||name==='remove'){
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),out=channel(ui),t=ctx.currentTime
+  const b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.45),ctx.sampleRate),raw=b.getChannelData(0)
+  for(let i=0;i<raw.length;i++)raw[i]=Math.random()*2-1
+  src.buffer=b;filter.type='bandpass';filter.frequency.value=name==='paper'?2400:315
+  src.connect(filter);filter.connect(out)
+  out.gain.setValueAtTime(.001,t);out.gain.linearRampToValueAtTime(.073,t+.135);out.gain.exponentialRampToValueAtTime(.0001,t+.44)
+  src.start()
+ }
+}
+// One cue per interaction, even when it closes one modal and opens another.
+let queued
+export function cue(name,priority=2){
+ if(!ctx||queued?.priority>priority)return
+ if(!queued)setTimeout(()=>{play(queued.name);queued=null},0)
+ queued={name,priority}
+}
+export function installAudio(clips){
+ assets=clips
+ for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,unlock,true)
+ document.addEventListener('visibilitychange',()=>{
+  if(ctx)(document.hidden?ctx.suspend():ctx.resume()).catch(()=>{})
+ })
+ document.addEventListener('click',e=>{
+  const button=e.target.closest('button')
+  if(!button||button.disabled)return
+  if(button.getAttribute('aria-disabled')==='true')return cue('error')
+  const key=button.id
+  if(key==='boost'||key==='botSound')return
+  if(key==='turnLeft'||key==='turnRight')return cue('turn')
+  if(key==='shop')return cue(button.getAttribute('aria-expanded')==='true'?'close':'open')
+  if(button.classList.contains('product'))return cue('select')
+  cue('tap',0)
+ },true)
+ let changed=0
+ document.addEventListener('input',e=>{
+  if(e.target.type==='range'&&performance.now()-changed>90){changed=performance.now();cue('slide',0)}
+ },true)
+ document.addEventListener('change',e=>{
+  if(e.target.matches('select,input[type=checkbox]'))cue('tap',0)
+ },true)
+}
+export const mixer=`<fieldset id="soundMix"><legend>Som</legend>${Object.entries({music:'Música',ambient:'Ambiente',ui:'Interface'}).map(([id,name])=>
+ `<label>${name}<input type="range" data-volume="${id}" min="0" max="100"><output></output></label>`).join('')}</fieldset>`
+export function bindMixer(){
+ for(const slider of document.querySelectorAll('#soundMix input')){
+  const key=slider.dataset.volume
+  slider.value=volumes[key]
+  const label=()=>slider.nextElementSibling.textContent=slider.value+'%'
+  label()
+  slider.oninput=()=>{
+   volumes[key]=+slider.value;label();balance()
+   try{localStorage.setItem(storage,JSON.stringify(volumes))}catch{}
+  }
+ }
+}

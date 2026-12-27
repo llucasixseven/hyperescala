@@ -249,6 +249,10 @@ export function valley(scene){
  updateVisibility(camera,shadows)
  guideMesh.visible=buildMode
  city(s,camera,shadows,time)
+ for(const h of parcels){
+  const a=s.lots[h.id]
+  h.lot.visible=a.sold&&!s.tiles[h.key]&&s.time>=a.time+districts[h.key].duration
+ }
  lots(camera)
  if(!photo)commute(time,camera)
  riverMesh.position.y=glints.position.y=waterY(s.river)-waterY(100)
@@ -260,6 +264,8 @@ export function valley(scene){
  }
  animate.parcels=parcels
  animate.models=models
+ animate.cars=cars
+ animate.people=walk.people
  animate.sync=s=>{
  for(const h of parcels){
  const a=s.lots[h.id],empty=a.sold&&!s.tiles[h.key]

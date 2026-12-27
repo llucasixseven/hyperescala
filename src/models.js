@@ -4,8 +4,9 @@ const cube=new T.BoxGeometry(), drum=new T.CylinderGeometry(.5,.5,1,12), cone=ne
 const solid=new T.MeshStandardMaterial({roughness:.89}), glow=new T.MeshBasicMaterial({toneMapped:false}), shade=new T.MeshBasicMaterial({color:0x162538,transparent:true,opacity:.19,depthWrite:false}),glass=new T.MeshBasicMaterial({transparent:true,opacity:.52,depthWrite:false})
 const obj=new T.Object3D()
 export function batch(){
- let rotors=[],buckets=new Map(),ox=0,oy=0,oz=0,scale=1
+ let rotors=[],buckets=new Map(),ox=0,oy=0,oz=0,scale=1,tree
  function at(x=0,y=0,z=0,s=1){ox=x;oy=y;oz=z;scale=s}
+ function trunk(x,z){tree=x==null?null:[ox+x*scale,oz+z*scale]}
  function b(x,y,z,w,h,d,c,rx=0,ry=0,rz=0,g=cube){
  const mat=g===soft?ao:c==='ao'?shade:c[0]==='!'?glow:solid,k=mat.id+'-'+g.id
  if(!buckets.has(k))buckets.set(k,{g,mat,a:[]})
@@ -13,16 +14,19 @@ export function batch(){
  obj.rotation.set(rx,ry,rz,'XYZ')
  obj.scale.set(w*scale,h*scale,d*scale)
  obj.updateMatrix()
- buckets.get(k).a.push([obj.matrix.clone(),new T.Color(c==='ao'?'white':c.replace('!',''))])
+ const bucket=buckets.get(k)
+ if(tree)(bucket.trees??={})[bucket.a.length]=tree
+ bucket.a.push([obj.matrix.clone(),new T.Color(c==='ao'?'white':c.replace('!',''))])
  }
  function cyl(x,y,z,w,h,c,taper=false){b(x,y,z,w,h,w,c,0,0,0,taper?cone:drum)}
  function shadow(x,y,z,w,d){b(x,y,z,w,1,d,'white',0,0,0,soft)}
  function round(x,y,z,w,h,d,c,rx=0,ry=0,rz=0){b(x,y,z,w,h,d,c,rx,ry,rz,bevel)}
  function done(ghost=false){
  const group=new T.Group()
- buckets.forEach(({g,mat,a})=>{
+ buckets.forEach(({g,mat,a,trees})=>{
  if(ghost&&(mat===shade||mat===ao))return
  const mesh=new T.InstancedMesh(g,ghost?glass:mat,a.length)
+ if(trees)mesh.userData.trees=trees
  a.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
  mesh.castShadow=mesh.receiveShadow=!ghost&&mat===solid
  if(mat===ao||mat===shade)mesh.raycast=()=>{}
@@ -46,7 +50,7 @@ export function batch(){
  }
  return group
  }
- return {at,b,cyl,done,shadow,round,rotors}
+ return {at,b,cyl,done,shadow,round,rotors,trunk}
 }
 export function release(o){o.removeFromParent();o.traverse(m=>{if(m.isInstancedMesh)m.dispose()})}
 const dark='#233448',steel='#597183',white='#e9f0ee',silver='#aebfca',orange='#ff6926',blue='#2273c2',cyan='!#57efff'

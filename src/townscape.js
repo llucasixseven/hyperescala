@@ -1,132 +1,13 @@
 import {drawProperty,propertyModel} from './architecture.js'
 import * as T from 'three'
 import {batch,release,chainLink} from './models.js'
-import {pine,rock} from './shapes.js'
+import {clearance} from './clearance.js'
 import {properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
 import {sceneryVisibility} from './visibility.js'
 import {pond} from './ponds.js'
 import {mountainPark} from './park.js'
 
-const clamp=n=>Math.max(0,Math.min(1,n))
-const asphalt='#343e48',steel='#667684'
-const hub=new T.CylinderGeometry(.5,.5,1,12)
 const translucent=new T.MeshBasicMaterial({transparent:true,opacity:.14,depthWrite:false})
-// Reuse the actual property for demolition. Layers pivot around the site,
-// so the upper storey and roof can detach as the excavator strikes.
-function demolition(root,p){
- const lower=batch(),upper=batch()
- const split=p.kind==='museum'?1.17:.5
- for(const layer of [lower,upper])layer.at(-p.cx,0,-p.cz)
- const place=method=>(x,y,...args)=>{
-  if(y>.055)(y>=split?upper:lower)[method](x,y,...args)
- }
- drawProperty({b:place('b'),cyl:place('cyl'),shadow(){}},p)
- const body=lower.done(),roof=upper.done()
- root.add(body,roof)
- return {body,roof}
-}
-function grove(p,x,z,seed){
- const i=seed%4
- p.cyl(x,.26,z,.089,.51,'#735032')
- if(i===0||i===2){
-  for(let j=0;j<3;j++)p.b(x,.44+j*.22,z,.655-.09*j,.536,.65-.1*j,['#16594a','#227452','#4a9944'][j],0,j*.84,0,pine)
- }else{
-  const c=seed%7===0?'#e58529':i===1?'#7daa36':'#398447'
-  p.b(x,.627,z,.682,.65,.676,c,.2,seed,.11,rock)
-  p.b(x+.173,.712,z-.067,.488,.499,.53,c,.32,seed/2,.24,rock)
-  p.b(x-.118,.846,z+.03,.494,.413,.476,seed%7===0?'#f5ac3a':'#92bf43',.31,seed,.2,rock)
- }
-}
-const seedOf=p=>Math.abs(p.x*151+p.z*79+31)
-function site(scene,p){
- const wood=p.kind==='trees',root=new T.Group()
- const yellow=wood?'#9dbc17':'#ffad15'
- root.name=wood?'Corte e retirada':'Demolição'
- root.position.set(p.cx,0,p.cz)
- scene.add(root)
- const part=(parent,fn)=>{
-  const q=batch();fn(q)
-  const m=q.done();parent.add(m);return m
- }
- const {body,roof}=wood?{body:part(root,q=>grove(q,0,0,seedOf(p)))}:demolition(root,p)
- const size=p.kind==='museum'?1.68:wood?1:1.18
- const crawler=part(root,q=>{
-  q.shadow(0,.031,0,.651,.494)
-  for(const z of [-.114,.114]){
-   if(wood){
-    for(const x of [-.16,.16]){
-     q.b(x,.105,z,.199,.107,.199,asphalt,Math.PI/2,0,0,hub)
-     q.b(x,.105,z,.102,.12,.102,'#fab425',Math.PI/2,0,0,hub)
-    }
-   }else{
-    q.round(0,.086,z,.462,.135,.081,asphalt)
-    for(let j=-2;j<=2;j++)q.cyl(.082*j,.16,z,.051,.015,steel)
-   }
-  }
-  q.round(0,.207,0,.438,.13,.302,yellow)
-  q.round(-.083,.35,.033,.211,.212,.192,'#264352')
-  q.b(-.083,.47,.033,.252,.028,.221,yellow)
-  q.b(-.08,.33,.137,.145,.131,.02,'#83c7d5')
-  q.cyl(-.169,.515,.022,.052,.064,'!#ffa02e')
- })
- const arm=part(crawler,q=>{
-  q.round(.244,0,0,.53,.069,.071,yellow)
-  q.b(.215,.055,0,.318,.026,.034,steel)
- })
- arm.position.set(.091,.29,0)
- const elbow=part(arm,q=>q.round(.18,0,0,.399,.057,.066,yellow))
- elbow.position.x=.483
- const tool=part(elbow,q=>{
-  if(wood){
-   q.b(0,0,0,.09,.264,.432,steel)
-   q.b(.037,-.121,0,.119,.038,.45,'#e2e7dd')
-  }else{
-   q.round(0,-.073,0,.106,.202,.212,asphalt)
-   for(let i=-2;i<=2;i++)q.b(-.047,-.177,i*.041,.137,.038,.022,steel)
-  }
- })
- tool.position.x=.352
- const debris=Array.from({length:12},(_,i)=>part(root,q=>{
-  if(wood&&i<4){
-   q.b(0,0,0,.344,.077,.077,'#915635')
-   q.b(.176,0,0,.009,.061,.061,'#e4b16f')
-  }else q.b(0,0,0,.128,.079,.114,wood?'#8baa46':i%2?'#aa5c39':'#e5c68a',0,i,.3,rock)
- }))
- const dust=part(root,q=>{
-  for(let i=0;i<9;i++)q.b(Math.sin(i*5)*.264,i*.045,.16*Math.cos(i*5),.184,.167,.204,'#d4c09a',0,i,.3,rock)
- })
- return {root,update(u){
-  const hit=clamp((u-.26)/.42),tidy=clamp((u-.69)/.31)
-  const stroke=Math.sin(u*Math.PI*6)
-  crawler.position.set(size*(-.618+.305*clamp(u*4)+tidy*.31),0,.465*size)
-  crawler.rotation.y=.91
-  crawler.scale.setScalar(size*(1-clamp((u-.91)*11)))
-  arm.rotation.z=wood?.22+.12*stroke:1.12-.76*hit+.38*stroke
-  elbow.rotation.z=wood?-1.17:-1.55+.23*stroke
-  tool.rotation.z=-arm.rotation.z-elbow.rotation.z+(wood?0:.4*stroke)
-  if(wood){
-   body.rotation.z=1.52*hit*hit
-   body.scale.setScalar(1-clamp((u-.656)*10))
-  }else{
-   roof.rotation.z=.63*hit
-   roof.position.set(.22*hit,-.39*size*hit*hit,0)
-   roof.scale.x=1-.4*hit
-   body.rotation.x=-.44*hit
-   body.scale.y=1-.93*hit
-   body.position.z=-.156*hit
-   roof.visible=body.visible=hit<1
-  }
-  for(const [i,d] of debris.entries()){
-   const t=clamp((hit-.05*(i%7))*1.65)
-   d.visible=t>0&&tidy<.95
-   d.position.set((i%3-1)*.242*t+tidy*.42,.075+Math.sin(t*Math.PI)*(.22+i*.017),Math.sin(i*2)*.297*t)
-   d.rotation.z=wood&&i<4?-.24:t*i
-   d.scale.setScalar(1-tidy)
-  }
-  dust.position.y=.05+hit*.221
-  dust.scale.setScalar(size*Math.sin(hit*Math.PI)*(.81+.18*stroke))
- }}
-}
 export function townscape(scene,p,models){
  const pools=sources.map((_,i)=>i===parkIndex?mountainPark(scene):pond(scene,i)),works=new Map()
  for(const a of properties){
@@ -137,7 +18,7 @@ export function townscape(scene,p,models){
  let state,version=-1,blocks,front,fence,visibility,shape='',damage='',angle=-1
  function refresh(s){
   const jobs=properties.filter(a=>a.kind==='home'?s.lots[a.id].sold&&s.lots[a.id].progress<1:s.land.plots[a.k]&&!s.land.plots[a.k].done)
-  const signature=Object.keys(s.land.plots).join('/')+'|'+jobs.map(p=>p.k).join('/')+(jobs.length?angle:'')
+  const signature=Object.keys(s.land.plots).join('/')+'|'+jobs.map(p=>p.k+(works.has(p.k)?'*':'')).join('/')+(jobs.length?angle:'')
   if(!blocks||shape!==signature){
    shape=signature
    if(blocks)release(blocks)
@@ -149,10 +30,14 @@ export function townscape(scene,p,models){
     const obj=models.get(k)
     if(obj)obj.visible=!s.land.plots[k]
     if(s.land.plots[k]){
+     if(!cleared(s,a)){
+      if(!works.has(k))q.b(a.cx,.005,a.cz,a.w-.04,.025,a.d-.04,'#b69a62')
+      continue
+     }
      for(const part of a.cells){
       const {x,z}=districts[part]
-      q.round(x,.007,z,.988,.039,.988,cleared(s,a)?'#c5c18a':'#bc915d')
-      if(cleared(s,a))for(const i of [-1,1])q.b(x+i*.47,.031,z,.016,.012,.959,'#e4dfa1')
+      q.round(x,.007,z,.988,.039,.988,'#c5c18a')
+      for(const i of [-1,1])q.b(x+i*.47,.031,z,.016,.012,.959,'#e4dfa1')
      }
     }else{
      const pen=jobs.some(p=>Math.hypot(a.cx-p.cx,a.cz-p.cz)<1.94&&
@@ -180,8 +65,11 @@ export function townscape(scene,p,models){
   fence=q.done();scene.add(fence)
  }
  function sync(s){
-  if(s!==state){version=-1;state=s}
-  if(version!==s.land.version){refresh(s);version=s.land.version;damage=''}
+  if(s!==state){
+   for(const w of works.values())release(w.root)
+   works.clear();version=-1;state=s;shape=''
+  }
+  if(version!==s.land.version)damage=''
   const f=s.land.fence
   const condition=f.level+':'+Object.values(f.parts).map(a=>a.hp===0?'x':a.hp<tiers[f.level-1].hp*.5?'d':'o').join('')
   if(damage!==condition){rails(s);damage=condition}
@@ -190,15 +78,16 @@ export function townscape(scene,p,models){
    if(!job||a.kind==='home'&&!job.sold||job.done)continue
    const start=job.start??job.time
    if(s.time>=start+a.duration)continue
-   if(!works.has(a.k))works.set(a.k,site(scene,a))
+   if(!works.has(a.k))works.set(a.k,clearance(scene,a,models.get(a.k)))
    works.get(a.k).update((s.time-start)/a.duration)
   }
   for(const [k,w] of works){
    const p=districts[k],job=p.kind==='home'?s.lots[p.id]:s.land.plots[k]
    if(!job||p.kind==='home'&&!job.sold||s.time>=(job.start??job.time)+p.duration){
-    release(w.root);works.delete(k)
+    release(w.root);works.delete(k);version=-1
    }
   }
+  if(version!==s.land.version){refresh(s);version=s.land.version}
  }
  return (s,camera,shadows,time)=>{
   const forward=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,2)

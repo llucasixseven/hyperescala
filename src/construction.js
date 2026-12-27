@@ -2,6 +2,7 @@ import {buildings,catalog,availability,eras,key,moveError,relocate,build} from '
 import {level} from './systems.js'
 import {edgeRotation} from './barriers.js'
 import thumbs from './thumbs.json'
+import {cue} from './sound.js'
 
 const $=id=>document.getElementById(id)
 import {cash} from './money.js'
@@ -41,7 +42,8 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
  }
  function installEdge(x,z){
   const s=get(),err=build(s,x,z,8)
-  if(err)return say(err)
+  if(err){cue('error');return say(err)}
+  cue('build')
   world().sync(s);hud();say('')
   const {reason}=availability(s,8)
   if(reason||s.cash<buildings[8][1]){
@@ -116,12 +118,12 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
  function place(x,z,drag=false){
   const error=moveError(get(),moving.from,x,z)
   if(error){
-   if(!drag)say(error)
+   if(!drag){cue('error');say(error)}
    return
   }
   moving.x=x;moving.z=z
   if(moving.edge)moving.rotation=edgeRotation(x)
-  if(!drag)say('')
+  if(!drag){cue('select');say('')}
  }
  function remove(){
   const s=get(),k=moving.from,t=selected.t
@@ -132,7 +134,8 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
     ['Demolir',()=>{
      const err=build(s,s.tiles[k].x,s.tiles[k].z,5)
      close()
-     if(err)return say(err)
+     if(err){cue('error');return say(err)}
+     cue('remove')
      world().sync(s);events()
     },'danger']
    ])
@@ -154,7 +157,8 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
  button('saveMove','check','Confirmar',()=>{
   const {from,x,z,rotation}=moving,s=get()
   const err=relocate(s,from,x,z,rotation)
-  if(err)return say(err)
+  if(err){cue('error');return say(err)}
+  cue('build')
   clear();world().sync(s);hud();say('Posição confirmada.',1200)
  })
  return {choose,clear,place,select,installEdge,position,tool:()=>tool,selected:()=>selected,moving:()=>moving,open:()=>!shelf.hidden}
