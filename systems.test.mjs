@@ -215,7 +215,9 @@ test('Só conexões ativas acendem, com avanço gradual e pulsos periódicos',()
  f.active=true
  assert.deepEqual(signal(f,190),{progress:.5,spark:.5})
  assert.deepEqual(signal(f,480),{progress:1,spark:-1})
- for(const t of [1540,6640])assert.deepEqual(signal(f,t),{progress:1,spark:.5})
+ for(const t of [1555,7505])assert.deepEqual(signal(f,t),{progress:1,spark:.5})
+ assert.equal(signal(f,1660).spark,-1)
+ assert.equal(signal({...f,depth:2},1660).spark,0)
 })
 test('Resumo altera a cota, Simulação acelera pesquisas e especializações mantêm a exigência da última era',()=>{
  const s=fresh()

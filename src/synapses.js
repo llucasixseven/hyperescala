@@ -205,7 +205,7 @@ function separate(fibers){
 
 export function openingPulse(s,fibers){
  const depth=fibers.reduce((max,f)=>owned(s,f.n)?Math.max(max,f.depth):max,0)
- const duration=depth?Math.min(740,depth*135+80):0
+ const duration=depth?Math.min(740,depth*158+90):0
  return {duration,step:duration/Math.max(1,depth)}
 }
 
@@ -222,8 +222,9 @@ export function signal(f,time){
  if(!f.active)return {progress:0,spark:-1}
  const progress=f.duration?Math.min(1,Math.max(0,(time-f.start)/f.duration)):1
  if(progress<1)return {progress,spark:progress||-1}
- const phase=(time-1450-f.family*634-(f.depth-1)*180)%5100
- return {progress,spark:phase>=0&&phase<180?phase/180:-1}
+ const travel=210
+ const phase=(time-1450-f.family*740-(f.depth-1)*travel)%5950
+ return {progress,spark:phase>=0&&phase<travel?phase/travel:-1}
 }
 
 // Count the root tool, its refinements and all descendant tools in its color.

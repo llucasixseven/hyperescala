@@ -70,7 +70,7 @@ function paths(fibers,uniforms,fine){
      float lag=.09*group+(1.-tip)*.31;
      front=1.-(age-lag)/.72-.2*smoothstep(.92,1.,age);
      float wave=params.x*2.39+group*3.14;
-     float phase=seconds*(1.08+.18*sin(wave))+wave+t*6.;
+     float phase=seconds*(.92+.15*sin(wave))+wave+t*6.;
      float fork=sin(3.14159*t/tip)*(1.-step(.99,tip));
      vec3 sway=vec3(sin(phase),cos(phase*.78+t*3.),sin(phase*.91-9.*t));
      sway*=sin(3.14159*t);
@@ -105,10 +105,10 @@ function paths(fibers,uniforms,fine){
     #if FINE
      if(t<front)discard;
      float head=1.-smoothstep(0.,.18,t-front);
-     gl_FragColor=vec4(mix(tint,vec3(1.),head*.82),min(1.,.39+flare*.37+head*.61)*fade);
+     gl_FragColor=vec4(mix(tint,vec3(1.),head*.7),min(1.,.39+flare*.31+head*.52)*fade);
     #else
      vec3 grey=mix(vec3(.12,.16,.22)+nearSide*vec3(.29,.31,.32),vec3(.83,.85,.89),state.z);
-     vec3 lit=mix(tint,vec3(1.),flare*.92+state.z*.07);
+     vec3 lit=mix(tint,vec3(1.),flare*.76+state.z*.07);
      gl_FragColor=vec4(state.x>0.&&t<=state.x?lit*(.28+.72*fade):mix(vec3(.038,.071,.12),grey,fade),1.);
     #endif
    }`
@@ -297,12 +297,13 @@ export function neuralScene(canvas,fibers){
    const c=id?colors[family]:lime
    if(progress===1){
     const impact=(1-growth)**3
-    light.add(f.point,c,ratio*(f.r*6+impact*(2*f.r+48)),.68+impact*1.95)
+    light.add(f.point,c,ratio*(f.r*6+impact*(2*f.r+48)),.58+impact*1.58)
    }
    if(flash>=0){
     const t=flash*(line.length-1),i=Math.floor(t)
     tmp.copy(line[i]).lerp(line[i+1],t-i)
-    light.add(tmp,c,ratio*38,2)
+    // Ease the glow at junctions where several pulses can overlap.
+    light.add(tmp,c,ratio*35,1.18+.42*Math.sin(Math.PI*flash))
    }
   }
   light.flush()

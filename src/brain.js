@@ -69,14 +69,14 @@ export function brain(stage,s,select,exit,view){
  function update(path){
   // Sandbox purchases may activate a whole chain. Animate it in path order.
   const now=performance.now(),at=now-(start??now)
-  const duration=reduce?0:Math.min(260,740/path.length)
+  const duration=reduce?0:Math.min(300,740/path.length)
   for(const [i,n] of path.entries()){
    const p=index.get(n.id),row=rows[p.family]
    totals.children[p.family].querySelector('b').textContent=++row.active
    p.active=true
    p.start=at+i*duration
    p.duration=duration
-   p.growTime=path.length===1?370:190
+   p.growTime=path.length===1?430:190
   }
   animate=dirty=true
  }
