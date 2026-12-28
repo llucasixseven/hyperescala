@@ -1,13 +1,14 @@
+import {buildings,build,invalid} from './game.js'
 import {office} from './office.js'
 import {cue} from './sound.js'
 import {workStatus,workPanel} from './work-status.js'
 import {cropStress} from './systems.js'
 import {cadastre,sheet,noAccess} from './cadastre.js'
 import {cash} from './money.js'
-import {adjacent,buyLand,fenceQuote,workFence,BRIBE,landQuote,
+import {PATH_TOOL,ENTRY_TOOL,gates,adjacent,buyLand,fenceQuote,workFence,BRIBE,landQuote,
  favored,payCouncil,park,parkIndex,connectPark,sources} from './land.js'
 const $=id=>document.getElementById(id)
-export function expansion({get,world,panel,close,events,town,say}){
+export function expansion({get,choose,world,panel,close,events,town,say}){
  let plan,preserve=false
  function focus(x,z,scale=1.35){close();world.focus(x,z,scale)}
  function council(rain=false){
@@ -77,24 +78,37 @@ export function expansion({get,world,panel,close,events,town,say}){
    (p.shore===parkIndex?'<p class="fine">Este terreno dá acesso ao lago. A instalação da bomba é opcional e provoca uma reação forte no bairro.</p>':p.shore!=null?'<p class="fine">A liberação conecta a rede à fonte '+sources[p.shore].name+'.</p>':'')+
    (!job&&ok&&s.cash<q.cost?'<p class="warn">Faltam '+cash(q.cost-s.cash)+'.</p>':''),buttons)
  }
- function fence(){
+ function fence(id){
   const s=get(),f=s.land.fence,q=fenceQuote(s)
   const status=q.current.name+' · Nível '+f.level
-  const buttons=[]
+  const doors=gates(s)
+  const tool=t=>()=>{close();choose(t)}
+  const selected=doors.find(d=>d.k===id&&!d.staffed)
+  const buttons=[
+   ['Editar caminhos',tool(PATH_TOOL),selected?'pathChoice':'pathChoice primary'],
+   ['Mover entrada',tool(ENTRY_TOOL),'pathChoice']
+  ]
+  if(selected){
+   const {x,z}=selected.part,tx=x-selected.dx/2,tz=z-selected.dz/2
+   const err=invalid(s,tx,tz,9)
+   buttons.unshift(['Adicionar guarita · '+cash(buildings[9][1])+(err?' · '+err:''),()=>{
+    const error=build(s,tx,tz,9)
+    if(error)return say(error)
+    cue('build');world.sync(s);close();events()
+   },'primary',!!err])
+  }
   const action=(label,id,locked=false)=>buttons.push([label+' · '+cash(q[id]),()=>{
    if(workFence(s,id)){cue('build');fence()}
-  },buttons.length?'':'primary',locked||s.cash<q[id]])
+  },'',locked||s.cash<q[id]])
   if(q.repair)action('Reparar danos','repair')
   if(q.next)action('Melhorar · '+q.next.name+' (nível '+q.next.era+')','upgrade',!s.sandbox?.free&&s.era+1<q.next.era)
   const total=Object.values(f.parts).reduce((n,a)=>n+a.hp,0)
   const hp=Math.round(total/(q.current.hp*q.count)*100)
-  const text=`<div class="step">Perímetro automático <b>${q.count} trechos</b></div>
-   <div class="step">Trechos sem proteção <b>${q.broken}</b></div>
-   <div class="step">Integridade do perímetro <b>${hp}%</b></div>
+  const text=`<div class="step">Portões <b>${doors.length} · ${doors.filter(d=>d.staffed).length} com guarita</b></div>
+   <div class="step">Gradil · ${q.count} trechos <b>${hp}% íntegro${q.broken?' · '+q.broken+' rompidos':''}</b></div>
    <div class="meter"><span style="width:${hp}%"></span></div>
-   <div class="step">Resistência por trecho <b>${q.current.hp} pts</b></div>
-   <p class="fine">O gradil acompanha as compras sem custo. Marchas procuram brechas. Um cerco fechado perde 1 a 6 pontos por segundo de ataque.</p>`
-  panel('fence',status+' · '+cash(s.cash),'Gradil',text,buttons)
+   <p class="fine">Um caminho junto ao gradil abre um portão. A guarita pode ser instalada ali ou em outra borda.</p>`
+  panel('fence',status+' · '+cash(s.cash),'Acessos do campus',text,buttons)
  }
  function intake(){
   const s=get()
@@ -118,5 +132,5 @@ export function expansion({get,world,panel,close,events,town,say}){
   plan=cadastre(get(),world,{focus,fence,parcel,intake,preserve},index)
  }
  function leave(){plan?.leave();plan=null}
- return {map,parcel,council,leave,paint:()=>plan?.paint()}
+ return {map,parcel,council,fence,leave,paint:()=>plan?.paint()}
 }

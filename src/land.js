@@ -176,7 +176,7 @@ export const museum=properties.find(p=>p.kind==='museum')
 export const hall=properties.find(p=>p.kind==='hall')
 export const farmLot=properties.find(p=>p.kind==='farm')
 export function newLand(){
- return {plots:{},stock:sources.map(()=>100),taps:sources.map(()=>false),fence:{level:1,parts:{}},layout:2,version:0,
+ return {paths:{'0,-3':'entry','0,-2':'entry','0,-1':'entry'},entrance:'0,-3',plots:{},stock:sources.map(()=>100),taps:sources.map(()=>false),fence:{level:1,parts:{}},layout:2,version:0,
   council:{until:0,fines:0,saved:0,deals:0}}
 }
 // Reassign old addresses to the new street plan, preserving the original
@@ -363,6 +363,84 @@ export function syncFence(s){
   part.hp=f.parts[k]?.hp??tiers[f.level-1].hp
  }
  f.parts=edges
+ if(!s.land.paths){
+  s.land.paths=newLand().paths
+  for(const k of Object.keys(s.land.paths))if(s.tiles[k]&&s.tiles[k].t!==9)delete s.land.paths[k]
+  s.land.entrance='0,-3'
+ }
+ // A purchased neighbour can swallow an old boundary. Keep staffed gates
+ // on the nearest usable frontage, including when loading pre-gate saves.
+ for(const [k,t] of Object.entries(s.tiles))if(t.t===9&&!gateEdge(s,t.x,t.z)){
+  let target,best=Infinity
+  for(const edge of Object.values(edges))for(const sign of [-.5,.5]){
+   const x=edge.x+(edge.vertical?sign:0),z=edge.z+(edge.vertical?0:sign),id=key(x,z)
+   if(s.tiles[id]||!cleared(s,districts[id]))continue
+   const dist=Math.abs(t.x-x)+Math.abs(t.z-z)
+   if(dist<best){target={x,z,id};best=dist}
+  }
+  if(target){
+   delete s.tiles[k]
+   t.x=target.x;t.z=target.z;s.tiles[target.id]=t
+   if(s.land.entrance===k)s.land.entrance=target.id
+  }
+ }
+}
+
+export const PATH_TOOL=10,ENTRY_TOOL=11
+export function gateEdge(s,x,z){
+ for(const [dx,dz] of steps){
+  const id=key(x+dx/2,z+dz/2),part=s.land.fence.parts[id]
+  if(part)return {id,part,dx,dz,k:key(x,z),angle:Math.atan2(-dx,-dz)}
+ }
+}
+export function gates(s){
+ const ids=new Set(Object.keys(s.land.paths))
+ for(const [k,t] of Object.entries(s.tiles))if(t.t===9)ids.add(k)
+ const result=[]
+ for(const k of ids){
+  const {x,z}=districts[k],edge=gateEdge(s,x,z)
+  if(edge)result.push({...edge,staffed:s.tiles[k]?.t===9})
+ }
+ return result
+}
+export function pathError(s,x,z,mode){
+ const k=key(x,z),t=s.tiles[k]
+ if(!cleared(s,districts[k]))return 'Use uma área já liberada.'
+ if(t&&t.t!==9)return 'Há uma construção aqui.'
+ if(mode===ENTRY_TOOL){
+  if(!gateEdge(s,x,z))return 'Escolha uma célula junto ao gradil.'
+  if(t&&k!==s.land.entrance)return 'Esta entrada já tem guarita.'
+ }
+ return ''
+}
+export function editPath(s,x,z,mode){
+ const err=pathError(s,x,z,mode)
+ if(err||s.crisis||s.end)return err||'Partida interrompida.'
+ const {paths,entrance}=s.land,k=key(x,z)
+ if(mode===ENTRY_TOOL){
+  const {dx,dz}=gateEdge(s,x,z)
+  if(s.tiles[entrance]?.t===9){
+   const booth=s.tiles[entrance]
+   delete s.tiles[entrance]
+   s.tiles[k]=Object.assign(booth,{x,z})
+  }
+  // Only the supplied driveway moves. Player-drawn segments are individual.
+  for(const id in paths)if(paths[id]==='entry')delete paths[id]
+  s.land.entrance=k
+  for(let i=0;i<3;i++){
+   const id=key(x-i*dx,z-i*dz)
+   if(paths[id]||!cleared(s,districts[id])||i&&s.tiles[id])break
+   paths[id]='entry'
+  }
+ }else if(paths[k]){
+  delete paths[k]
+  if(k===entrance&&!s.tiles[k])s.land.entrance=null
+ }else{
+  paths[k]='path'
+  if(!s.land.entrance&&gateEdge(s,x,z))s.land.entrance=k
+ }
+ s.land.version++
+ return ''
 }
 export function fenceQuote(s){
  const f=s.land.fence,current=tiers[f.level-1],next=tiers[f.level],parts=Object.values(f.parts)

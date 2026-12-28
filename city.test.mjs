@@ -6,6 +6,8 @@ import {parcels,properties,districts,sources,route,buyLand,workFence,fenceQuote,
  payCouncil,favored,BRIBE,museum,restoreLand,avenues,roads,campus,farmLot,hall,park,parkIndex,parkAccess,connectPark,forSale} from './src/land.js'
 import {purchase,homes,district} from './src/district.js'
 import {trafficState,green} from './src/traffic.js'
+import {neighborhood} from './src/routines.js'
+import {distance,hotel,homes as garages} from './src/destinations.js'
 import {cash} from './src/money.js'
 import {pathPoint} from './src/navigation.js'
 const city=()=>Object.assign(fresh(),{cash:500000,next:10000})
@@ -359,8 +361,9 @@ test('A expansão no nível reforçado preserva danos e completa o contorno na r
  assert.equal(s.land.fence.parts['13.5,0'].hp,48)
  assert.equal(s.land.fence.parts['-7.5,0'].hp,4)
 })
-test('Todas as aproximações encontram o gradil automático do campus',()=>{
+test('Sem entradas, as marchas ainda podem se aproximar pelos quatro lados',()=>{
  const s=city()
+ s.land.paths={}
  let seed=11
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const styles=new Set(),sizes=new Set(),entry=new Set(),seeds=new Set()
@@ -407,20 +410,47 @@ test('Expansões grandes exigem servidores melhorados ativos e preservam o estud
  assert.equal(cash(eras.at(-1)[1]),'$120 mi')
  assert.ok(rates(fresh()).pollution<.004)
 })
-test('Carros respeitam semáforos sem paradas extras na avenida',()=>{
- const sim=trafficState(roads,avenues,48)
- let stopped=0,moving=0
- for(let i=0;i<360*30;i++){
-  const time=i/30
-  sim.step(time,1/30)
-  for(const v of sim.vehicles)if(v.vertical){
-   const z=v.pos*v.sign
-   if(v.speed<.01&&v.stops.some(b=>Math.abs(b.line-v.pos)<.01&&!green(time,b.x,b.z,true)))stopped++
-   if(Math.abs(z-8)<.32&&v.speed>.1)moving++
-   assert.ok(v.stops.every(b=>b.line===b.z*v.sign-.69))
-   for(const w of sim.vehicles)if(!w.vertical&&Math.abs(w.a+w.sign*.137-z)<.32)
-    assert.ok(Math.abs(w.pos*w.sign-v.a+v.sign*.136)>=.32)
+test('Rotinas de um dia respeitam faixas, sinais, garagens e vagas reservadas',()=>{
+ const s=city(),sim=trafficState(roads,avenues)
+ let seed=7
+ const walk=neighborhood(()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+ walk.people.forEach(a=>a.scale=.54)
+ sim.step(0,0,s);walk.reset(s,sim)
+ const stopped=new Set(),resumed=new Set(),activities=new Set(),visitors=new Set(),returns=new Set()
+ let crossing=false,pass=false
+ for(let i=1;i<=240*24;i++){
+  const t=s.time=i/24
+  walk.step(s,sim,t,1/24)
+  const previous=sim.vehicles.map(v=>({pose:v.pose,stop:v.trip?.stops[v.stop],pos:v.pos,trip:v.trip,bay:v.bay}))
+  sim.step(t,1/24,s)
+  for(const j of sim.pedestrians){
+   crossing=true
+   assert.ok(!sim.busy.has(j))
+   for(const v of sim.vehicles)assert.ok(Math.abs(v.pose.x-j.x)>.64||Math.abs(v.pose.z-j.z)>.64)
+  }
+  for(const p of walk.people){
+   activities.add(p.mode)
+   if(p.board&&p.mode==='walk'&&p.amount)activities.add(p.riding?'skating':'carrying')
+  }
+  for(const [id,v] of sim.vehicles.entries()){
+   const a=previous[id],b=a.stop
+   if(a.bay?.place.kind!=='exit')assert.ok(distance(a.pose,v.pose)<.06)
+   if(v.pose.z>62&&v.pose.x>32&&v.speed>.2&&v.pose.y>.4)pass=true
+   if(v.bay&&v.bay.place.kind!=='exit'){
+    assert.equal(sim.taken.get(v.bay),v)
+    if(v.bay.place===hotel)visitors.add(v.id)
+    if(v.bay===v.home&&a.trip)returns.add(id)
+   }
+   if(!b||v.trip!==a.trip)continue
+   const j=b.junction,allowed=green(t,j.x,j.z,b.vertical)&&!sim.pedestrians.has(j)
+   if(a.pos<=b.line+.001&&v.pos>b.line+.001){
+    assert.ok(allowed)
+    if(stopped.has(b))resumed.add(b)
+   }
+   if(!allowed&&Math.abs(b.line-v.pos)<.01&&v.speed<.01)stopped.add(b)
   }
  }
- assert.ok(stopped>0&&moving>0)
+ assert.ok(stopped.size>40&&resumed.size>30&&crossing&&pass)
+ assert.ok(visitors.size>6&&returns.size>garages.length/3)
+ for(const name of ['bench','picnic','feed','tour','ramp','skating','carrying'])assert.ok(activities.has(name),name)
 })

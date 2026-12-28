@@ -10,6 +10,8 @@ Escolha **Nova partida** para começar a campanha. **Continuar** retoma a partid
 
 O **Modo de testes** começa no nível 15 com $1 bilhão e um edifício de cada tipo. O botão **Testes** ao lado do celular permite trocar o clima e a hora, acelerar o tempo, visitar os interiores, alterar o nível do rio e simular manifestações, crises e brechas no gradil. Com **Acesso livre**, construa sem limite de quantidade, compre lotes distantes e ative ramos da rede de uma vez. Toque novamente para testar as regras normais. A simulação de testes é temporária e mantém a campanha separada.
 
+Para rever a animação do jornal, abra **Testes → Jornal · edição extra**, escolha a manchete e toque em **Entregar jornal**. A edição de demonstração pode ser repetida e guardada com **Ler mais tarde**. Ela não altera os índices da partida. Em **Testes → Câmera**, há atalhos para os portões e os pontos de interesse da cidade.
+
 ## Pipê e o tutorial
 
 Pipê é o mascote do modelo de IA. Na primeira campanha, ele voa até cada controle com o balão de fala. Os fragmentos de luz se esticam durante o percurso pelas nove etapas. O relógio fica parado durante o tutorial. Avance com **Próximo**, tocando no destaque ou com a seta direita. **Pular tutorial** e **Esc** encerram a apresentação.
@@ -139,13 +141,15 @@ A aprovação combina a resposta aos atributos, as fontes de energia, a campanha
 
 ## Cidade, água e gradil
 
-O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 160 espaços, 158 estão livres no início da partida. Uma faixa de mata separa o campus dos bairros. A prefeitura fica no centro urbano, mais de 40 espaços a leste do datacenter. Cada lote residencial ou comercial tem de 16 a 42 espaços.
+O datacenter e a térmica começam em um campus rural de 16 × 10 espaços. Dos 160 espaços, dois têm edifícios e três formam o caminho inicial. Restam 155 espaços livres para construir. Uma faixa de mata separa o campus dos bairros. A prefeitura fica no centro urbano, mais de 40 espaços a leste do datacenter. Cada lote residencial ou comercial tem de 16 a 42 espaços.
 
 Do outro lado da estrada fica a Fazenda Boa Vista. A propriedade de 21 × 14 espaços reúne casa, celeiro, silos, seis talhões e pasto. Os campos secam em ritmos diferentes com o calor e a redução da vazão. Cada vaca escolhe onde pastar e desvia dos obstáculos. Ao entardecer o fazendeiro chama as cinco vacas para as baias do estábulo. De manhã ele volta para soltá-las. Em **Testes**, use **Recolher vacas** e **Soltar vacas** para acompanhar esses momentos. Toque na propriedade para ver os seis campos e o preço do terreno. Para retornar à área inicial, toque em **Terrenos → Campus → Ver no vale**.
 
 O mapa tem 4.663 espaços em 137 propriedades. A fazenda e os espaços comunitários podem ser comprados. A prefeitura permanece como sede dos acordos municipais. O campus já vem cercado por 52 trechos de gradil.
 
-Os lagos menores têm margens próprias. Procure as garças, a barragem de pedra e o mirante de madeira junto ao museu.
+Os carros saem das garagens, usam vagas reservadas nos comércios e voltam para casa. Os cruzamentos têm fases para cada sentido de trânsito e para a travessia de pedestres. Há moradores que vão à pista de skate, descansam nos bancos, fazem piqueniques ou alimentam os passarinhos. Os turistas chegam ao hotel de estrada com letreiro vermelho e ao camping com portal de madeira. Na saída sul, os carros sobem a serra pelas curvas da estrada.
+
+As duas correntezas seguem as curvas dos rios. No alto da serra, a água corre mais depressa e acelera perto da queda. Os lagos menores têm margens próprias. Procure as garças, a barragem de pedra e o mirante de madeira junto ao museu.
 
 Passe o mouse sobre uma propriedade negociável ou espaço público, como as pistas de skate, para ver o contorno branco do lote. Toque em uma casa, comércio ou área de mata para abrir a proposta com uma imagem do terreno. Uma compra libera toda a propriedade após a obra e a licença. Cada nova compra precisa ter um vizinho já liberado. A rede pode atravessar ruas e o passeio arborizado. A planta e a vista 3/4 mostram um aviso vermelho se faltar acesso. Nesse caso o botão de compra aparece em cinza com o preço. Os nove imóveis com histórias de família mantêm a negociação e as regras de licenciamento do bairro.
 
@@ -163,11 +167,19 @@ Perto de uma obra, a barra acima do terreno mostra o tempo até a liberação e 
 - A compra de cada lote estende o gradil sem custo e remove as divisórias internas. As brechas existentes nas bordas que permanecem continuam abertas. Use **Terrenos → Campus** para reparar os danos ou reforçar o perímetro. Após a limpeza, o lote recebe o gramado do campus. A grade de construção só aparece ao construir ou mover um prédio.
 - Cada marcha danifica o trecho que atingiu. Marchas pequenas causam um ou dois pontos de dano por segundo e grandes causam seis. O grupo segue em frente se o trecho ceder. Os níveis 1, 3, 6, 10 e 13 do vale liberam gradis com resistência de 22, 48, 84, 135 e 200 pontos por trecho.
 
+## Acessos do campus
+
+Toque no gramado livre do campus ou abra **Terrenos → Campus → Caminhos e gradil**.
+
+- **Editar caminhos** permite colocar ou apagar trechos com um toque. Confirme no símbolo de verificação. O caminho se conecta a prédios encostados. Para construir ou mover outro prédio sobre o traçado, remova o trecho antes. É possível jogar sem caminhos.
+- **Mover entrada** reposiciona o acesso principal, sua guarita e o trecho inicial de até três espaços. As extensões desenhadas à mão ficam no lugar.
+- Um caminho que encosta no gradil cria um portão automático. Toque no portão e escolha **Adicionar guarita** ou use **Loja → Guarita** e toque em um ponto livre da borda para criar outro acesso já equipado. A cabine fica junto à passagem. Cada portão recebe uma única guarita.
+
 ## Manifestações e guaritas
 
 Ao carregar um salvamento com barreiras manuais, o jogo devolve o valor desses trechos e de suas melhorias. O isolamento acústico individual continua disponível.
 
-As marchas podem vir de diferentes pontos do perímetro, com quatro formações, 3 a 6 pessoas nos grupos pequenos e 8 a 14 nos grandes. A faixa **Desvio** identifica um grupo que está contornando obstáculos. A marcha procura passagens livres, recalcula a rota se uma brecha abrir ou fechar e só força um trecho se precisar romper uma cerca para chegar ao servidor. A faixa **Retida** mostra o tempo estimado até o rompimento. Se outro grupo pressionar o mesmo trecho, a resistência cai mais rápido.
+Grupos de 3 a 6 pessoas se reúnem diante de um portão. Grupos de 8 a 14 pessoas se estendem para as laterais. Se houver vários portões, os grupos alternam entre eles. Se todos os acessos forem removidos, as marchas podem vir de qualquer lado do perímetro. A faixa **Desvio** identifica um grupo que está contornando obstáculos. A marcha procura passagens livres, recalcula a rota se uma brecha abrir ou fechar e só força um trecho se precisar romper uma cerca para chegar ao servidor. A faixa **Retida** mostra o tempo estimado até o rompimento. Se outro grupo pressionar o mesmo trecho, a resistência cai mais rápido.
 
 A **guarita** custa $320 mil e já traz um guarda. Melhorar a guarita acrescenta um guarda por nível, até três. Para ir além, construa outra guarita. As equipes atendem primeiro a marcha mais antiga. O painel **Revolta** mostra os guardas e o tempo até cada chegada ou dispersão.
 

@@ -15,7 +15,7 @@ import {contracts,contractHud,contractResult} from './contracts.js'
 import {clock,eras,endings,key,fresh,build,tick,mars,rates,negotiate,decide} from './game.js'
 import {view} from './view.js'
 import {expansion} from './expansion.js'
-import {districts,cleared,lakeAt,waterSupply,sources,restoreLand} from './land.js'
+import {PATH_TOOL,ENTRY_TOOL,editPath,districts,cleared,lakeAt,waterSupply,sources,restoreLand} from './land.js'
 import {cash} from './money.js'
 import {workLabels} from './work-status.js'
 import {installAudio,listen,cue,mixer,bindMixer} from './sound.js'
@@ -69,18 +69,26 @@ function pick(x,z){
  if(site.open()){cue('close');return site.clear()}
  if(site.moving())return site.place(x,z)
  const tool=site.tool()
+ if(tool===PATH_TOOL||tool===ENTRY_TOOL){
+  const err=editPath(s,x,z,tool)
+  if(err){cue('error');return say(err)}
+  world.sync(s);cue('build')
+  if(tool===ENTRY_TOOL)choose(-1)
+  return
+ }
  if(tool<0&&Math.abs(x-fishingX-.32)<1.24&&Math.abs(z-fishingZ)<1.05)return fishingPanel()
  if(tool<0&&x<quayX+.85&&x>quayX-4&&Math.abs(z-quayZ)<2.2)return $('r4').click()
  const lot=districts[key(x,z)],lake=lakeAt(x,z)
  if(lake>=0)return land.map(lake)
  if(lot&&!cleared(s,lot))return land.parcel(districts[lot.root])
  const parcel=homeAt[key(x,z)]
- if(parcel&&!s.tiles[parcel.key]&&(tool<0||s.lots[parcel.id].progress<1)){
+ if(parcel&&!s.tiles[parcel.key]&&(tool<0&&!s.land.paths[lot.k]||s.lots[parcel.id].progress<1)){
  choose(-1);town.house(parcel.id);return
  }
  if(tool<0){
  const a=s.tiles[key(x,z)]
  if(a){site.select(a);cue('select')}
+ else if(cleared(s,lot))land.fence(lot.k)
  else site.clear()
  return
  }
@@ -99,7 +107,7 @@ try{
  throw error
 }
 const town=community({get:()=>s,panel,close,world,events,choose,say})
-const land=expansion({get:()=>s,panel,close,world,town,events,say})
+const land=expansion({get:()=>s,choose,panel,close,world,town,events,say})
 click('territory',()=>land.map())
 const motion=panelMotion($('modal'),$('overlay'),$('phone'))
 const guide=companion()
@@ -394,7 +402,7 @@ function flags(){
  }
  const el=markers.get(a),pos=a.k?a.screen:world.project(a.x,.94,a.z)
  const team=a.k&&teams.find(t=>t.p===a)
- const label=team?.path.detour&&!team.blocked&&!team.dispersing?'Desvio · '+Math.ceil(team.remaining)+'s · $30 mil':team?.blocked?'Retida · '+Math.ceil(team.hold)+'s · $30 mil':team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
+ const label=team?.path.detour&&!team.atGate&&!team.blocked&&!team.dispersing?'Desvio · '+Math.ceil(team.remaining)+'s · $30 mil':team?.blocked?'Retida · '+Math.ceil(team.hold)+'s · $30 mil':team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
  if(el.textContent!==label)el.textContent=label
  el.disabled=!!team?.dispersing
  el.style.left=Math.max(90,Math.min(innerWidth-90,pos[0]))+'px'

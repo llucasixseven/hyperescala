@@ -38,16 +38,6 @@ export function valley(scene){
  b(0,2.57,0,1.78,.32,1.78,'#467384',0,0,0,pine)
  p.at()
  const walk=streetLife(scene),fish=fishingPier(scene)
- // A gravel entrance connects the initial buildings to the farm road.
- // Its surface sits below the placement grid, so all 160 spaces remain usable.
- b(0,-.004,-1.819,.52,.019,3.649,'#c3b99d')
- b(-.579,-.002,-1,.967,.019,.457,'#c3b99d')
- for(const side of [-1,1]){
-  b(.14*side,.006,-2.037,.066,.005,3.002,'#ac9f82')
-  b(.383*side,.033,-3.558,.108,.074,.162,'#e8e1c7')
-  b(.383*side,.136,-3.558,.058,.172,.079,steel)
-  b(.383*side,.231,-3.558,.069,.061,.085,'!#f5efc6')
- }
  function bush(x,y,z,r){
  const c=choose(['#619a28','#559642','#81a731','#377b42'])
  trees.at()
@@ -122,9 +112,6 @@ export function valley(scene){
  for(const x of avenues)street(x,true)
  for(const z of roads)for(const x of avenues){
  b(x,.039,z,.79,.018,.79,road)
- for(let j=-2;j<=2;j++)b(x+.477,.052,z+j*.099,.149,.008,.049,paint)
- b(x-.347,.233,z+.354,.036,.405,.037,dark)
- b(x-.347,.443,z+.354,.064,.18,.068,dark)
  }
  for(let j=0;j<32;j++){
  const x=16+j*1.37,z=j%2?7.35:-4.35
@@ -230,13 +217,13 @@ export function valley(scene){
  scene.add(land,forest,highland,hills)
  const updateVisibility=sceneryVisibility([land,forest,highland,turf,hills])
  const lots=distantLots(scene,models),fields=farm(scene,models)
- const commute=traffic(scene,cars,roads,avenues)
+ const commute=traffic(scene,cars,roads,avenues,walk)
  const animate=(time,s,buildMode,camera,shadows,photo=false)=>{
  updateVisibility(camera,shadows)
  guideMesh.visible=buildMode
  city(s,camera,shadows,time,buildMode)
  lots(camera)
- if(!photo)commute(time,camera)
+ if(!photo)commute(time,camera,s)
  riverMesh.position.y=waterY(s.river)-waterY(100)
  flow(time)
  riverMesh.visible=s.river>0
@@ -246,6 +233,7 @@ export function valley(scene){
  }
  animate.parcels=parcels
  animate.models=models
+ animate.pickGate=city.pickGate
  animate.cars=cars
  animate.people=walk.people
  animate.localSounds={machines,fields,boats:port.boats}

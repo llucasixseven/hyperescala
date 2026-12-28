@@ -7,7 +7,8 @@ import {valley} from './valley.js'
 import {height as groundHeight} from './terrain.js'
 import {catalog,clock,invalid,key} from './game.js'
 import {patrols,riverStatus,fishing,cropStress} from './systems.js'
-import {districts,bounds,parcels,forSale,deed} from './land.js'
+import {cabin,gatePreview} from './entrances.js'
+import {gateEdge,pathError,PATH_TOOL,districts,bounds,parcels,forSale,deed} from './land.js'
 import {propertyModel} from './architecture.js'
 export function view(canvas,api){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,-180,450)
@@ -105,7 +106,7 @@ export function view(canvas,api){
  window.addEventListener('resize',resize);resize()
  const tiles=new Map(),clouds=new Map(),ghosts={}
  for(const t of catalog){
-  const g=ghosts[t]=model(t,true)
+  const g=ghosts[t]=t===9?cabin(1,true):model(t,true)
   g.visible=false;scene.add(g)
  }
  const cursor=new T.Group(),ink=new T.MeshBasicMaterial({depthTest:false,toneMapped:false,transparent:true,opacity:.94}),line=new T.BoxGeometry()
@@ -157,7 +158,7 @@ export function view(canvas,api){
  if(clouds.has(k)){for(const puff of clouds.get(k))scene.remove(puff);clouds.delete(k)}
  }
  for(const [k,tile] of Object.entries(s.tiles))if(!tiles.has(k)){
- const obj=model(tile.t,false,tile.quiet,tile.level)
+ const obj=tile.t===9?cabin(tile.level):model(tile.t,false,tile.quiet,tile.level)
  obj.position.set(tile.x,0,tile.z);obj.rotation.y=(tile.rotation||0)*Math.PI/2;scene.add(obj)
  tiles.set(k,{...tile,obj})
  if([1,3].includes(tile.t)){
@@ -175,6 +176,10 @@ export function view(canvas,api){
  }
  function cell(x,y,hit){
  const a=point(x,y)
+ if(hit||api.tool()===9||api.tool()===PATH_TOOL){
+  const gate=update.pickGate(ray)
+  if(gate)return {x:gate.x,z:gate.z}
+ }
  if(hit){
  let dist=Infinity,which
  for(const v of tiles.values()){
@@ -257,7 +262,7 @@ export function view(canvas,api){
  prev=d;return
  }
  const delta=point(a.x,a.y).sub(point(x,y))
- center.add(delta);center.x=clamp(center.x,bounds.left-41,bounds.right+4);center.z=clamp(center.z,-90,98);camera()
+ center.add(delta);center.x=clamp(center.x,bounds.left-41,bounds.right+22);center.z=clamp(center.z,-90,98);camera()
  }
  canvas.onpointerup=e=>{
  cancelHold()
@@ -314,7 +319,7 @@ export function view(canvas,api){
  let count=0
  const moving=api.moving()
  for(const [id,{obj,t:type}] of tiles){
- const pose=moving?.from===id?moving:s.tiles[id],turn=(pose.rotation||0)*Math.PI/2
+ const pose=moving?.from===id?moving:s.tiles[id],turn=s.tiles[id].t===9?(gateEdge(s,pose.x,pose.z)?.angle||0):(pose.rotation||0)*Math.PI/2
  if(obj.position.x!==pose.x||obj.position.z!==pose.z||obj.rotation.y!==turn){
   obj.position.set(pose.x,0,pose.z);obj.rotation.y=turn
   renderer.shadowMap.needsUpdate=true
@@ -365,10 +370,11 @@ export function view(canvas,api){
  cursor.visible=!!c&&!!districts[key(c.x,c.z)]
  if(cursor.visible){
  cursor.position.set(c.x,0,c.z)
- const bad=tool>=0&&invalid(s,c.x,c.z,tool)
+ const bad=tool>=PATH_TOOL?pathError(s,c.x,c.z,tool):tool>=0&&invalid(s,c.x,c.z,tool)
  ink.color.set(bad?'#ff563c':moving?'#72edff':'#e1ff4f')
  if(!bad&&ghosts[tool]){
  const g=ghosts[tool];g.visible=true;g.position.copy(cursor.position)
+ if(tool===9)g.rotation.y=gateEdge(s,c.x,c.z).angle
  }
  }
  for(const [k,cloud] of clouds){
@@ -399,6 +405,12 @@ export function view(canvas,api){
   const camera=new T.OrthographicCamera(-1.06,1.06,.848,-.848,.1,40)
   camera.position.set(4,4.5,6)
   camera.lookAt(0,tile.t===2?.29:.475,0)
+  if(tile.t===9){
+   camera.zoom=1.18
+   camera.lookAt(0,.204,0)
+   camera.updateProjectionMatrix()
+   return renderPreview(gatePreview(level),camera,320,256)
+  }
   const item=model(tile.t,false,tile.quiet,level)
   return renderPreview(item,camera,320,256)
  }

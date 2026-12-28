@@ -1,5 +1,5 @@
 import {newDistrict,homeAt,advancePermits} from './district.js'
-import {key,inside,districts,cleared,newLand,syncFence,finishLand,waterSupply,routeTo,sources,parkIndex} from './land.js'
+import {key,inside,districts,cleared,newLand,syncFence,finishLand,waterSupply,routeTo,gates,gateEdge,sources,parkIndex} from './land.js'
 import {headlines} from './press.js'
 import {cash} from './money.js'
 export {key,inside}
@@ -15,7 +15,7 @@ export const buildings=[
  ['Bateria',150,'Armazena 120 MJ e entrega até 6 MW. Toque em Energia para ajustar a rede.'],
  ['Laboratório',180,'Permite estudar novos atributos no painel Modelo de IA.'],
  null, // Retired ID. Keep the guardhouse at 9 in existing saves.
- ['Guarita',320,'Acomoda um guarda por nível, até três. Dispersa marchas pequenas e atrasa as grandes.']
+ ['Guarita',320,'Toque em um portão livre ou junto ao gradil para abrir outro. Até 3 guardas.']
 ]
 export const eras=[
  ['Garagem',0,0],
@@ -152,8 +152,10 @@ function parcelError(s,x,z,t){
  if(h){
  if(!s.lots[h.id].sold)return 'Negocie a casa em Bairro antes de construir.'
  if(s.lots[h.id].progress<1)return 'Licença em análise. Acompanhe em Bairro.'
- if(t!==0&&t!==5)return 'A licença deste lote vale para datacenter.'
+ if(t!==0&&t!==5&&t!==9)return 'A licença deste lote vale para datacenter.'
  }else if(!cleared(s,districts[key(x,z)]))return districts[key(x,z)]?'Compre e limpe o terreno antes de construir.':'Escolha um terreno na grade.'
+ if(t===9&&!gateEdge(s,x,z))return 'Escolha um portão livre ou uma célula junto ao gradil.'
+ if(t!==5&&t!==9&&s.land.paths[key(x,z)])return 'Remova o caminho antes de construir.'
  return ''
 }
 export function invalid(s,x,z,t){
@@ -416,7 +418,11 @@ export function tick(s,dt,rng=Math.random){
  if(list.length){
   const large=s.anger>=40
   const k=list[Math.floor(rng()*list.length)]
-  const origin=routeTo(s.tiles[k],s,rng)
+  const doors=gates(s)
+  const next=doors.filter(d=>d.id!==s.lastMarch?.side)
+  const pool=next.length?next:doors,door=pool[Math.floor(rng()*pool.length)]
+  const origin=door?{x:door.part.x+door.dx*.2,z:door.part.z+door.dz*.2,side:door.id,
+   gate:{x:door.part.x,z:door.part.z,dx:door.dx,dz:door.dz}}:routeTo(s.tiles[k],s,rng)
   const formation=((s.lastMarch?.formation??-1)+1+Math.floor(rng()*(s.lastMarch?3:4)))%4
   const count=large?8+Math.floor(rng()*7):3+Math.floor(rng()*4)
   const seed=Math.floor(rng()*4294967296)

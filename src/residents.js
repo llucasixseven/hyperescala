@@ -1,31 +1,28 @@
 import * as T from 'three'
 import {resident,personScale} from './crowd.js'
 import {batch} from './models.js'
-import {avenues,roads} from './land.js'
+import {neighborhood} from './routines.js'
 import {fishingX,fishingZ,waterY} from './river.js'
 import {fishing,weather,PROTEST_MIN} from './systems.js'
 import {ring,pipe} from './shapes.js'
-import {gait,sidewalkPose} from './gait.js'
+import {gait} from './gait.js'
 
 function seeded(seed){
  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
 
-// Each route runs between two street corners. Batch the moving pieces by
-// geometry rather than drawing every passer-by as a separate group.
+// Render the shared walking rig in batches, independently of simulation visibility.
 export function streetLife(scene){
- const random=seeded(718),people=[],groups=new Map()
+ const random=seeded(718),groups=new Map()
+ const {people,reset,step}=neighborhood(random)
  const body=new T.Object3D(),pose=new T.Matrix4(),vec=new T.Vector3()
  const street=new T.Group()
  street.name='Pedestres'
  scene.add(street)
- function sidewalk(start,end,axis,vertical){
-  const length=end-start-1.24
-  for(let i=0;i<Math.ceil(length/6);i++){
-   const q=batch(),route={start:start+.62,length,vertical,axis:axis+(random()>.5?1:-1)*(.339+random()*.047),
-    offset:random()*2,speed:.16+.094*random(),scale:personScale*(.88+random()*.18),parts:[]}
-   resident(q,random,people.length%5,true)
-   route.headphones=people.length%4===1
+ for(const route of people){
+   const q=batch()
+   route.scale=personScale*(.88+random()*.18);route.parts=[]
+   resident(q,random,route.tourist?5:route.id%5,true)
    if(route.headphones){
     q.b(0,.388,-.01,.168,.022,.034,'#253657')
     for(const dir of [-1,1]){
@@ -46,34 +43,96 @@ export function streetLife(scene){
     }
     m.dispose()
    }
-   people.push(route)
-  }
  }
- for(const z of roads)for(let i=1;i<avenues.length;i++)sidewalk(avenues[i-1],avenues[i],z,false)
- for(const x of avenues)for(let i=1;i<roads.length;i++)sidewalk(roads[i-1],roads[i],x,true)
  for(const [geometry,g] of groups){
   const mesh=g.mesh=new T.InstancedMesh(geometry,g.mat,g.count)
   mesh.frustumCulled=false
   street.add(mesh)
  }
- const visible=[]
+ const visible=[],tmp=new T.Object3D(),color=new T.Color()
+ const props=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),people.length*40)
+ props.frustumCulled=false;street.add(props)
+ function box(x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
+  tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(rx,ry,rz)
+  tmp.updateMatrix()
+  props.setMatrixAt(props.count,pose.multiplyMatrices(body.matrix,tmp.matrix))
+  props.setColorAt(props.count++,color.set(c))
+ }
+ function accessories(a,t){
+  if(a.tourist){
+   box(.154,.095,-.04,.111,.187,.107,'#993d26')
+   box(.15,.199,-.04,.025,.041,.041,'#382e2b')
+  }
+  if(a.board&&a.mode!=='bench'){
+   const riding=a.riding,x=riding?0:.127,y=riding?-.016:.135
+   box(x,y,0,.136,.031,.489,'#e06d23',0,0,riding?0:1.45)
+   box(x,y+.018,0,.121,.009,.456,'#25334c',0,0,riding?0:1.45)
+   for(const k of [-1,1])for(const j of [-1,1])
+    box(riding?.058*k:x+.03,riding?-.049:y+k*.058,.157*j,.041,.046,.052,'#faf1be')
+  }
+  if(a.mode==='picnic'){
+   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
+    box(i*.202,-.011,.248+j*.202,.207,.018,.207,(i+j)%2?'#ffecbe':'#dd4537')
+   box(.268,.073,.287,.279,.159,.187,'#bc793b')
+   box(.268,.165,.287,.292,.042,.203,'#ffe78d')
+   box(-.21,.037,.531,.211,.036,.192,'#f7ecc7')
+   box(-.21,.089,.531,.108,.063,.088,'#d74416')
+  }
+  if(a.mode==='feed'){
+   const u=(t*.91)%1
+   box(.075,.197+u*(1-u)*.614-u*.178,u*.76,.027,.026,.032,'#ffbf37')
+   for(let i=0;i<4;i++){
+    const phase=t*2+i*3.41,x=.267*(i-1.5)+.08*Math.sin(phase)
+    const y=.045+.058*Math.max(0,Math.sin(phase*2.1))**4,z=.771+.151*Math.cos(phase)
+    box(x,y,z,.094,.083,.156,i%2?'#516276':'#a2683f')
+    box(x,y+.041+.033*Math.cos(phase*3),z-.087,.071,.079,.087,'#343749')
+    box(x,y+.038+.033*Math.cos(phase*3),z-.133,.044,.027,.046,'#ffb927')
+    for(const k of [-1,1])box(x+.062*k,y+.039,z,.089,.026,.134,'#8798a6',0,0,k*(y>.06?Math.sin(t*22):-.61))
+   }
+  }
+ }
  function walk(s,time,camera){
   visible.length=0
   street.visible=camera.right/camera.zoom<34
   if(!street.visible)return
+  props.count=0
   for(const g of groups.values())g.mesh.count=0
-  const w=weather(s.time),night=(s.time+140)%240
-  const thin=night<55||night>212?4:w.temp>39||w.name==='Chuva'?2:1
-  for(let i=0;i<people.length;i+=thin){
-   const a=people[i],{x,z,angle,phase,amount}=sidewalkPose(a,time)
+  for(const a of people){
+   if(a.mode==='home')continue
+   const {x,z,angle,phase,amount}=a
    vec.set(x,.2,z).project(camera)
    if(Math.abs(vec.x)>1.1||Math.abs(vec.y)>1.2)continue
-   visible.push({id:i,x,z,amount,speed:a.speed,headphones:a.headphones})
-   const {lift,joints}=gait(phase,amount)
-   body.position.set(x,.02,z)
+   visible.push({id:a.id,x,z,amount:a.riding?0:amount,speed:a.speed||.23,headphones:a.headphones})
+   const {lift,joints}=gait(phase,a.riding?0:amount)
+   const seated=a.mode==='bench'||a.mode==='picnic'
+   body.position.set(x,a.y+(a.riding?.039:0)+(a.mode==='bench'?.032:0),z)
    body.scale.setScalar(a.scale)
-   body.rotation.y=angle
+   body.rotation.set(a.pitch||0,angle,0,'YXZ')
    body.updateMatrix()
+   accessories(a,time)
+   if(seated||a.riding){
+    for(const j of [0,5]){
+     const d=j?1:-1
+     if(seated){
+      joints[j+2].makeScale(.044,.05,.096).setPosition(.035*d,.112,.038)
+      joints[j+3].makeScale(.041,.091,.042).setPosition(.035*d,.071,.08)
+      joints[j+4].setPosition(.035*d,.027,.103)
+     }else{
+      joints[j+4].setPosition(.024*d,.014,.104*d)
+      for(const n of [2,3]){
+       joints[j+n].makeRotationX(d*.721).scale(new T.Vector3(.047,.082,.05))
+        .setPosition(.024*d,n===2?.091:.046,(n===2?.026:.078)*d)
+      }
+      joints[j].makeRotationZ(d*.89).scale(new T.Vector3(.038,.116,.04)).setPosition(d*.105,.209,0)
+      joints[j+1].setPosition(d*.152,.177,0)
+     }
+    }
+   }
+   if(a.mode==='feed'){
+    const k=.84+.55*Math.sin(time*5.72)
+    joints[5].makeRotationX(-k).scale(new T.Vector3(.037,.106,.052)).setPosition(.074,.206,.054)
+    joints[6].setPosition(.075,.23-.114*Math.cos(k),.115*Math.sin(k))
+   }
    for(const {group,local,color,joint} of a.parts){
     const m=group.mesh
     pose.copy(joint>=0?joints[joint]:local)
@@ -82,10 +141,10 @@ export function streetLife(scene){
     m.setColorAt(m.count++,color)
    }
   }
+  if(props.count)props.instanceMatrix.needsUpdate=props.instanceColor.needsUpdate=true
   for(const g of groups.values())if(g.mesh.count)g.mesh.instanceColor.needsUpdate=g.mesh.instanceMatrix.needsUpdate=true
  }
- walk.people=visible
- return walk
+ return Object.assign(walk,{people:visible,step,reset})
 }
 
 export function fishingPier(scene){

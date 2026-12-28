@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {batch} from './models.js'
 import {drawProperty} from './architecture.js'
-import {rock,shrub,pipe} from './shapes.js'
+import {rock,shrub} from './shapes.js'
 import {roadStart,roadEnd,avenueEnd,park} from './land.js'
 import {byRiver,bridgeZ} from './river.js'
 import {uplandGround} from './uplands.js'
+import {roadsideStops} from './roadside.js'
 import {nearPass} from './mountain-road.js'
 
 const {sin,cos,PI,abs,hypot}=Math
@@ -18,7 +19,8 @@ export function clearingDistance(x,z){
   Math.max(abs(x-84.4)-2.5,abs(z)-1.5),
   Math.max(abs(x-91)-3,abs(z-11)-3.7),
   abs(hypot(x-94,z-11)-4)+Math.max(0,94-x),
-  hypot(x-14,z-57)-4.7,
+  Math.max(abs(x-14)-6.4,abs(z-62)-5.6),
+  Math.max(abs(x-94)-5.5,abs(z+8)-4),
   Math.max(abs(x+54)-3,abs(z+6.3)-2.1)
  )
 }
@@ -65,31 +67,7 @@ export function villages(p){
  shop(91.7,12.92,4.35,3.19,0,'Padaria da Colina')
  shop(-54,-6.38,5.22,3.84,0,'Café da Ponte')
  b(82.82,.008,0,1.2,.033,.46,'#c6b999')
- // The southern avenue ends at a shaded campground with a turning island.
- cyl(14,.008,57,2.55,.053,'#bcb29a')
- cyl(14,.032,57,2.32,.026,'#64696c')
- cyl(14,.063,57,1.1,.051,'#dfdbc7')
- cyl(14,.092,57,.95,.027,'#92b04f')
- cyl(14,.511,57,.047,.85,'#4b5357')
- b(14,.954,57,.16,.18,.16,'!#ffe5a2')
- const routes=[[[14,55],[16.2,55.46],[17,57.2],[16.3,59.15],[14.6,60.1],[12.2,59.72],[11.2,58],[11.81,56],[14,55]],[[11.2,58],[13.12,57.38]],[[16.2,55.46],[15,56.46]]]
- for(const route of routes)pipe(p,route.map(([x,z])=>[x,-.127,z]),.35,'#d7b584')
- const colors=['#d4703e','#e6b951','#3a8790','#bc593b','#7e9a4e']
- for(let i=0;i<10;i++){
-  const a=i*.52-.72,r=3.7+.34*sin(i*1.75),x=14+cos(a)*r,z=57+sin(a)*r
-  b(x,.046,z,.73,.08,.61,'#765a47',0,-a)
-  for(const j of [-1,1]){
-   const pitch=new T.Euler(-j*.87,-a,0,'YXZ').reorder('XYZ')
-   b(x-j*.16*sin(a),.196,z+j*.16*cos(a),.8,.046,.513,j<0?colors[i%5]:'#f8dfae',pitch.x,pitch.y,pitch.z)
-  }
- }
- for(const [x,z] of [[13,58.87],[15.8,56.67],[12.5,55.8]]){
-  b(x,.176,z,.58,.041,.218,'#ca935a')
-  for(const i of [-1,1]){
-   b(x,.108,z+i*.192,.57,.033,.088,'#94613f')
-   b(x+i*.19,.081,z,.044,.179,.37,'#785439')
-  }
- }
+ roadsideStops(p)
 }
 
 // Distant forests use small faceted crowns without detailed trunks. Blend

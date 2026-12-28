@@ -1,4 +1,5 @@
 import {buildings,catalog,availability,eras,key,moveError,relocate,build} from './game.js'
+import {PATH_TOOL,ENTRY_TOOL} from './land.js'
 import {level} from './systems.js'
 import thumbs from './thumbs.json'
 import {cue} from './sound.js'
@@ -6,7 +7,7 @@ import {cue} from './sound.js'
 const $=id=>document.getElementById(id)
 import {cash} from './money.js'
 export function construction({get,world,icon,say,hint,modal,close,inspect,hud,events}){
- let tool=-1,selected=null,moving=null
+ let tool=-1,selected=null,moving=null,gateThumb
  const shelf=$('shelf'),actions=$('actions'),placement=$('placement'),shop=$('shop'),dock=$('dock')
  const button=(id,symbol,label,fn)=>{
   $(id).innerHTML=icon(symbol)+(label?'<span>'+label+'</span>':'')
@@ -25,6 +26,18 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
  function choose(t){
   clear()
   if(t<0)return
+  if(t===PATH_TOOL||t===ENTRY_TOOL){
+   tool=t
+   document.body.dataset.mode='build'
+   $('map').style.cursor='crosshair'
+   if(t===ENTRY_TOOL)hint('Mover entrada','Toque junto ao gradil. A entrada principal e sua guarita vão para lá.')
+   else{
+    hint('Caminhos','Toque para colocar ou apagar cada trecho.')
+    $('cancel').innerHTML=icon('check')
+    $('cancel').setAttribute('aria-label','Concluir caminhos')
+   }
+   return
+  }
   const s=get(),{reason}=availability(s,t)
   if(reason)return say(reason)
   const [name,price,desc]=buildings[t]
@@ -50,6 +63,7 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   shop.setAttribute('aria-expanded','true')
   shop.setAttribute('aria-label','Fechar loja')
   $('shopLevel').textContent='Nível '+(s.era+1)+' · '+eras[s.era][0]
+  gateThumb??=world().preview({t:9},1)
   dock.innerHTML=catalog.map(t=>{
    const [name,price]=buildings[t],{limit,count,next,reason}=availability(s,t)
    const state=!limit?'locked':reason?'full':s.cash<price?'poor':'available'
@@ -57,7 +71,7 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
    const output=['1 PF · 3 MW','9 MW · −3 pts','5 MW · +4 pts','−80% água','Campanhas','','120 MJ','Pesquisa de IA','','1 guarda'][t]
    const note=reason||(s.cash<price?'Faltam '+cash(Math.ceil(price-s.cash)):buildings[t][2])
    return `<button id="b${t}" class="product ${state}" title="${note}" aria-disabled="${state!=='available'}">
-    <small>${limit?count+' / '+(limit===Infinity?'∞':limit):icon('lock')}</small><img draggable="false" alt="" src="${thumbs[t]}">
+    <small>${limit?count+' / '+(limit===Infinity?'∞':limit):icon('lock')}</small><img draggable="false" alt="" src="${t===9?gateThumb:thumbs[t]}">
     <b>${name}</b><span>${label}</span><em>${output}</em></button>`
   }).join('')
   for(const t of catalog)$('b'+t).onclick=()=>{
@@ -79,7 +93,7 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
  function position(){
   if(!selected||moving)return
   const {x,z,t}=selected
-  const [cx,cy]=world().project(x,[.9,1.28,.45,.82,1.14,0,.88,1.22,.51,1.05][t],z)
+  const [cx,cy]=world().project(x,[.9,1.28,.45,.82,1.14,0,.88,1.22,.51,.46][t],z)
   const w=actions.offsetWidth,h=actions.offsetHeight
   const target=cy-h-7
   const controls=$('quick').getBoundingClientRect()
@@ -95,14 +109,16 @@ export function construction({get,world,icon,say,hint,modal,close,inspect,hud,ev
   return true
  }
  function rotateBuilding(){
-  if(moving)$('turnRight').click()
+  if(moving&&selected.t!==9)$('turnRight').click()
  }
  function beginMove(){
   const {x,z,rotation=0}=selected
   moving={from:key(x,z),x,z,rotation}
   actions.hidden=true;placement.hidden=false
+  $('turnLeft').hidden=$('turnRight').hidden=selected.t===9
   document.body.dataset.mode='moving'
   $('map').style.cursor='move'
+  if(selected.t===9)return say('Arraste até um portão livre ou junto ao gradil.',3200)
   say(matchMedia('(pointer:fine)').matches?'Arraste o prédio. Use R ou o botão direito para girar.':'Arraste o prédio. Use as setas para girar.',3200)
  }
  function place(x,z,drag=false){

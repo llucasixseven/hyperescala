@@ -88,24 +88,24 @@ test('A restauração remove e reembolsa barreiras antigas uma única vez',()=>{
 })
 test('Guaritas custam dinheiro e recebem um guarda por nível até três. Mais vagas exigem outra guarita',()=>{
  const s=valley(2)
- assert.equal(build(s,1,0,9),'')
+ assert.equal(build(s,0,-3,9),'')
  assert.equal(s.cash,9680)
  assert.equal(guardCount(s),1)
- assert.ok(upgrade(s,'1,0'));assert.ok(upgrade(s,'1,0'))
- assert.equal(upgrade(s,'1,0'),false)
+ assert.ok(upgrade(s,'0,-3'));assert.ok(upgrade(s,'0,-3'))
+ assert.equal(upgrade(s,'0,-3'),false)
  assert.equal(guardCount(s),3)
- assert.match(build(s,2,0,9),/Limite/)
+ assert.match(build(s,2,-3,9),/Limite/)
  s.era=3
- assert.equal(build(s,2,0,9),'')
+ assert.equal(build(s,2,-3,9),'')
  assert.equal(guardCount(s),4)
- assert.equal(build(s,1,0,5),'')
+ assert.equal(build(s,0,-3,5),'')
  assert.equal(guardCount(s),1)
 })
 function march(anger,guards){
  const s=valley(3)
  s.anger=anger
- if(guards)build(s,1,0,9)
- for(let i=1;i<guards;i++)upgrade(s,'1,0')
+ if(guards)build(s,0,-3,9)
+ for(let i=1;i<guards;i++)upgrade(s,'0,-3')
  s.next=1;tick(s,1)
  return s
 }
@@ -120,7 +120,7 @@ test('Equipes suficientes dispersam marchas pequenas. Reforços podem chegar dur
  const s=march(35,1)
  tick(s,16)
  assert.equal(patrols(s)[0].dispersing,false)
- upgrade(s,'1,0')
+ upgrade(s,'0,-3')
  tick(s,3)
  assert.equal(s.dispersed,1)
 })

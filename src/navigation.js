@@ -62,7 +62,7 @@ export function navigate(s,p,open){
  const from=prior?pathPoint(prior,base):p.origin
  // At a contact point a newly opened route must start on the approach side.
  const start=prior&&base>prior.base?pathPoint(prior,base-1e-10):from
- const occupied=k=>k!==p.k&&!!s.tiles[k]
+ const occupied=k=>k!==p.k&&!!s.tiles[k]&&s.tiles[k].t!==9
  const direct=distance(start,goal),hits=crossings(walls.values(),start,goal)
  let obstruction=false
  for(let j=1;j<direct*5;j++){
@@ -72,7 +72,14 @@ export function navigate(s,p,open){
  let points=[start,goal],detour=false
  if(hits.length||obstruction){
   const alternate=around(start,goal,open,walls,occupied)
-  if(alternate?.points.length>1&&(alternate.walls<hits.length||obstruction&&alternate.walls<=hits.length)){
+  const gate=p.origin.gate
+  // Aim at the actual gate even when the server is far off-axis. A free
+  // route through a breach takes precedence over forcing any closed panel.
+  if(gate&&walls.has(key(gate.x,gate.z))&&alternate?.walls!==0&&distance(start,gate)<.22){
+   const inside={x:gate.x-gate.dx*.5,z:gate.z-gate.dz*.5}
+   const walk=around(inside,goal,open,walls,occupied)
+   if(walk){points=[start,...walk.points];detour=true}
+  }else if(alternate?.points.length>1&&(alternate.walls<hits.length||obstruction&&alternate.walls<=hits.length)){
    points=alternate.points
    if(distance(start,points[0])>.00001)points.unshift(start)
    detour=true

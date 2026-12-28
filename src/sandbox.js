@@ -1,6 +1,6 @@
 import {fresh,eras,catalog,buildings,tick} from './game.js'
 import {DAY,HOUR,weather,graphNodes} from './systems.js'
-import {park,workFence,fenceQuote,hall} from './land.js'
+import {gates,park,workFence,fenceQuote,hall} from './land.js'
 import {quayX,quayZ,bridgeX,bridgeZ,fishingX,fishingZ} from './river.js'
 import {headlines} from './press.js'
 
@@ -9,7 +9,7 @@ export function playground(){
  s.sandbox={free:true,speed:1}
  s.cash=1000000
  s.era=eras.length-2
- for(const [t,x,z] of [[7,2,0],[2,-3,0],[3,0,2],[4,2,2],[6,-2,2],[9,-4,-2]]){
+ for(const [t,x,z] of [[7,2,0],[2,-3,0],[3,0,2],[4,2,2],[6,-2,2],[9,-4,-3]]){
   s.tiles[x+','+z]={x,z,t,level:1,off:0}
  }
  s.charge=66
@@ -91,10 +91,17 @@ export function tools(options){
   <button class="chosen" data-action="${deliver}">Entregar jornal</button>
  </div></section>`)
  row('Câmera',[
-  ['Campus',()=>{close();world.reset()}],['Cidade',goto(33,2,0)],['Ponte',goto(bridgeX,bridgeZ,.44)],
+  ['Campus',()=>{close();world.reset()}],['Portões',()=>{
+   const doors=gates(s),door=doors.find(d=>d.k===s.land.entrance)||doors[0]
+   close()
+   if(door)world.focus(door.part.x,door.part.z,1.56)
+   else world.reset()
+  }],['Cidade',goto(33,2,0)],['Ponte',goto(bridgeX,bridgeZ,.44)],
   ['Pesca',goto(fishingX,fishingZ,1.23)],['Cais',goto(quayX-1,quayZ,.88)],['Parque',goto(park.x,park.z-1,world.parkZoom())],
   ['Fazenda',goto(5,-10,.43)],['Prefeitura',goto(hall.cx,hall.cz,1.12)],
-  ['Rio da Serra',goto(22,-60,.31)],['Estrada da Serra',goto(51,76,.31)]
+  ['Rio da Serra',goto(22,-60,.31)],['Estrada da Serra',goto(51,76,.31)],
+  ['Camping',goto(14,62,.81)],['Hotel',goto(94,-7,.94)],['Pista de skate',goto(24,11.5,1.64)],
+  ['Praça',goto(57,-1,1.65)],['Cruzamento',goto(40,7,1.96)]
  ])
  row('Tempo · '+sky.name+' · '+sky.temp+' °C',[
   ['Manhã',jump(1,8)],['Pico',jump(0,19)],['Noite',jump(0,23)],
@@ -134,7 +141,7 @@ export function tools(options){
   ['Superaquecer',apply(()=>{s.boost=true;s.heat=98;s.locked=false;world.reset()})],
   ['Abrir brecha',apply(()=>{
    const f=s.land.fence.parts
-   const edge=f['0,-3.5']||Object.values(f)[0]
+   const edge=gates(s)[0]?.part||Object.values(f)[0]
    edge.hp=0;s.land.version++;world.focus(edge.x,edge.z,.95)
   })]
  ])

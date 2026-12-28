@@ -47,7 +47,7 @@ test('Uma partida completa atravessa as 15 etapas até AGI sem dinheiro extra',(
  }
  const wait=n=>{while(s.cash<n)run()}
  function buy(t){
-  let plot=parcels.find(p=>p.kind!=='home'&&cleared(s,p)&&!s.tiles[p.k])
+  let plot=parcels.find(p=>p.kind!=='home'&&cleared(s,p)&&!s.tiles[p.k]&&!s.land.paths[p.k])
   if(!plot){
    plot=properties.find(p=>['trees','house'].includes(p.kind)&&!s.land.plots[p.k]&&adjacent(s,p))
    wait(landQuote(s,plot).cost);assert.ok(buyLand(s,plot.k))

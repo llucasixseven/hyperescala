@@ -111,7 +111,7 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
   info.className='buildingInfo';room.className='liveRoom'
   info.append(...$('modal').querySelectorAll(':scope > :not(.dismiss)'),links)
   $('modal').append(info,room)
-  const security=t===9?world.photo(s,0,1,20,.25,.14,.97,true):null
+  const security=t===9?world.photo(s,a.x,a.z,7,.25,.14,.97,true):null
   disconnect=watchRoom(room,{...a,now:s.time,security})
  }
  function grid(){
@@ -243,13 +243,13 @@ export function operations({get,panel,close,world,choose,say,town,neural,setting
     qualifiedServers(s,plan)<plan.servers?'A pesquisa cresceu! A equipe pediu '+plan.servers+' datacenters ligados de nível '+plan.serverLevel+' ou superior.':s.cash<plan.cost?'Tem café e tem máquina. Agora falta a verba para começar.':'A equipe já pode começar outro estudo.'),
    ['newsModel','Explorar a teia'])
   const watch=post('GP','Plantão da Praça',guards===1?'1 guarda':guards+' guardas',
-   teams.some(t=>t.p.large)?'A avenida ficou pequena!':guards?'De olho nas panelas':'Guarita procura terreno',
+   teams.some(t=>t.p.large)?'A avenida ficou pequena!':guards?'De olho nas panelas':'Portão procura guarda',
    teams.map(({p,guards,dispersing,blocked})=>dispersing?'A turma é pequena e já está guardando os cartazes.':
     blocked?'A turma encostou no alambrado. A tela está segurando o tranco, mas já perdeu uns parafusos!':
     p.large?(guards?'Os guardas estão ganhando tempo, mas essa multidão só para com um acordo.':'Marcha grande sem guardas por perto. É hora de negociar!'):
     'A marcha é pequena, mas faltou gente na guarita. Ainda dá tempo de conversar.').join(' ')||
    (guards?'A equipe já dispersou '+s.dispersed+' manifestações pequenas. Cada guarita tem espaço para até três guardas, um por nível.':
-    'A partir do nível 3, cada guarita traz um guarda. Ele dispersa grupos pequenos e ganha tempo quando o bairro inteiro sai de casa.'))
+    'A partir do nível 3, instale uma guarita no portão ou junto ao gradil. Cada guarita traz um guarda. Ele dispersa grupos pequenos e ganha tempo quando o bairro inteiro sai de casa.'))
   const publicPost=post('AP','Associação da Praça','Satisfação '+region.mood+'%',
    region.level>30?'O coral das ventoinhas perdeu o tom':'Dá até pra ouvir os passarinhos',
    'As máquinas mais perto das casas incomodam mais. Os isoladores ajudam a vizinhança a dormir.',

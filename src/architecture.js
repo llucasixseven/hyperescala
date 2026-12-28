@@ -58,36 +58,23 @@ function forest(p,a,rand){
   b((rand()-.5)*(w-.37),.086,(rand()-.5)*(d-.4),r,.62*r,r*1.21,rand()<.76?'#83af3f':'#a49f87',rand(),rock)
  }
 }
-function parkedCar(b,x,z,paint){
- b(x,.144,z,.198,.086,.486,paint)
- b(x,.185,z-.018,.175,.075,.293,ink)
- b(x,.228,z-.028,.168,.019,.216,paint)
- for(const side of [-1,1]){
-  for(const axle of [-1,1])b(x+side*.092,.111,z+axle*.15,.026,.085,.088,'#242638')
-  b(x+side*.062,.145,z+.245,.046,.026,.012,ivory)
-  b(x+side*.062,.144,z-.245,.052,.025,.012,'#dd5438')
- }
-}
-function backyard(p,rand,shop,trim){
+function backyard(p,rand,shop){
  const {w,d,b,cyl}=p
  const back=-d*.5+.764,kind=Math.floor(rand()*3)
  if(shop){
   // Deliveries and customer parking share an entrance on the street side.
-  b(0,.048,-d*.184,w-.36,.033,d*.514,'#818681')
-  b(w*.37,.048,d*.246,.663,.034,d*.48,'#818681')
-  for(let i=-3;i<=3;i++){
-   b(.43*i,.07,back,.024,.013,.75,ivory)
-   if(i===3||rand()<.42)continue
-   const x=i*.43+.211
-   parkedCar(b,x,back,i%2?ivory:trim)
-  }
-  for(const i of [-1,1])sapling(p,i*(w/2-.489),back,.85+rand()*.48,rand)
+  b(0,.048,-d*.5+1.06,w-.36,.033,1.83,'#818681')
+  b(w*.37,.048,.67,.565,.034,d-1.36,'#818681')
+  for(let i=-3;i<=3;i++)b(.43*i,.07,back,.024,.013,.75,ivory)
+  if(w>=5)for(const i of [-1,1])sapling(p,i*(w/2-.489),back,.85+rand()*.48,rand)
   b(0,.124,-d/2+.066,w-.1,.209,.118,leaf)
  }else{
   b(0,.131,-d/2+.062,w-.12,.209,.101,leaf)
-  b(w*.385,.266,back,.739,.442,.927,'#e1c399')
+  // Open front, with a clear path for the car all the way to the street.
+  for(const side of [-1,1])b(w*.385+.324*side,.266,back,.068,.442,.927,'#e1c399')
+  b(w*.385,.266,back-.43,.7,.442,.063,'#e1c399')
   b(w*.385,.505,back,.79,.056,.986,'#795245')
-  b(w*.385,.235,back+.47,.54,.362,.034,'#634f47')
+  b(w*.385,.445,back+.46,.667,.072,.034,'#634f47')
   sapling(p,-w*.365,d*.011,.93+rand()*.55,rand)
   if(kind===0){
    b(-.15,.064,back,1.4,.078,.944,ivory)
@@ -119,7 +106,7 @@ function house(p,rand,shop,name){
  b(0,.036,d/2-.042,w-.012,.039,.113,stone)
  b(x,.05,(front+d*.5)/2,shop?width:.184,.032,d*.5-front+.16,'#e1d5b9')
  shade(x,z,width+.46,depth+.4)
- if(!low)backyard(p,rand,shop,trim)
+ if(!low)backyard(p,rand,shop)
  b(x,h/2+.034,z,width,h,depth,paint)
  b(x,.093,z,width+.022,.105,depth+.019,'#98755a')
  b(x,.185,front+.006,.151,.27,.042,trim)
@@ -156,7 +143,7 @@ function house(p,rand,shop,name){
   }
   if(name.startsWith('Café')){
    for(const i of [-1,1]){
-    const pos=i*w*.362
+    const pos=i*w*.237
     cyl(pos,.113,d/2-.286,.025,.124,ink)
     cyl(pos,.164,d/2-.286,.225,.028,wood)
     b(pos,.392,d/2-.286,.423,.127,.423,'#ffbd41',0,dome)
@@ -192,7 +179,6 @@ function house(p,rand,shop,name){
    }
    sapling(p,-w*.328,-d*.32,.66+rand()*.45,rand)
    b(w*.385,.044,.059,.48,.027,d-.195,'#bbba99')
-   if(rand()<.71)parkedCar(b,w*.385,d*.138,trim)
   }
   for(const i of [-1,1])b(i*(w*.5-.044),.122,0,.067,.195,d-.17,rand()<.5?leaf:wood)
   for(const i of [-1,1])b(i*w*.262,.144,d*.5-.191,w*.117,.163,.121,leaf,0,rock)

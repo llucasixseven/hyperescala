@@ -98,11 +98,29 @@ export function positionMarch(model,team,target,time){
  model.userData.progress=p.progress
  model.userData.phase=(model.userData.phase||0)+travel/strideLength
  for(const [i,person] of model.children.entries()){
-  const {lift,joints}=gait(model.userData.phase+i*.319,blocked||team.dispersing?0:1,person.userData.sign)
+  const {lift,joints}=gait(model.userData.phase+i*.319,blocked||team.dispersing||team.atGate?0:1,person.userData.sign)
+  person.visible=true
   const cubes=person.children[0]
   joints.forEach((m,j)=>{m.elements[13]-=lift;cubes.setMatrixAt(j,m)})
   cubes.instanceMatrix.needsUpdate=true
   person.userData.lift=lift*person.scale.y
+ }
+ const gate=p.origin.gate
+ if(team.atGate){
+  // Grow sideways along the sidewalk, leaving the roadway clear.
+  model.position.set(gate.x,.034,gate.z)
+  model.rotation.y=Math.atan2(-gate.dx,-gate.dz)
+  const n=model.children.length
+  const formed=model.userData.formed??=time
+  model.children.forEach((person,i)=>{
+   const offset=i-(n-1)*.5
+   // The first group holds the centre. New pairs join at the sides.
+   const age=time-formed-Math.max(0,Math.abs(offset)-1.5)*.23
+   person.visible=age>=0
+   person.position.set(offset*(p.large?.17:.145),person.userData.lift,-.123-.035*Math.abs(Math.sin(i*2.7+p.formation))-.025*(i%2))
+   person.rotation.y=-offset*.035
+  })
+  return
  }
  if(path?.length&&path.detour){
   const front=pathPoint(path,p.progress)

@@ -2,7 +2,8 @@ import {drawProperty,propertyModel} from './architecture.js'
 import * as T from 'three'
 import {batch,release,chainLink} from './models.js'
 import {clearance} from './clearance.js'
-import {properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
+import {paving,slidingGate} from './entrances.js'
+import {gates,properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
 import {sceneryVisibility} from './visibility.js'
 import {lawn,buildGrid} from './terrain.js'
 import {pond} from './ponds.js'
@@ -55,13 +56,19 @@ export function townscape(scene,p,models,machines=[]){
    blocks=q.done();scene.add(blocks,front);visibility=sceneryVisibility([blocks])
   }
  }
+ let slides=[]
  function rails(s){
   const f=s.land.fence,q=batch()
   if(fence)release(fence)
-  for(const part of Object.values(f.parts)){
+  const doors=gates(s),openings=new Set(doors.map(d=>d.id))
+  paving(q,s,doors)
+  for(const [id,part] of Object.entries(f.parts)){
+   if(openings.has(id))continue
    chainLink(q,f.level,{...part,damaged:part.hp<tiers[f.level-1].hp*.5,broken:!part.hp})
   }
   fence=q.done();scene.add(fence)
+  slides=doors.map(slidingGate)
+  for(const door of slides)fence.add(door.root)
  }
  function sync(s){
   machines.length=0
@@ -71,7 +78,7 @@ export function townscape(scene,p,models,machines=[]){
   }
   if(version!==s.land.version)damage=''
   const f=s.land.fence
-  const condition=f.level+':'+Object.values(f.parts).map(a=>a.hp===0?'x':a.hp<tiers[f.level-1].hp*.5?'d':'o').join('')
+  const condition=Object.entries(s.tiles).map(([k,t])=>k+'='+t.t).join(';')+':'+f.level+':'+Object.values(f.parts).map(a=>a.hp===0?'x':a.hp<tiers[f.level-1].hp*.5?'d':'o').join('')
   if(damage!==condition){rails(s);damage=condition}
   for(const a of properties){
    const job=a.kind==='home'?s.lots[a.id]:s.land.plots[a.k]
@@ -91,11 +98,17 @@ export function townscape(scene,p,models,machines=[]){
   }
   if(version!==s.land.version){refresh(s);version=s.land.version}
  }
- return (s,camera,shadows,time,buildMode)=>{
+ function city(s,camera,shadows,time,buildMode){
   const forward=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,2)
   const a=Math.atan2(forward.x,forward.z)
   if(Math.abs(a-angle)>.01){angle=a;version=-1}
-  sync(s);grid.visible=buildMode;visibility(camera,shadows)
+  sync(s)
+  for(const door of slides)door.update(s)
+  grid.visible=buildMode;visibility(camera,shadows)
   for(const update of pools)update(s,camera,time)
  }
+ city.pickGate=ray=>{
+  for(const door of slides)if(ray.intersectObject(door.root).length)return districts[door.k]
+ }
+ return city
 }
