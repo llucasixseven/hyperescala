@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {current} from './current.js'
 import {batch} from './models.js'
 import {rock,pine,pipe} from './shapes.js'
 import {falls,woodedSlope,grove} from './uplands.js'
@@ -92,14 +93,16 @@ function cascade(){
  g.setIndex(faces)
  const veil=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
  veil.name='Cachoeira da Serra'
+ const curtain=current(veil,strips+1,{width:2.41,speed:1.18,fall:true})
  const wash=impact()
  const drops=new T.InstancedMesh(new T.IcosahedronGeometry(.5,0),new T.MeshBasicMaterial({color:'#e5ffff'}),188)
  drops.frustumCulled=false;veil.add(drops)
  const pose=new T.Object3D()
  function animate(time){
+  curtain(time)
   wash.material.uniforms.time.value=time
   for(let i=0;i<drops.count;i++){
-   const side=(i*.618034%1)*2-1,v=(time*(.92+.19*Math.cos(i))+i*.718)%1
+   const side=(i*.618034%1)*2-1,v=(time*((i<76?1.18:.92)+.19*Math.cos(i))+i*.718)%1
    if(i<76){
     pose.position.set(falls.x+side*(1.15+.31*v),falls.height*(1-v*v),falls.z+.07+falls.reach*v)
     pose.scale.set(.042,.08+v*.66,.04)
@@ -126,7 +129,7 @@ export function mountainPark(scene){
  let seed=91397
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const q=batch(),{b,cyl}=q
- woodedSlope(area,q,rand)
+ const flow=woodedSlope(area,q,rand)
  const plant=grove(q,rand)
  const water=new T.Group()
  const sand=basin([[0,.031,'#937e56'],[.91,.027,'#ac9060'],[1.016,.021,'#edd592'],[1.062,.008,'#aeba5b']])
@@ -231,6 +234,7 @@ export function mountainPark(scene){
   paddles.visible=!pump.visible
   paddles.position.set(.13*Math.cos(time*.41),.027*Math.sin(time*2),.09*Math.sin(time*.53))
   glints.position.x=.085*Math.sin(time*1.25)
+  flow(time)
   fall.animate(time)
  }
 }

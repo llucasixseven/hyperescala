@@ -8,10 +8,10 @@ export function headlines(s){
  function print(kind,value){
   issues.unshift({kind,value,day,publishedAt:s.time,unread:true})
  }
- if(temp>42&&!issues.some(a=>a.kind==='heat'&&a.value>=temp))print('heat',temp)
+ if(temp>42&&!issues.some(a=>!a.demo&&a.kind==='heat'&&a.value>=temp))print('heat',temp)
  for(const [kind,current,limits] of [['planet',s.planet,[10,25,50,75]],['public',pop,[10,25,40]]]){
   const threshold=limits.find(n=>current<=n)
-  if(threshold!==undefined&&!issues.some(a=>a.kind===kind&&a.value<=threshold))print(kind,threshold)
+  if(threshold!==undefined&&!issues.some(a=>!a.demo&&a.kind===kind&&a.value<=threshold))print(kind,threshold)
  }
 }
 export function article({kind,value}){

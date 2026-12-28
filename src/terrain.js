@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {batch} from './models.js'
+import {current} from './current.js'
+import {passGround} from './mountain-road.js'
 import {shrub,rock} from './shapes.js'
 import {roads,campus,bounds,park} from './land.js'
 import {headwaterHeight} from './uplands.js'
@@ -22,17 +24,19 @@ export function height(x,z){
  // Blend the source of the park stream into the northern high country.
  const headwaters=smooth(-z,83,102)*(1-smooth(Math.abs(x-24),6,19))
  const y=ground+Math.max(ridge+distant*peaks,headwaters*10)*valley*clear*shoulder
- return z<park.z-30?headwaterHeight(x-park.x,z-park.z,y):y
+ return z<park.z-30?headwaterHeight(x-park.x,z-park.z,y):passGround(x,z,y)
 }
-function ribbon(scene,rows,cols,sample,water=false){
+function ribbon(scene,cols,sample,water=false){
+ const north=252,rows=north*2+106
  const pos=[],colors=[],idx=[]
  const tmp=new T.Color()
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
- // Sample finely near the roads and progressively widen the strips outside.
- const u=Math.abs(j-rows/2),t=Math.min(u,158)*62/158
- const extra=Math.max(0,u-158)
- const [x,y,z,c,brightness]=sample(i,Math.sign(j-rows/2)*(t+extra*(.42+.022*extra)))
- pos.push(x,y,z);tmp.set(c).multiplyScalar(brightness||1);colors.push(tmp.r,tmp.g,tmp.b)
+ // Retain close sampling through the hairpins before widening the southern strips.
+ const u=Math.abs(j-north),t=Math.min(u,158)*62/158
+ const extra=Math.max(0,u-158),far=Math.max(0,extra-120)
+ const z=j<north?-t-extra*(.42+.022*extra):t+Math.min(extra,120)*.4+far*(1.47+.009*far)
+ const [x,y,v,c,brightness]=sample(i,z)
+ pos.push(x,y,v);tmp.set(c).multiplyScalar(brightness||1);colors.push(tmp.r,tmp.g,tmp.b)
  if(i<cols&&j<rows){const a=j*(cols+1)+i,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}
  }
  const g=new T.BufferGeometry()
@@ -66,7 +70,7 @@ export function terrain(scene,p,rand){
  
  for(const side of [-1,1]){
  const n=side===1?260:119,cols=n+79
- ribbon(scene,504,cols,(i,z)=>{
+ ribbon(scene,cols,(i,z)=>{
  const k=side<0?cols-i:i,w=halfWidth(z),cx=stream(z),margin=cx+side*w
  if(k<6){
  const beach=shallows(side,z)
@@ -91,21 +95,19 @@ export function terrain(scene,p,rand){
  const backdrop=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshLambertMaterial({color:'#679754'}))
  backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-1.9;scene.add(backdrop)
  const colors=['#7cd8c8','#71e0cf','#37bcc0','#1699ae','#167f9f','#198ca4','#219ea6','#3fc0b7','#75d7bc']
- const riverMesh=ribbon(scene,504,8,(i,z)=>{
+ const riverMesh=ribbon(scene,8,(i,z)=>{
  const w=halfWidth(z),x=stream(z)+(i-4)*w*.25
  return [x,waterY(100),z,colors[i],.546+.08*w+rand()*.065-.12*bankHeight(x,z)/bridgeHeight]
  },true)
- const rip=batch(),grassClumps=batch()
+ riverMesh.name='Rio principal'
+ const flow=current(riverMesh,9,{width:12.6,speed:.67})
+ const grassClumps=batch()
  for(let j=0;j<1030;j++){
  const z=rand()*105-56,side=rand()<.5?1:-1
  const w=halfWidth(z),x=stream(z)+side*w
  if(j%3===0&&shallows(side,z)<.69){
  const size=.055+rand()**2*.226
  p.b(x+side*(rand()*.154-.08),bankHeight(x,z)-.052,z,size,size*.89,size*1.4,['#838782','#ada68d','#657881','#b4b19d'][j%4],rand(),rand(),rand(),rock)
- }
- if(j%2===0){
- const len=rand()*.18+.035
- rip.b(stream(z)+(rand()-.5)*1.56*w,waterY(100)+.008,z,len,.004,.009,rand()<.6?'!#87e5eb':'!#d4ffef',0,-.1+rand()*.15,0,shrub)
  }
  if(j%5===0&&shallows(side,z)<.55){
  for(let k=0;k<6;k++)grassClumps.b(x+side*(.05+rand()*.14),bankHeight(x,z)+.023,z+rand()*.09,.018,.09+rand()*.12,.026,k%2?'#b5c932':'#649246',rand()*.53,0,rand()-.5,shrub)
@@ -118,11 +120,11 @@ export function terrain(scene,p,rand){
  const x=rand()*w+left,z=top+(k%2?campus.d:0)+rand()*.085-.043
  for(let j=0;j<4;j++)grassClumps.b(x+.028*j,.008,z+rand()*.04,.025,.047,.024,j%2?'#ffd744':'#f6f5df',0,0,0,shrub)
  }
- const glints=rip.done(),turf=grassClumps.done()
- turf.traverse(m=>m.castShadow=false);glints.traverse(m=>m.castShadow=false)
- scene.add(glints,turf)
+ const turf=grassClumps.done()
+ turf.traverse(m=>m.castShadow=false)
+ scene.add(turf)
  const guide=batch()
  buildGrid(guide,left,top,w,d)
  const guideMesh=guide.done();scene.add(guideMesh)
- return {riverMesh,glints,guideMesh,turf}
+ return {riverMesh,flow,guideMesh,turf}
 }

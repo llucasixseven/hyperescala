@@ -2,17 +2,20 @@ import * as T from 'three'
 import {bridgeZ,roadHeight} from './river.js'
 import {batch} from './models.js'
 import {roadStart,roadEnd,avenueEnd} from './land.js'
+import {passX,passAt,passLength,passStart} from './mountain-road.js'
+
+export const cityCars=48,vehicleCount=cityCars+16
 
 export function green(t,x,z,vertical){
  const phase=(t+x*.77+(z+11)*.51+22)%22
  return vertical?phase>=11&&phase<19:phase<8
 }
 export function trafficState(roads,avenues,count){
- // The local streets end at the junction. Through traffic stays on the
- // roads crossing the valley or on the avenues south of the park.
+ // Extend the southern avenue with a continuous arc-length coordinate.
+ // Traffic at the bends and at the signals belongs to the same two lanes.
  const through=roads.filter(z=>roadStart(z)<-10),lanes=through.concat(avenues)
  const vehicles=Array.from({length:count},(_,i)=>{
-  const lane=Math.floor(i/2)%lanes.length,vertical=lane>=through.length
+  const lane=i>=cityCars?lanes.indexOf(passX):Math.floor(i/2)%lanes.length,vertical=lane>=through.length
   const sign=i%2?1:-1
   const a=lanes[lane]
   // Each lane uses a signed coordinate that always increases in the direction of travel.
@@ -21,12 +24,20 @@ export function trafficState(roads,avenues,count){
    return {x,z,line:b*sign-.69}
   })
   const start=vertical?roads[0]:roadStart(a)
-  const end=vertical?avenueEnd(a):roadEnd(a)
+  const pass=vertical&&a===passX
+  const end=vertical?avenueEnd(a)+(pass?passLength:0):roadEnd(a)
   const lo=sign>0?start:-end,span=end-start
   let pos=lo+((i*13.81+6)%span)
   while(stops.some(stop=>Math.abs(pos-(vertical?stop.z:stop.x)*sign)<1.2))pos-=.5
-  return {sign,vertical,lane,a,stops,pos,lo,span,speed:1.15}
+  return {sign,vertical,pass,lane,a,stops,pos,lo,span,speed:1.15}
  })
+ for(const sign of [-1,1]){
+  const lane=vehicles.filter(v=>v.pass&&v.sign===sign)
+  lane.forEach((v,i)=>{
+   v.pos=v.lo+v.span*(i+(sign>0?.26:.53)+.1*Math.sin(i*7.8))/lane.length
+   while(v.stops.some(stop=>Math.abs(stop.line-v.pos)<1.3))v.pos-=.5
+  })
+ }
  const step=(t,dt)=>{
   for(const v of vehicles){
    let gap=Infinity
@@ -40,7 +51,12 @@ export function trafficState(roads,avenues,count){
     const ahead=(q.pos-v.pos+v.span)%v.span
     gap=Math.min(gap,Math.max(0,ahead-.69))
    }
-   v.speed=Math.min(1.15,v.speed+dt*1.52,Math.sqrt(2.9*gap))
+   let limit=1.15
+   if(v.pass&&v.pos*v.sign>passStart){
+    const ahead=passAt(v.pos*v.sign-passStart+v.sign*.55)
+    limit-=Math.min(.46,Math.abs(ahead.bend)*.91)
+   }
+   v.speed=Math.min(limit,v.speed+dt*1.52,Math.sqrt(2.9*gap))
    v.pos+=Math.min(v.speed*dt,gap)
    if(v.pos>v.lo+v.span)v.pos-=v.span
   }
@@ -73,9 +89,18 @@ export function traffic(scene,cars,roads,avenues){
   }
   cars.forEach((car,i)=>{
    for(let j=1;j<car.children.length;j++)car.children[j].visible=!distant
-   const {vertical,pos,sign,a}=sim.vehicles[i],along=pos*sign
+   const {vertical,pos,sign,a,pass}=sim.vehicles[i],along=pos*sign
    car.userData.speed=sim.vehicles[i].speed
-   if(vertical)car.position.set(a-sign*.136,0,along)
+   if(pass&&along>passStart){
+    const p=passAt(along-passStart)
+    car.position.set(p.x-p.dz*sign*.136,p.y,p.z+p.dx*sign*.136)
+    car.rotation.set(0,Math.atan2(-p.dz*sign,p.dx*sign),p.pitch*sign,'YXZ')
+    return
+   }
+   if(vertical){
+    car.position.set(a-sign*.136,0,along)
+    car.rotation.z=0
+   }
    else if(a===bridgeZ){
     car.position.set(along,roadHeight(along),a+sign*.137)
     car.rotation.z=sign*Math.atan2(roadHeight(along+.12)-roadHeight(along-.12),.24)

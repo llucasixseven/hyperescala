@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {current} from './current.js'
 import {rock,pine,pipe} from './shapes.js'
 
 export const falls={x:-1.3,z:-7.12,height:5.74,reach:1.93}
@@ -131,6 +132,7 @@ function springRocks(area,q){
   const a=channel(v)+(i%2?1:-1)*(breadth(v)-.09+.16*sin(i))
   q.b(a,y+.018,lip(a)-v,r*1.32,r,r*1.11,i%3?'#938572':'#716d65',i,.35*i,-.13,rock)
  }
+ return current(flow,5,{width:.78,speed:1.86,reverse:true})
 }
 
 export function woodedSlope(area,q,rand){
@@ -170,14 +172,12 @@ export function woodedSlope(area,q,rand){
    const x=c+k*r
    return [x,y,lip(x)-v,river[i]]
   }))
-  if(j>1&&v<spring-1)for(let i=0;i<2;i++){
-   const x=c+(rand()-.5)*1.6*r
-   q.b(x,y+.021,lip(x)-v,.016+rand()*.041,.009,.12+rand()*.43,'!#85ece4',0,.28*cos(v*.3))
-  }
  }
+ const riverMesh=sheet(stream,'Rio da Serra')
  area.add(sheet(rows.slice(0,layers.length+1),'Encosta da Serra',true),
-  sheet(rows.slice(layers.length),'Mata da Serra'),sheet(stream,'Rio da Serra'))
- springRocks(area,q)
+  sheet(rows.slice(layers.length),'Mata da Serra'),riverMesh)
+ const upper=current(riverMesh,6,{width:2.6,speed:1.54,reverse:true,rush:.48})
+ const source=springRocks(area,q)
  footpath(area,q)
  // Small talus groups with open grass between them.
  for(const x of [-9.5,-6,-3.82,1.42,4.55,8.34]){
@@ -188,6 +188,7 @@ export function woodedSlope(area,q,rand){
    q.b(a,r*.25,z,r*1.22,r,r,j%3?'#867969':'#ab967d',rand(),rand(),rand(),rock)
   }
  }
+ return time=>{upper(time);source(time)}
 }
 
 // Seeded clusters mix conifers, rounded crowns and occasional autumn foliage.

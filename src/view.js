@@ -4,6 +4,7 @@ import {landscapeMix} from './acoustics.js'
 import {model,release} from './models.js'
 import {marchModel,positionMarch} from './crowd.js'
 import {valley} from './valley.js'
+import {height as groundHeight} from './terrain.js'
 import {catalog,clock,invalid,key} from './game.js'
 import {patrols,riverStatus,fishing,cropStress} from './systems.js'
 import {districts,bounds,parcels,forSale,deed} from './land.js'
@@ -33,6 +34,9 @@ export function view(canvas,api){
  let overhead=0,planOpen=false,planScale=1,planTarget=1
  const planFit=()=>Math.min(span/106,span*height/width/99)
  function camera(){
+ // Follow the broad slope without following every bump as the player pans.
+ center.y=10.3*T.MathUtils.smoothstep(center.z,56,96)
+  *(1-T.MathUtils.smoothstep(Math.abs(center.x-50),15,34))
  cam.left=-span/2;cam.right=span/2;cam.top=span*height/width/2;cam.bottom=-cam.top
  cam.zoom=zoom**(1-overhead)*(planScale*planFit())**overhead
  const offset=(height>width?.11:.295)/zoom
@@ -253,7 +257,7 @@ export function view(canvas,api){
  prev=d;return
  }
  const delta=point(a.x,a.y).sub(point(x,y))
- center.add(delta);center.x=clamp(center.x,bounds.left-41,bounds.right+4);center.z=clamp(center.z,bounds.north,bounds.south);camera()
+ center.add(delta);center.x=clamp(center.x,bounds.left-41,bounds.right+4);center.z=clamp(center.z,-90,98);camera()
  }
  canvas.onpointerup=e=>{
  cancelHold()
@@ -347,7 +351,7 @@ export function view(canvas,api){
  if(land!==s.land||revision!==s.land.version||Math.hypot(sun.target.position.x-center.x,sun.target.position.z-center.z)>3){
   land=s.land;revision=s.land.version
   sun.target.position.copy(center)
-  sun.position.set(center.x-6,7.8,center.z+1.15)
+  sun.position.set(center.x-6,center.y+7.8,center.z+1.15)
   renderer.shadowMap.needsUpdate=true
  }
  if(Math.abs(goal-zoom)>.0001){zoom+=(goal-zoom)*(1-Math.exp(-14*dt));camera()}
@@ -470,7 +474,15 @@ export function view(canvas,api){
  camera()
  }
  function soundscape(s){
-  const {x,z}=point(width*.5,height*.5)
+  const listener=point(width*.5,height*.5)
+  if(listener.z>54){
+   const ground=listener.clone()
+   for(let i=0;i<4;i++){
+    const y=groundHeight(listener.x,listener.z)
+    listener.copy(ground).addScaledVector(ray.ray.direction,y/ray.ray.direction.y)
+   }
+  }
+  const {x,z}=listener
   return landscapeMix(s,{x,z,zoom,angle,span},update.cars,update.people,crowd,update.localSounds)
  }
  return {sync,frame,reset,postcard,magnify,preset,project,preview,lotPreview,photo,focus,parkZoom,survey,soundscape,quality:()=>quality,rotate(){clearHover();angle+=Math.PI/2;camera()},stats:()=>renderer.info.render}

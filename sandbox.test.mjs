@@ -5,7 +5,8 @@ import {availability,catalog,eras,acceptContract,addNeuron,fresh,promote,tick} f
 import {weather,graphNodes,missingPath,neurons} from './src/systems.js'
 import {buyLand,cleared,districts,payCouncil,workFence,perimeter} from './src/land.js'
 import {purchase,homes} from './src/district.js'
-import {jumpClock,playground,setModel} from './src/sandbox.js'
+import {jumpClock,playground,setModel,deliverTestPaper} from './src/sandbox.js'
+import {headlines} from './src/press.js'
 import {guidePose} from './src/guide-flight.js'
 import {roomCamera} from './src/halls.js'
 
@@ -25,6 +26,26 @@ test('Os testes começam com todos os edifícios e não alteram a campanha',()=>
  jumpClock(game,3,12)
  setModel(game,true)
  assert.deepEqual(game,copy)
+})
+
+test('Repetir a entrega do jornal renova a edição de teste sem consumir um marco real',()=>{
+ const game=fresh(),s=playground()
+ deliverTestPaper(game,'heat')
+ assert.deepEqual(game.issues,[])
+ for(const kind of ['heat','public','planet']){
+  deliverTestPaper(s,kind)
+  const first=s.issues[0]
+  assert.equal(first.kind,kind)
+  Object.assign(first,{delivered:true,unread:false})
+  deliverTestPaper(s,kind)
+  assert.ok(s.issues[0].unread&&!s.issues[0].delivered)
+  assert.equal(s.issues.filter(i=>i.kind===kind).length,1)
+ }
+ assert.equal(s.planet,100)
+ s.planet=50
+ headlines(s)
+ deliverTestPaper(s,'planet')
+ assert.ok(s.issues.some(i=>!i.demo&&i.kind==='planet'&&i.value===50))
 })
 
 test('Acesso livre ativa a cadeia inteira até o atributo e permite testar a rede completa',()=>{

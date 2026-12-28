@@ -45,6 +45,19 @@ export function setModel(s,all){
  if(all)for(const n of graphNodes)if(n.from)(n.tool?s.upgrades:s.nodes).push(n.id)
 }
 
+const editions={
+ heat:['Calor recorde',43],
+ planet:['Meio ambiente',50],
+ public:['Rejeição popular',10]
+}
+export function deliverTestPaper(s,kind){
+ if(!s.sandbox||!Object.hasOwn(editions,kind))return
+ s.sandbox.edition=kind
+ // Replay through the regular delivery queue, keeping one copy per demo.
+ s.issues=s.issues.filter(issue=>!issue.demo||issue.kind!==kind)
+ s.issues.unshift({kind,value:editions[kind][1],day:weather(s.time).day,publishedAt:s.time,unread:true,demo:true})
+}
+
 export function tools(options){
  const {s,panel,close,world,inspect,council,neural,events,menu,reset,home,guide}=options
  const buttons=[],groups=[]
@@ -71,10 +84,17 @@ export function tools(options){
   ...speeds,['+10 s',apply(()=>tick(s,10))],['+ $1 bi',()=>{s.cash+=1000000;refresh()}],
   [s.sandbox.free?'Acesso livre ✓':'Regras normais',()=>{s.sandbox.free=!s.sandbox.free;refresh()},s.sandbox.free]
  ])
+ const deliver=buttons.push(apply(()=>deliverTestPaper(s,document.getElementById('sandboxEdition').value)))-1
+ groups.push(`<section><h3>Jornal · edição extra</h3><div>
+  <select id="sandboxEdition" aria-label="Manchete do jornal">${Object.entries(editions).map(([key,[label]])=>
+   `<option value="${key}" ${s.sandbox.edition===key?'selected':''}>${label}</option>`).join('')}</select>
+  <button class="chosen" data-action="${deliver}">Entregar jornal</button>
+ </div></section>`)
  row('Câmera',[
   ['Campus',()=>{close();world.reset()}],['Cidade',goto(33,2,0)],['Ponte',goto(bridgeX,bridgeZ,.44)],
   ['Pesca',goto(fishingX,fishingZ,1.23)],['Cais',goto(quayX-1,quayZ,.88)],['Parque',goto(park.x,park.z-1,world.parkZoom())],
-  ['Fazenda',goto(5,-10,.43)],['Prefeitura',goto(hall.cx,hall.cz,1.12)]
+  ['Fazenda',goto(5,-10,.43)],['Prefeitura',goto(hall.cx,hall.cz,1.12)],
+  ['Rio da Serra',goto(22,-60,.31)],['Estrada da Serra',goto(51,76,.31)]
  ])
  row('Tempo · '+sky.name+' · '+sky.temp+' °C',[
   ['Manhã',jump(1,8)],['Pico',jump(0,19)],['Noite',jump(0,23)],
@@ -85,8 +105,7 @@ export function tools(options){
  ])
  row('Rio e planeta',[
   ...[100,45,0].map(n=>['Rio '+n+'%',apply(()=>{s.river=n;s.bulletin++})]),
-  ['Degradar',apply(()=>{s.planet=24;headlines(s)})],['Restaurar',apply(()=>{s.river=s.planet=100;s.anger=4;s.land.stock.fill(100)})],
-  ['Jornal',apply(()=>s.issues.unshift({kind:'heat',value:43,publishedAt:s.time,day:sky.day,unread:true}))]
+  ['Degradar',apply(()=>{s.planet=24;headlines(s)})],['Restaurar',apply(()=>{s.river=s.planet=100;s.anger=4;s.land.stock.fill(100)})]
  ])
  const fence=fenceQuote(s)
  row('Manifestações',[

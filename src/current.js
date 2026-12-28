@@ -1,0 +1,76 @@
+import * as T from 'three'
+
+// Attach the current to the water itself. The cross-channel coordinate follows
+// the banks, and the longitudinal coordinate measures travel along the bends.
+// Nothing projects onto dry ground when the waterline recedes.
+export function current(mesh,stride,{width,speed,reverse=false,rush=0,fall=false}){
+ const g=mesh.geometry,p=g.getAttribute('position'),rows=p.count/stride
+ const uv=new Float32Array(p.count*2)
+ const left=new T.Vector3(),right=new T.Vector3(),center=new T.Vector3(),last=new T.Vector3()
+ let distance=0
+ for(let j=0;j<rows;j++){
+  const i=(reverse?rows-1-j:j)*stride
+  left.fromBufferAttribute(p,i)
+  right.fromBufferAttribute(p,i+stride-1)
+  center.lerpVectors(left,right,.5)
+  const span=right.x-left.x
+  const rate=T.MathUtils.clamp((width/span)**.42,.69,1.17)
+    +rush*(1-T.MathUtils.smoothstep(rows-1-j,0,12))
+  // The falling sheet is sampled at equal intervals of time, so its texture
+  // accelerates along the same parabola as the individual droplets.
+  if(j)distance+=fall?1/(rows-1):last.distanceTo(center)/rate
+  for(let k=i;k<i+stride;k++){
+   uv[2*k]=(p.getX(k)-center.x)*width/span
+   uv[2*k+1]=distance
+  }
+  last.copy(center)
+ }
+ g.setAttribute('course',new T.BufferAttribute(uv,2))
+ const flow={value:new T.Vector3(0,width,speed)}
+ const material=mesh.material
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.currentFlow=flow
+  shader.vertexShader='attribute vec2 course; varying vec2 reach;\n'+shader.vertexShader.replace(
+   '#include <begin_vertex>','#include <begin_vertex>\nreach=course;')
+  shader.fragmentShader=waterShader+shader.fragmentShader.replace(
+   '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=runningWater(diffuseColor.rgb);')
+ }
+ return time=>{flow.value.x=time}
+}
+
+const waterShader=`
+ varying vec2 reach;
+ uniform vec3 currentFlow;
+
+ // Small, irregular highlights slide through the water at two speeds. Soften
+ // their edges as the camera pulls away to avoid sparkling between pixels.
+ float flecks(vec2 p,float t){
+  vec2 cell=floor(p);
+  vec3 seed=fract(vec3(cell.xyx)*vec3(.1931,.1797,.2337));
+  seed+=dot(seed,seed.yzx+24.37);
+  seed=fract((seed.xxy+seed.yzz)*seed.zyx);
+  vec2 d=fract(p)-.5-(seed.xy-.5)*vec2(.69,.32);
+  d.x+=d.y*(seed.z-.5)*.38;
+  vec2 pixel=max(fwidth(p),vec2(.002));
+  float halfWidth=.046+.043*seed.y;
+  float taper=1.-smoothstep(.035,.12+seed.z*.21,abs(d.y));
+  float glint=1.-smoothstep(halfWidth*taper-.55*pixel.x,halfWidth*taper+.55*pixel.x,abs(d.x));
+  return glint*taper*min(1.,.23/pixel.x)*(.56+.44*sin(t*1.83+seed.z*61.))*smoothstep(.1,.54,seed.x);
+ }
+
+ vec3 runningWater(vec3 base){
+  float t=currentFlow.x;
+  float run=t*currentFlow.z;
+  float x=reach.x,z=reach.y;
+  float bank=1.-smoothstep(.37,.5,abs(x)/currentFlow.y);
+  float bend=.047*sin(2.8*z-1.2*run+3.*x)+.032*cos(5.*x+1.9*z-run);
+  float u=x+bend;
+  float swell=sin(6.2*u+1.7*(z-run))*.52+sin(12.8*u-3.8*(z-.76*run))*.26
+              +.22*cos(21.*u+5.2*(z-1.09*run));
+  vec2 p=vec2(u*3.4,(z-run)*.94);
+  float light=flecks(p,t)+.43*flecks(vec2(5.3*(x-bend*.47)+13.,(z-.71*run)*1.52),t+.73);
+  light*=.69+.25*sin(2.43*u+.56*(z-run))+.16*cos(1.7*u-2.3*(z-run));
+  vec3 shade=base*(1.+.115*swell*(.25+.75*bank));
+  return mix(shade,vec3(.71,1.,.96),min(.82,light*.86)*bank);
+ }
+`

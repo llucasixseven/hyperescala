@@ -5,12 +5,12 @@ import {rock,shrub,pipe} from './shapes.js'
 import {roadStart,roadEnd,avenueEnd,park} from './land.js'
 import {byRiver,bridgeZ} from './river.js'
 import {uplandGround} from './uplands.js'
+import {nearPass} from './mountain-road.js'
 
 const {sin,cos,PI,abs,hypot}=Math
 const portals=[
  [roadStart(bridgeZ),bridgeZ,-1,0],
- [roadEnd(bridgeZ),bridgeZ,1,0],
- [50,avenueEnd(50),0,1]
+ [roadEnd(bridgeZ),bridgeZ,1,0]
 ]
 // Share the clearings between the terrain, roadside buildings and vegetation.
 export function clearingDistance(x,z){
@@ -106,7 +106,7 @@ export function hinterland(height){
   const north=z< -38&&x> -30
   const margin=north?Math.max(x-102,-z-88):Math.max(-59-x,x-109,abs(z)-66)
   if(margin< -4||rand()>T.MathUtils.smoothstep(margin,-4,4))continue
-  if(byRiver(x,z)||roadside(x,z)<1.07||clearingDistance(x,z)<.5)continue
+  if(byRiver(x,z)||roadside(x,z)<1.07||clearingDistance(x,z)<.5||nearPass(x,z)?.distance<1.45)continue
   const density=.46+.24*sin(.23*x+.15*z)+.2*cos(.117*x-.31*z)+.21*sin(.83*x+.41*z)+.17*cos(.164*x+.032*z)
   if(rand()>density)continue
   const top=north&&z> -107?uplandGround(x-park.x,z-park.z):0

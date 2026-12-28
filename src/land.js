@@ -4,7 +4,7 @@ export const avenues=[14,32,40,50,60,71,82],roads=[-24,-15,-10,-4,7,15,21,31,41]
 export const streets=[...roads,walkwayZ]
 export const roadStart=z=>z<-4?avenues[0]:z===-4?-70:z===7?-7.98:-8.2
 export const roadEnd=z=>z===-4?116:z===7||z===15?94:avenues.at(-1)
-export const avenueEnd=x=>x===14?57:x===50?67:roads.at(-1)
+export const avenueEnd=x=>x===14?57:x===50?58:roads.at(-1)
 export const bounds={left:-7,right:81,north:-44,south:40}
 export const campus={x:-7,z:-3,w:16,d:10}
 export const farmland={x:-7,z:-18,w:21,d:14}

@@ -13,14 +13,16 @@ import {grove,uplandGround} from './uplands.js'
 import {shrub,pine,rock,silo,pipe} from './shapes.js'
 import {batch} from './models.js'
 import {townscape} from './townscape.js'
-import {traffic} from './traffic.js'
+import {traffic,vehicleCount} from './traffic.js'
+import {mountainRoad,nearPass} from './mountain-road.js'
 export function valley(scene){
  let seed=2302
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const choose=a=>a[Math.floor(rand()*a.length)]
  const p=batch(),{b,cyl}=p,road='#58606a',steel='#425367',edge='#c3c5b1',paint='#fbf2c8',dark='#344356',stones=['#889590','#a0a99d','#748584']
  const river=stream,trees=batch()
- const {riverMesh,glints,guideMesh,turf}=terrain(scene,p,rand)
+ const {riverMesh,flow,guideMesh,turf}=terrain(scene,p,rand)
+ mountainRoad(scene,p)
  const swim=riverside(scene,p,rand),port=waterfront(scene,p)
  const models=new Map(),machines=[],city=townscape(scene,p,models,machines)
  // Municipal water tower on the eastern outskirts.
@@ -145,7 +147,7 @@ export function valley(scene){
  const trunks=new Map(),canopy=batch(),plant=grove(canopy,rand)
  for(let i=0;i<23700;i++){
   const a=rand()*168-59,q=rand()*132-66
-  if(q< -38&&a> -30||clearingDistance(a,q)<.8)continue
+  if(q< -38&&a> -30||clearingDistance(a,q)<.8||nearPass(a,q)?.distance<1.1)continue
   if(Math.abs(q-quayZ)<2.58&&a>quayX-1&&a< -7.5)continue
   if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
   if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue
@@ -204,7 +206,7 @@ export function valley(scene){
   }
  }
  const cars=[]
- for(let i=0;i<48;i++){
+ for(let i=0;i<vehicleCount;i++){
  const a=batch(),c=choose(['#ff5924','#fff6d7','#1f80c3','#ffbc27','#a53543']),truck=i%5===0
  a.round(0,.128,0,.338,.087,.17,c)
  a.round(-.02,.174,0,.232,.102,.154,dark)
@@ -226,7 +228,7 @@ export function valley(scene){
  const land=p.done(),forest=trees.done(),highland=canopy.done()
  const hills=hinterland(height)
  scene.add(land,forest,highland,hills)
- const updateVisibility=sceneryVisibility([land,forest,highland,turf,glints,hills])
+ const updateVisibility=sceneryVisibility([land,forest,highland,turf,hills])
  const lots=distantLots(scene,models),fields=farm(scene,models)
  const commute=traffic(scene,cars,roads,avenues)
  const animate=(time,s,buildMode,camera,shadows,photo=false)=>{
@@ -235,9 +237,9 @@ export function valley(scene){
  city(s,camera,shadows,time,buildMode)
  lots(camera)
  if(!photo)commute(time,camera)
- riverMesh.position.y=glints.position.y=waterY(s.river)-waterY(100)
- glints.position.z=Math.sin(time*1.37)*.074
- riverMesh.visible=glints.visible=s.river>0
+ riverMesh.position.y=waterY(s.river)-waterY(100)
+ flow(time)
+ riverMesh.visible=s.river>0
  swim(s,time,riverMesh)
  fields(s,time);walk(s,time,camera);fish(s,time);port(s,time)
  forest.scale.y=.78+s.planet*.0022

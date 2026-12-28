@@ -18,6 +18,45 @@ import {park,parkIndex} from './src/land.js'
 import {pond,shores} from './src/ponds.js'
 import {roads,roadStart} from './src/land.js'
 import {suspension} from './src/bridge.js'
+import {passAt,passLength,passStart,passX} from './src/mountain-road.js'
+
+test('A estrada da serra começa na avenida e sobe em curvas com o piso livre',()=>{
+ const a=passAt(0)
+ assert.deepEqual([a.x,a.y,a.z],[passX,0,passStart])
+ assert.ok(a.dz>.99)
+ let turns=0,side=0
+ for(let d=0;d<passLength-1;d+=.25){
+  const p=passAt(d)
+  if(d<104&&Math.abs(p.dx)>.83){
+   if(side&&side!==Math.sign(p.dx))turns++
+   side=Math.sign(p.dx)
+  }
+  for(const r of [-.3,0,.3]){
+   const y=height(p.x-r*p.dz,p.z+r*p.dx)
+   assert.ok(y<p.y+.034&&y>p.y-.08)
+  }
+ }
+ assert.ok(turns>=4&&passAt(110).y>10)
+})
+
+test('As duas correntezas seguem o leito, da nascente para a queda e de norte a sul',()=>{
+ const scene=new T.Scene(),{riverMesh,flow}=terrain(scene,batch(),()=>.5)
+ mountainPark(scene)
+ const high=scene.getObjectByName('Rio da Serra')
+ const test=mesh=>{
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+  mesh.material.onBeforeCompile(shader)
+  return shader.uniforms.currentFlow.value
+ }
+ const a=test(riverMesh),b=test(high)
+ flow(5)
+ assert.equal(a.x,5)
+ assert.ok(b.z>a.z*2)
+ for(const [mesh,stride,dir] of [[riverMesh,9,1],[high,6,-1]]){
+  const uv=mesh.geometry.getAttribute('course')
+  for(let i=stride;i<uv.count;i+=stride)assert.ok(dir*(uv.getY(i)-uv.getY(i-stride))>0)
+ }
+})
 test('As quatro formações param do lado de fora do painel, inclusive na aproximação diagonal',()=>{
  for(let formation=0;formation<4;formation++)for(const sign of [-1,1])for(const vertical of [true,false]){
   const origin=vertical?{x:sign*4,z:3}:{x:3,z:sign*4}
