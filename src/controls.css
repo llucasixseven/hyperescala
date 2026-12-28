@@ -4,14 +4,19 @@
 #soundMix label{display:grid;align-items:center;grid-template-columns:75px 1fr 39px;gap:6px;min-height:30px;font-weight:700;font-size:13px}
 #soundMix output{text-align:right;color:#c3d5e4;font-size:12px;font-variant-numeric:tabular-nums}
 #soundMix input{min-width:0;margin:0;width:100%;accent-color:#c1fa52;cursor:pointer;touch-action:pan-y}
-.workLabel{pointer-events:auto;position:absolute;transform:translate(-50%,-100%);width:145px;padding:7px 11px;border-radius:12px;background:#102030f5;box-shadow:0 2px 6px #0005;font-size:11px;font-weight:800;color:white;font-variant-numeric:tabular-nums}
-.workLabel{display:block;white-space:nowrap}
+.workLabel{display:block;pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:126px;padding:5px 8px;border-radius:9px;background:#102030f5;box-shadow:0 2px 5px #0004;font-size:11px;font-weight:800;color:white;white-space:nowrap;font-variant-numeric:tabular-nums}
 .workLabel:hover{background:#1e3749}
-.workLabel:active{transform:translate(-50%,-100%)}
+.workLabel:active{transform:translate(-50%,-50%)}
+.workLabel.compact{width:52px;padding:3px 6px;border-radius:7px}
+.workLabel.distant{width:29px;padding:2px}
+.workLabel.distant span{display:none}
+.workLabel .workProgress{height:4px;margin-top:3px}
+.workLabel.distant .workProgress{margin-top:0}
 .workProgress{appearance:none;display:block;width:100%;height:7px;overflow:hidden;border:none;border-radius:8px;background:#405567;accent-color:#c1fa52;margin-top:6px}
 .workProgress::-webkit-progress-bar{background:#405567}
 .workProgress::-webkit-progress-value{background:#c1fa52}
 .flag{font-size:12px;white-space:nowrap}
+@media(max-height:500px){#markers .flag{font-size:10px;padding:7px 8px;border-radius:10px}}
 .flag:disabled{background:#95ecbd;box-shadow:0 3px 0 #326051;color:#1b342c;opacity:1;cursor:default}
 #modal button.property.due strong{color:#ffac87}
 :root{--foot:62px;--edge:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right))}

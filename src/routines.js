@@ -46,6 +46,27 @@ function visit(place,i){
  return {place,type:'shop',steps:[at(0,d*.5-.59)]}
 }
 
+// Each visitor uses the path between their own bay and a distinct
+// doorway. There is no shared target where suitcases can pile up.
+function visitorPath(place,i){
+ const {at}=place
+ let points
+ if(place===hotel){
+  const room=1.05*i-3.536
+  points=i?[at(i*.57-1.97,1.16),at(room,.55),at(room,.08)]:
+   [at(-1.97,1.16),at(-2.66,.81),at(-3.42,.72)]
+ }else{
+  const lane=i<2?.98+i*.29:2.54+(i-2)*.27
+  points=[at(1.25+i*.49,-1.79),at(lane,-.16),at(lane,.97),at(1.66+i*.35,1.91)]
+ }
+ let length=0
+ const legs=points.slice(1).map((b,i)=>{
+  const a=points[i],start=length
+  length+=distance(a,b)
+  return {a,b,start,end:length}
+ })
+ return {legs,length}
+}
 export function neighborhood(random){
  const people=[],occupied=new Map()
  // Household size varies with the lot. Each resident keeps a home and a
@@ -58,7 +79,8 @@ export function neighborhood(random){
   }
  }
  const residents=people.length
- for(let i=0;i<hotel.bays.length+camp.bays.length;i++)people.push({id:people.length,tourist:true})
+ for(const p of [hotel,camp])for(const [i,bay] of p.bays.entries())
+  people.push({id:people.length,tourist:true,bay,path:visitorPath(p,i)})
  let tick=0
  function choose(a,s,initial=false){
   const local=list=>list.filter(p=>p.open(s)).sort((u,v)=>distance(a.home.foot,u.foot)-distance(a.home.foot,v.foot))
@@ -119,6 +141,10 @@ export function neighborhood(random){
   for(let i=0;i<residents;i++){
    const a=people[i],sleep=hour<5.4+a.offset*2||hour>20.5+a.offset*3
    a.y=.04;a.pitch=0
+   if(a.mode!=='home'&&(!a.home.open(s)||!a.visit.place.open(s))){
+    if(a.slot){occupied.delete(a.slot);a.slot=null}
+    a.mode='home';a.wait=12;a.cross=null
+   }
    if(a.mode==='home'){
     if(!sleep&&a.home.open(s)&&(a.wait-=dt)<=0)choose(a,s)
     continue
@@ -171,19 +197,18 @@ export function neighborhood(random){
   }
   // Tourists only leave a car that actually parked, and return to that bay
   // with their suitcase before the driver pulls out.
-  let i=residents
-  for(const p of [hotel,camp])for(const bay of p.bays){
-   const a=people[i++],car=sim.taken.get(bay)
+  for(let i=residents;i<people.length;i++){
+   const a=people[i],{bay,path}=a,car=sim.taken.get(bay)
    a.mode='home'
-   if(car?.bay!==bay)continue
-   const start=bay.access[0],lobby=p===hotel?p.at(-3.38,.88):p.at(2.34,1.33)
-   const walk={x:start.x+.164,z:start.z+(p===hotel?-.532:-.59)}
-   const n=distance(walk,lobby),elapsed=time-car.arrival,back=car.wait<elapsed
-   const d=Math.max(0,Math.min(elapsed,car.wait)*.294)
-   if(d>n+.95)continue
-   a.mode='tour';a.phase=d/(.28*a.scale);a.amount=d<n?1:0;a.y=.061
-   a.angle=Math.atan2(lobby.x-walk.x,lobby.z-walk.z)+(back?Math.PI:0)
-   Object.assign(a,mix(walk,lobby,Math.min(1,d/n)))
+   if(car?.bay!==bay||car.wait<=0)continue
+   const elapsed=time-car.arrival,back=car.wait<elapsed
+   const d=Math.min(elapsed,car.wait)*.294
+   if(d<0||d>=path.length)continue
+   const leg=path.legs.find(l=>d<l.end)
+   a.mode='tour';a.phase=(back?2*path.length-d:d)/(.28*a.scale);a.amount=1
+   a.angle=Math.atan2(leg.b.x-leg.a.x,leg.b.z-leg.a.z)+(back?Math.PI:0)
+   Object.assign(a,mix(leg.a,leg.b,(d-leg.start)/(leg.end-leg.start)))
+   a.y=bay.place===hotel&&a.z<hotel.cz+.43?.113:.061
   }
  }
  return {people,reset,step}

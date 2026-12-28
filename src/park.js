@@ -1,16 +1,11 @@
 import * as T from 'three'
-import {current} from './current.js'
 import {batch} from './models.js'
 import {rock,pine,pipe} from './shapes.js'
-import {falls,woodedSlope,grove} from './uplands.js'
+import {falls,woodedSlope,grove,fallingWater,fallHeight,bank,nearTrail} from './uplands.js'
 import {park,parkIndex} from './land.js'
 
 const turn=Math.PI*2
 const wood='#92583b',plank='#d79b5b',cream='#fff4ce'
-function bank(a,r=1){
- const k=r*(1+.065*Math.sin(3*a-.35)+.045*Math.sin(6*a+.85)+.032*Math.sin(9*a-1.7)+.014*Math.cos(17*a))
- return [park.rx*k*Math.cos(a),park.rz*k*Math.sin(a)]
-}
 // Each band follows the same shoreline, from dark central water to the shallows.
 function basin(bands){
  const points=[],colors=[],triangles=[],steps=104
@@ -74,26 +69,7 @@ function impact(){
  return wash
 }
 function cascade(){
- const pos=[],colors=[],faces=[],strips=23
- const tint=new T.Color()
- for(let j=0;j<=18;j++){
-  const t=j/18
-  for(let i=0;i<=strips;i++){
-   const x=(i/strips-.5)*(2.41+t*.87)
-   pos.push(falls.x+x,falls.height*(1-t*t),falls.z+falls.reach*t+.06*t*Math.cos(i*3.81))
-   tint.set(['#6be3eb','#c6f8fa','#75d7e4','#259fc8','#89f4e8'][i%5]).lerp(new T.Color('#f0ffff'),t**6)
-   colors.push(tint.r,tint.g,tint.b)
-   const a=j*(strips+1)+i
-   if(i!==strips&&j!==18)faces.push(a,a+strips+1,a+1,a+1,a+strips+1,a+strips+2)
-  }
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- g.setIndex(faces)
- const veil=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
- veil.name='Cachoeira da Serra'
- const curtain=current(veil,strips+1,{width:2.41,speed:1.18,fall:true})
+ const {mesh:veil,animate:curtain}=fallingWater()
  const wash=impact()
  const drops=new T.InstancedMesh(new T.IcosahedronGeometry(.5,0),new T.MeshBasicMaterial({color:'#e5ffff'}),188)
  drops.frustumCulled=false;veil.add(drops)
@@ -104,8 +80,8 @@ function cascade(){
   for(let i=0;i<drops.count;i++){
    const side=(i*.618034%1)*2-1,v=(time*((i<76?1.18:.92)+.19*Math.cos(i))+i*.718)%1
    if(i<76){
-    pose.position.set(falls.x+side*(1.15+.31*v),falls.height*(1-v*v),falls.z+.07+falls.reach*v)
-    pose.scale.set(.042,.08+v*.66,.04)
+    pose.position.set(falls.x+side*(1.15+.39*v*v),fallHeight(v),falls.z+.07+falls.reach*v)
+    pose.scale.set(.033,.08+v*.55,.033).multiplyScalar(T.MathUtils.smoothstep(v,.01,.25))
     pose.rotation.x=-Math.atan2(falls.reach,2*v*falls.height)
    }else{
     const spray=i>154
@@ -147,7 +123,7 @@ export function mountainPark(scene){
  for(let i=0;i<=96;i++){
   const a=i*turn/96
   const [x,z]=bank(a,1.125)
-  trail.push([x,-.135,z])
+  if(a>=1.44&&a<=3.74)trail.push([x,-.135,z])
   if(z< -4)continue
   const [bx,bz]=bank(a,1.015)
   if(i%3!==0){
@@ -155,22 +131,23 @@ export function mountainPark(scene){
    b(bx,r*.157,bz,r,r*.65,r,i%2?'#aba18c':'#706f6c',0,i,.13,rock)
   }
   if(i%6===0){
-   cyl(x,.26,z,.038,.554,'#33454b')
-   b(x,.564,z,.105,.169,.105,'!#fff2ba')
+   const [lx,lz]=bank(a,1.171)
+   cyl(lx,.26,lz,.038,.554,'#33454b')
+   b(lx,.564,lz,.105,.169,.105,'!#fff2ba')
   }
  }
  pipe(q,trail,.404,'#d6b178')
  for(let j=0;j<692;j++){
   const x=rand()*30-15,z=rand()*14-5.55
   const [bx,bz]=bank(Math.atan2(z/park.rz,x/park.rx),1.125)
-  if(Math.hypot(x,z)<Math.hypot(bx,bz)+.53||z>4&&Math.abs(x)<7.2)continue
+  if(nearTrail(x,z)||Math.hypot(x,z)<Math.hypot(bx,bz)+.53||z>4&&Math.abs(x)<7.2)continue
   if(rand()<.64+.28*Math.sin(.81*x+z*.625)+.16*Math.cos(z*1.09-x*.51))plant(x,-.03,z,.53+rand()*1.17)
  }
  // Low shrubs and reed beds leave the path and the river mouth open.
  for(let i=0;i<36;i++){
   const a=rand()*turn
   const [x,z]=bank(a,1.24)
-  if(z< -4.26||z>3.9&&Math.abs(x)<7.7)continue
+  if(nearTrail(x,z)||z< -4.26||z>3.9&&Math.abs(x)<7.7)continue
   for(let j=0;j<6;j++){
    const r=.16+rand()*.45
    b(x+rand()-.5,.12,z+rand()-.5,r,.76*r,r,j%3?'#599343':'#95bb4c',0,rand()*6,.13,rock)
@@ -193,7 +170,7 @@ export function mountainPark(scene){
  }
  b(1,.031,7.88,1.015,.066,1.64,'#d5b472')
  for(const x of [-3.7,4.53,6.01]){
-  const z=6.8+Math.sin(x)*.36
+  const z=x<0?7.23:7.88
   b(x,.247,z,.764,.065,.385,wood)
   for(const side of [-1,1]){
    b(x+side*.25,.124,z,.073,.244,.282,wood)

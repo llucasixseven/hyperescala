@@ -97,10 +97,10 @@ export function terrain(scene,p,rand){
  const colors=['#7cd8c8','#71e0cf','#37bcc0','#1699ae','#167f9f','#198ca4','#219ea6','#3fc0b7','#75d7bc']
  const riverMesh=ribbon(scene,8,(i,z)=>{
  const w=halfWidth(z),x=stream(z)+(i-4)*w*.25
- return [x,waterY(100),z,colors[i],.546+.08*w+rand()*.065-.12*bankHeight(x,z)/bridgeHeight]
+ return [x,waterY(100),z,colors[i],.578+.08*w-.12*bankHeight(x,z)/bridgeHeight]
  },true)
  riverMesh.name='Rio principal'
- const flow=current(riverMesh,9,{width:12.6,speed:.67})
+ const flow=current(riverMesh,9,{width:12.6,speed:.67,calm:true})
  const grassClumps=batch()
  for(let j=0;j<1030;j++){
  const z=rand()*105-56,side=rand()<.5?1:-1

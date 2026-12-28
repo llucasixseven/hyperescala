@@ -16,6 +16,43 @@ import {release} from './src/models.js'
 import {portraits,portrait} from './src/portraits.js'
 import {followers,lights} from './src/lumen.js'
 import {lightIcon} from './src/light-guide.js'
+import {chatter} from './src/sound.js'
+
+test('As vozes do vale são sílabas eletrônicas curtas e a marcha ganha mais vozes',()=>{
+ const render=rally=>chatter({createBuffer:(_,length,rate)=>{
+  const data=new Float32Array(length)
+  return {data,rate,getChannelData:()=>data}
+ }},rally)
+ const energy=[]
+ for(const mode of [false,true]){
+  const {data,rate}=render(mode)
+  let power=0,zero=0,pause=0
+  for(const [i,x] of data.entries()){
+   assert.ok(Number.isFinite(x)&&Math.abs(x)<.25)
+   power+=x*x
+   if(x===0)pause++
+   else if(x>0&&data[i-1]<0)zero++
+  }
+  assert.ok(zero*rate/(data.length-pause)>400)
+  energy.push(power)
+ }
+ assert.ok(energy[1]>energy[0])
+})
+test('A família deixa a casa pela porta antes de a escavadeira entrar',()=>{
+ const s=fresh(),p=properties.find(p=>p.kind==='home'),scene=new T.Scene()
+ const source=propertyModel(p),work=clearance(scene,p,source)
+ Object.assign(s.lots[p.id],{sold:true,time:0,progress:0,departure:p.departure})
+ const rig=work.root.getObjectByName('Escavadeira'),first=work.root.getObjectByName('Saída 1')
+ work.update(0,.09)
+ assert.ok(first.visible&&!rig.visible)
+ assert.ok(Math.abs(first.position.x-source.userData.exit.x)<1e-5)
+ assert.equal(workStatus(s,p).stage,'Desocupação')
+ s.time=p.departure
+ work.update(0,1)
+ assert.ok(!first.visible&&rig.visible)
+ assert.equal(workStatus(s,p).stage,'Demolição')
+ release(source);release(work.root)
+})
 
 test('A câmera aproxima o som do passeio, dos motores, do rio e da marcha',()=>{
  const s=fresh(),pos={x:stream(19),z:19}

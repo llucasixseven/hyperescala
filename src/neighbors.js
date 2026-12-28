@@ -1,4 +1,4 @@
-import {homes,complaintsNow,noisy,district,pressure,purchase,insulate,terms,INSULATION,PRESSURE,MOVING} from './district.js'
+import {homes,permitSeconds,complaintsNow,noisy,district,pressure,purchase,insulate,terms,INSULATION,PRESSURE,MOVING} from './district.js'
 import {workPanel,workStatus} from './work-status.js'
 import {cue} from './sound.js'
 import {build,buildings,availability} from './game.js'
@@ -13,7 +13,7 @@ const badge=(n,word)=>'<div><b>'+n+'</b><small>'+word+'</small></div>'
 const metric=(a,b,c)=>'<div class="metrics">'+a+b+c+'</div>'
 const button=(id,txt,style='')=>'<button id="'+id+'" class="'+style+'">'+txt+'</button>'
 const link=(txt,sub,last)=>'<span><b>'+txt+'</b><small>'+sub+'</small></span><strong>'+last+' ›</strong>'
-const remaining=(a,m)=>Math.ceil((1-a.progress)*m.duration)
+const remaining=(a,m)=>Math.ceil((1-a.progress)*permitSeconds(a,m.duration))
 export function community({get,panel,close,world,events,choose,say}){
  const on=(id,fn)=>$(id).onclick=fn
  function open(title,body,kicker='Vale do Ipê'){

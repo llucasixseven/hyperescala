@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {park} from './land.js'
 import {current} from './current.js'
 import {rock,pine,pipe} from './shapes.js'
 
@@ -40,19 +41,52 @@ export function headwaterHeight(x,z,ground){
  return Math.min(ground,surface(v)-.84+.48*edge**1.33)
 }
 const trailX=v=>2.04+.15*v+.57*sin(.94*v-.7)+.32*sin(1.57*v)
-const trailEnd=12.25
+export function bank(a,r=1){
+ const k=r*(1+.065*sin(3*a-.35)+.045*sin(6*a+.85)+.032*sin(9*a-1.7)+.014*cos(17*a))
+ return [park.rx*k*cos(a),park.rz*k*sin(a)]
+}
+// From the gate, follow the eastern bank, round the foot of the ridge,
+// climb in switchbacks and return along the stream to the lookout.
+const route=[[1,8.54],[1,7.33],[1.28,6.83]]
+for(let i=14;i>=-1;i--)route.push(bank(i*.1,1.125))
+route.push([10.78,-1.52],[12.24,-1.92],[14.05,-2.65],[15.85,-4.28],
+ [16.42,-6.7],[15.52,-8.61],[14.38,-10.64],[13.33,-13.39],[12.66,-13.11],
+ [12.04,-10.86],[11.42,-10.03],[10.62,-11.31],[10.21,-13.5],[9.16,-15.58],
+ [8.32,-15.6],[7.36,-13.24],[6.61,-12.31],[5.84,-12.74],[4.77,-14.81])
+for(let v=8;v>=.5;v-=.25){
+ const x=trailX(v)
+ route.push([x,lip(x)-v])
+}
+const trail=new T.CatmullRomCurve3(route.map(([x,z])=>new T.Vector3(x,0,z)))
+trail.arcLengthDivisions=1300
+const walk=trail.getSpacedPoints(Math.ceil(trail.getLength()/.079))
+const clearings=new Map()
+for(const [i,p] of walk.entries()){
+ if(i%2)continue
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+  const id=Math.floor(p.x)+a+100*(Math.floor(p.z)+b)
+  if(!clearings.has(id))clearings.set(id,[])
+  clearings.get(id).push(p)
+ }
+}
+export function nearTrail(x,z){
+ if(x<0||x>18||z< -18||z>9)return false
+ return clearings.get(Math.floor(x)+100*Math.floor(z))?.some(p=>(p.x-x)**2+(p.z-z)**2<.78**2)
+}
 function plateau(x,v){
  const u=bankDistance(x,v)
  const shoulder=smooth(abs(x-falls.x),3.7+Math.min(6,v*.38),17+Math.min(10,v*.51))
  const meadow=.32*sin(.51*x+.34*v)+.22*cos(.8*x-.72*v)+.56*sin(.37*x-.16*v)
- const h=surface(v)-.22+.39*smooth(u,-.36,.32)+(meadow+.62)*smooth(u,.3,4)
+ const cut=.16*(1-smooth(v,0,3))*(1-smooth(u,0,.46))
+ const h=surface(v)-.22-cut+.39*smooth(u,-.36,.32)+(meadow+.62)*smooth(u,.3,4)
  return T.MathUtils.lerp(h,-.31,shoulder)
 }
 // The same profile places vegetation and cuts out the banks of the stream.
 export function uplandGround(x,z){
  const v=lip(x)-z
+ if(nearTrail(x,z))return null
  if(v<0)return abs(x-falls.x)<17?null:0
- if(bankDistance(x,v)<.41||v<trailEnd&&abs(x-trailX(v))<.58)return null
+ if(bankDistance(x,v)<.41)return null
  if(v>spring-1&&v<spring+2.7&&abs(x-channel(spring))<2.8)return null
  return plateau(x,v)
 }
@@ -85,17 +119,38 @@ function onSlope(x,v){
   +(a>b?plateau(x0+.5,v0):plateau(x0,v0+.5))*abs(a-b)
  return [x,y,lip(x0)*(1-a)+lip(x0+.5)*a-v]
 }
+function trailHeight(x,z){
+ const x0=Math.floor(2*x)/2
+ const v=T.MathUtils.lerp(lip(x0),lip(x0+.5),2*(x-x0))-z
+ return v<0?0:Math.max(0,onSlope(x,v)[1])
+}
 function footpath(area,q){
- const rows=[],earth=new T.Color('#cf9c5f'),edge=new T.Color('#a48b50')
- for(let i=0;i<=120;i++){
-  const v=.42+(trailEnd-.42)*i/120
-  const width=(.212+.022*sin(3*v)+.135*(1-smooth(v,.42,1.54)))*(1-.91*smooth(v,10.5,trailEnd))
-  rows.push([-1,-.67,0,.67,1].map(k=>{
-   const [x,y,z]=onSlope(trailX(v)+k*width,v)
-   return [x,y+.021,z,(abs(k)===1?edge:earth).clone().multiplyScalar(.98+.064*cos(i*.7+k))]
-  }))
+ const earth=new T.Color('#d6b178'),edge=new T.Color('#ad8d56')
+ const rows=walk.map((p,i)=>{
+  const tangent=walk[Math.min(i+1,walk.length-1)].clone().sub(walk[Math.max(0,i-1)]).normalize()
+  const width=.214+.013*sin(i*.19)+.17*smooth(i,walk.length-22,walk.length-1)
+  return [-1,-.76,-.4,0,.4,.76,1].map(k=>{
+   const x=p.x-k*width*tangent.z,z=p.z+k*width*tangent.x
+   const y=trailHeight(x,z)
+   return [x,y+.038,z,(abs(k)===1?edge:earth).clone().multiplyScalar(.98+.038*cos(i*.24+k))]
+  })
+ })
+ const path=sheet(rows,'Trilha da cachoeira')
+ path.material.polygonOffset=true;path.material.polygonOffsetFactor=-1
+ area.add(path)
+ // Short handrails follow the exposed switchbacks.
+ for(const [x,z] of [[12.9,-12.19],[10.33,-12.53],[8.2,-14.73]]){
+  const i=walk.findIndex(p=>Math.hypot(p.x-x,p.z-z)<.53)
+  if(i<0)continue
+  const rail=[]
+  for(let j=0;j<=21;j+=7){
+   const p=walk[i+j],a=p.x+.31
+   const y=trailHeight(a,p.z)
+   q.cyl(a,y+.12,p.z,.049,.32,'#764529')
+   rail.push([a,y+.26,p.z])
+  }
+  pipe(q,rail,.046,'#a87949')
  }
- area.add(sheet(rows,'Trilha da cachoeira'))
  const rail=[]
  for(const x of [1.25,1.84,2.43,3.02]){
   const [,y,z]=onSlope(x,.29)
@@ -135,10 +190,47 @@ function springRocks(area,q){
  return current(flow,5,{width:.78,speed:1.86,reverse:true})
 }
 
+const columns=31
+const cascadeFlow={width:2.41,speed:1.54,reverse:true}
+const jade=new T.Color('#239caf'),shallows=new T.Color('#83dfcb')
+const aerated=new T.Color('#8ce1eb'),foam=new T.Color('#eaffff')
+export const fallHeight=t=>falls.height*(1-t*t)-.027*falls.reach*t*(1-t)
+
+// Both surfaces sample exactly the same cross section at v=t=0, including
+// colour and tangent. Bubbles build up as the water accelerates over the lip.
+function waterRow(v,t=0){
+ const bend=channel(v),r=breadth(v),relax=smooth(v,0,2.7)
+ return Array.from({length:columns},(_,i)=>{
+  const u=2*i/(columns-1)-1
+  const x=bend+u*(r*(1+.09*relax)+.435*t*t)
+  const y=t?fallHeight(t):surface(v)
+  const z=lip(x)-v+falls.reach*t+.062*t*t*cos(i*3.81)
+  const side=smooth(abs(u),.34,1)
+  const turbulence=smooth(t-.27*v+.028*sin(13*u),-.49,.34)
+  const tint=jade.clone().lerp(shallows,side).lerp(aerated,turbulence)
+  tint.lerp(foam,turbulence*(.26+.15*sin(21*u)+.085*cos(43*u))+.48*t**5)
+  return [x,y,z,tint]
+ })
+}
+
+function flowingSurface(rows,name,options){
+ const mesh=sheet(rows,name)
+ mesh.userData.columns=columns
+ const normals=mesh.geometry.getAttribute('normal')
+ const start=options.crest?0:normals.count-columns
+ for(let i=start;i<start+columns;i++)normals.setXYZ(i,0,1,.027)
+ mesh.material.side=T.DoubleSide
+ mesh.receiveShadow=false
+ return {mesh,animate:current(mesh,columns,{...cascadeFlow,...options})}
+}
+export function fallingWater(){
+ const rows=Array.from({length:41},(_,i)=>waterRow(0,1-i/40))
+ return flowingSurface(rows,'Cachoeira da Serra',{fallTime:.85})
+}
+
 export function woodedSlope(area,q,rand){
  const rows=[],stream=[]
  const moss=new T.Color('#60954b'),grass=new T.Color('#99bd5f')
- const river=['#84dcc5','#3fc8c6','#208aa7','#1796ad','#37bdbe','#83dfcb'].map(c=>new T.Color(c))
  const count=112
  // Share the lip vertices with the upper meadow. Soften the face into a
  // grassy hillside at either end, away from the exposed stone by the falls.
@@ -160,7 +252,7 @@ export function woodedSlope(area,q,rand){
   rows.push(row)
  }
  for(let j=0;j<=136;j++){
-  const v=j*.5,c=channel(v),r=breadth(v),y=surface(v)
+  const v=j*.5
   const row=[]
   for(let i=0;i<=count;i++){
    const x=(i-count/2)*.5
@@ -168,15 +260,11 @@ export function woodedSlope(area,q,rand){
    row.push([x,plateau(x,v),lip(x)-v,col])
   }
   rows.push(row)
-  if(v<=spring)stream.push([-1.09,-.86,-.35,.35,.86,1.09].map((k,i)=>{
-   const x=c+k*r
-   return [x,y,lip(x)-v,river[i]]
-  }))
+  if(v<=spring)stream.push(waterRow(v))
  }
- const riverMesh=sheet(stream,'Rio da Serra')
+ const {mesh:riverMesh,animate:upper}=flowingSurface(stream,'Rio da Serra',{crest:true,rush:.48})
  area.add(sheet(rows.slice(0,layers.length+1),'Encosta da Serra',true),
   sheet(rows.slice(layers.length),'Mata da Serra'),riverMesh)
- const upper=current(riverMesh,6,{width:2.6,speed:1.54,reverse:true,rush:.48})
  const source=springRocks(area,q)
  footpath(area,q)
  // Small talus groups with open grass between them.

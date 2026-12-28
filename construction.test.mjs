@@ -142,7 +142,9 @@ test('A guarda apenas retarda marchas grandes e permite negociar antes da parali
 })
 test('Duas marchas não compartilham o mesmo guarda. O tempo independe do tamanho do passo',()=>{
  const s=march(21,1)
+ s.land.paths['3,-3']='manual'
  s.next=1;tick(s,1)
+ assert.notEqual(s.march[0].origin.side,s.march[1].origin.side)
  assert.deepEqual(patrols(s).map(t=>t.guards),[1,0])
  const copy=structuredClone(s)
  tick(s,5)

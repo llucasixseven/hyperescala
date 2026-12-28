@@ -72,7 +72,8 @@ export function expansion({get,choose,world,panel,close,events,town,say}){
   }
   const costs=`<div class="step">Terreno · ${p.w} × ${p.d} (${p.cells.length} espaços) <b>${cash(q.price)}</b></div>
    <div class="step">Multa ambiental <b>${cash(q.fine)}</b></div>
-   <div class="step">Obra · ${p.duration} s <b>${q.wait?'Licença +'+q.wait+' s':'Liberação imediata'}</b></div>`
+   ${p.departure?'<div class="step">Desocupação <b>'+p.departure+' s</b></div>':''}
+   <div class="step">Obra · ${p.duration-p.departure} s <b>${q.wait?'Licença +'+q.wait+' s':'Liberação imediata'}</b></div>`
   const photo=job?'':`<img class="lotPreview" src="${world.lotPreview(p)}" alt="Vista do lote · ${title}">`
   panel('parcel','Lote '+p.k+' · Caixa '+cash(s.cash),title,photo+(!ok&&!job?noAccess:'<p>'+info+'</p>')+(!job?costs:'')+
    (p.shore===parkIndex?'<p class="fine">Este terreno dá acesso ao lago. A instalação da bomba é opcional e provoca uma reação forte no bairro.</p>':p.shore!=null?'<p class="fine">A liberação conecta a rede à fonte '+sources[p.shore].name+'.</p>':'')+

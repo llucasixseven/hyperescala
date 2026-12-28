@@ -236,7 +236,7 @@ test('A fazenda e a capela só permitem obra após chegar pela divisa. O prédio
  const before=s.cash
  assert.ok(buyLand(s,farmLot.k))
  assert.equal(before-s.cash,landQuote(s,farmLot).cost)
- tick(s,12)
+ tick(s,farmLot.duration+landQuote(s,farmLot).wait)
  assert.ok(farmLot.cells.every(k=>cleared(s,districts[k])))
  assert.equal(build(s,farmLot.cx,Math.round(farmLot.cz),0),'')
  const neighbor=church.links.find(a=>a.kind==='house'||a.kind==='shop')
@@ -338,9 +338,9 @@ test('O trecho atingido sofre dano por tempo e porte. A marcha volta a andar se 
 test('Marchas no mesmo trecho somam forças sem depender da duração do quadro',()=>{
  const {s}=stopMarch(50)
  s.next=.1;tick(s,.1)
- // Force a shared approach now that ordinary marches vary their starting point.
- s.march[1].origin={...s.march[0].origin}
- s.march[1].progress=s.march[0].progress
+ assert.equal(s.march.length,1)
+ // Old saves can contain two groups at the same entrance.
+ s.march.push(structuredClone(s.march[0]))
  assert.ok(patrols(s).every(t=>t.blocked&&Math.abs(t.hold-t.hit.edge.hp/12)<1e-6))
  const copy=structuredClone(s)
  tick(s,17)
@@ -453,4 +453,59 @@ test('Rotinas de um dia respeitam faixas, sinais, garagens e vagas reservadas',(
  assert.ok(stopped.size>40&&resumed.size>30&&crossing&&pass)
  assert.ok(visitors.size>6&&returns.size>garages.length/3)
  for(const name of ['bench','picnic','feed','tour','ramp','skating','carrying'])assert.ok(activities.has(name),name)
+})
+test('Turistas em sentidos opostos não dividem a porta nem ficam parados junto à vaga',()=>{
+ const s=city(),sim=trafficState(),walk=neighborhood(()=>.49)
+ const guests=walk.people.filter(a=>a.tourist)
+ for(const [i,a] of guests.entries()){
+  a.scale=.54
+  sim.taken.set(a.bay,{bay:a.bay,arrival:i%2?0:-30,wait:19})
+ }
+ walk.reset(s,sim)
+ for(let frame=1;frame<=380;frame++){
+  const time=frame/24
+  for(const [i,a] of guests.entries())if(i%2===0)sim.taken.get(a.bay).wait=14-time
+  walk.step(s,sim,time,1/24)
+  const visible=guests.filter(a=>a.mode==='tour')
+  for(const a of visible){
+   assert.ok(a.amount&&Number.isFinite(a.phase))
+   for(const b of visible)if(a!==b)assert.ok(distance(a,b)>.15)
+  }
+  if(time>=14)assert.ok(!visible.length)
+ }
+})
+test('A fila real do estacionamento atrasa a obra e todos os carros saem sem saltos',async()=>{
+ const {shops}=await import('./src/destinations.js')
+ const {workStatus}=await import('./src/work-status.js')
+ const s=city(),sim=trafficState()
+ s.sandbox={free:true}
+ sim.step(0,0,s)
+ const drivers=[]
+ for(const shop of shops.slice(0,6)){
+  for(const bay of shop.bays){
+   const v=sim.vehicles[drivers.length]
+   if(v.bay)sim.taken.delete(v.bay)
+   Object.assign(v,{trip:null,bay,pose:bay.access[0],speed:0})
+   sim.taken.set(bay,v)
+   drivers.push(v)
+  }
+  assert.ok(buyLand(s,shop.lot.k))
+ }
+ sim.clearSites(s,0)
+ let delayed=false
+ for(let i=1;i<1200;i++){
+  const prev=drivers.map(v=>v.pose)
+  tick(s,1/24)
+  sim.step(s.time,1/24,s)
+  for(const [j,v] of drivers.entries()){
+   assert.ok(!v.removed&&distance(v.pose,prev[j])<.07)
+   assert.ok(!v.bay||v.bay.place.open(s))
+   if(v.escape&&v.pos<v.trip.depart-.22){
+    assert.equal(workStatus(s,v.escape.lot).stage,'Desocupação')
+    if(s.time>14)delayed=true
+   }
+  }
+ }
+ assert.ok(delayed)
+ assert.ok(shops.slice(0,6).every(a=>cleared(s,a.lot)))
 })

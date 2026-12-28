@@ -1,13 +1,14 @@
-import {district} from './district.js'
-import {properties} from './land.js'
+import {district,permitSeconds} from './district.js'
+import {properties,jobFor,workElapsed,workDuration} from './land.js'
 
 export function workStatus(s,p){
- const family=p.kind==='home',job=family?s.lots[p.id]:s.land.plots[p.root]
+ const family=p.kind==='home',job=jobFor(s,p)
  if(!job||job.done||family&&(!job.sold||job.progress>=1))return
  const elapsed=s.time-(family?job.time:job.start)
- const progress=family?job.progress:elapsed/(job.until-job.start)
- const seconds=family?(1-progress)*district(s).duration:job.until-s.time
- const stage=elapsed>=p.duration?'Licença':p.kind==='trees'?'Desmatamento':p.kind==='farm'?'Limpeza':'Demolição'
+ const progress=family?job.progress:(elapsed-(job.hold||0))/(job.until-job.start-(job.hold||0))
+ const seconds=family?(1-progress)*permitSeconds(job,district(s).duration):job.until-s.time
+ const active=workElapsed(s,job)
+ const stage=active<0?'Desocupação':active>=workDuration(p)?'Licença':p.kind==='trees'?'Desmatamento':p.kind==='farm'?'Limpeza':'Demolição'
  return {stage,seconds:Math.ceil(Math.max(0,seconds)),percent:Math.min(99,Math.max(0,Math.floor(progress*100)))}
 }
 export function workPanel(job){
@@ -32,14 +33,22 @@ export function workLabels(host,world,open){
    }
   }
   for(const [p,el] of labels){
-   const [x,y]=world.project(p.cx,.42,p.cz)
-   const size=world.project(p.cx+1,0,p.cz)[0]-world.project(p.cx,0,p.cz)[0]
-   el.hidden=Math.abs(size)*Math.max(p.w,p.d)<90||x<0||y<0||x>innerWidth||y>innerHeight
-   if(el.hidden)continue
+   const [x,y]=world.project(p.cx,0,p.cz)
+   // Limit the marker to the space actually available on the ground,
+   // independent of camera rotation. Keep the digits at a readable size.
+   const [u,v]=world.project(p.cx+1,0,p.cz),[r,t]=world.project(p.cx,0,p.cz+1)
+   const span=Math.min(Math.hypot(u-x,v-y)*p.w,Math.hypot(r-x,t-y)*p.d)
    const job=workStatus(s,p)
-   el.firstChild.textContent=job.stage+' · '+job.seconds+' s'
+   el.hidden=!job||span<36||x<0||y<0||x>innerWidth||y>innerHeight
+   if(el.hidden)continue
+   const label=job.stage+' · '+job.seconds+' s'
+   el.classList.toggle('compact',span<220)
+   el.classList.toggle('distant',span<85)
+   el.setAttribute('aria-label',label)
+   el.firstChild.textContent=span<220?job.seconds+' s':label
    el.lastChild.value=job.percent
-   el.style.left=x+'px';el.style.top=y+'px'
+   el.style.left=x+'px'
+   el.style.top=(y+Math.min(innerHeight*.23,span*.215))+'px'
   }
  }
 }

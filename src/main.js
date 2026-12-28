@@ -20,14 +20,13 @@ import {cash} from './money.js'
 import {workLabels} from './work-status.js'
 import {installAudio,listen,cue,mixer,bindMixer} from './sound.js'
 import music from './audio/vale.mp3'
-import people from './audio/people.mp3'
 import river from './audio/river.mp3'
 import motor from './audio/motor.mp3'
 import cow from './audio/cow.mp3'
 import whistle from './audio/whistle.mp3'
 import step from './audio/step.mp3'
 import diesel from './audio/diesel.mp3'
-installAudio({river,people,motor,music,cow,whistle,step,diesel})
+installAudio({river,motor,music,cow,whistle,step,diesel})
 const $=id=>document.getElementById(id), click=(id,fn)=>$(id).onclick=fn
 const paths={
  shop:'M3 11v10h18V11M2 10l2-7h16l2 7M2 10a3.3 3 0 0 0 6.6 0 3.4 3 0 0 0 6.8 0 3.3 3 0 0 0 6.6 0M9 21v-6h6v6',
@@ -388,6 +387,7 @@ const markers=new Map()
 const markWorks=workLabels($('markers'),world,land.parcel)
 function flags(){
  markWorks(s)
+ const placed=[]
  const teams=patrols(s)
  for(const [a,el] of markers)if(!s.march.includes(a)&&!(s.tiles[key(a.x,a.z)]===a&&a.off>s.time)){el.remove();markers.delete(a)}
  for(const a of [...s.march,...Object.values(s.tiles).filter(v=>v.off>s.time)]){
@@ -402,11 +402,20 @@ function flags(){
  }
  const el=markers.get(a),pos=a.k?a.screen:world.project(a.x,.94,a.z)
  const team=a.k&&teams.find(t=>t.p===a)
- const label=team?.path.detour&&!team.atGate&&!team.blocked&&!team.dispersing?'Desvio · '+Math.ceil(team.remaining)+'s · $30 mil':team?.blocked?'Retida · '+Math.ceil(team.hold)+'s · $30 mil':team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
+ const label=team?.path.viaGap&&!team.atGate&&!team.blocked&&!team.dispersing?'Desvio · '+Math.ceil(team.remaining)+'s · $30 mil':team?.blocked?'Retida · '+Math.ceil(team.hold)+'s · $30 mil':team?(a.large?'Grande':'Pequena')+' · '+Math.ceil(team.remaining)+'s'+(team.dispersing?' · Dispersando':' · $30 mil'):'Parado · '+Math.ceil(a.off-s.time)+'s'
  if(el.textContent!==label)el.textContent=label
  el.disabled=!!team?.dispersing
- el.style.left=Math.max(90,Math.min(innerWidth-90,pos[0]))+'px'
- el.style.top=Math.max(86,Math.min(innerHeight-84,pos[1]))+'px'
+ const x=Math.max(90,Math.min(innerWidth-90,pos[0]))
+ const minY=x<340?126:86
+ const at=Math.max(minY,Math.min(innerHeight-84,pos[1]))
+ let y=at
+ for(let n=1;n<=placed.length*2;n++){
+  if(!placed.some(p=>Math.abs(p.x-x)<179&&Math.abs(p.y-y)<37))break
+  const offset=Math.ceil(n/2)*38
+  y=Math.max(minY,Math.min(innerHeight-84,at+(n%2?-offset:offset)))
+ }
+ placed.push({x,y})
+ el.style.left=x+'px';el.style.top=y+'px'
  }
 }
 document.onvisibilitychange=()=>last=performance.now()

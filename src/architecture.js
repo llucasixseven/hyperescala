@@ -183,6 +183,7 @@ function house(p,rand,shop,name){
   for(const i of [-1,1])b(i*(w*.5-.044),.122,0,.067,.195,d-.17,rand()<.5?leaf:wood)
   for(const i of [-1,1])b(i*w*.262,.144,d*.5-.191,w*.117,.163,.121,leaf,0,rock)
  }
+ return {x,z:front}
 }
 function landmark(p,kind,rand){
  const {b,cyl,w,d,shade}=p
@@ -288,7 +289,7 @@ function landmark(p,kind,rand){
 export function drawProperty(q,a){
  const rand=generator(a.x,a.z),p=local(q,a)
  if(a.kind==='trees')forest(p,a,rand)
- else if(['home','house','shop'].includes(a.kind))house(p,rand,a.kind==='shop',a.name)
+ else if(['home','house','shop'].includes(a.kind))return house(p,rand,a.kind==='shop',a.name)
  else landmark(p,a.kind,rand)
 }
 // Local coordinates let us scale a whole deed around its own centre.
@@ -299,8 +300,9 @@ export function propertyModel(a,preview=false){
   q.b(0,-.026,0,a.w,.05,a.d,'#88b955')
  }
  q.at(-a.cx,0,-a.cz)
- drawProperty(q,a)
+ const exit=drawProperty(q,a)
  const item=q.done()
+ if(exit)item.userData.exit=exit
  if(!preview)item.position.set(a.cx,0,a.cz)
  return item
 }

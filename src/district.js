@@ -1,5 +1,5 @@
 import {effects,level as buildingLevel} from './systems.js'
-import {residences,syncFence,favored,adjacent,districts} from './land.js'
+import {residences,workStep,syncFence,favored,adjacent,districts} from './land.js'
 // Fictional household stories and game units. The noise index is not a physical measurement.
 const residents=[
  ['Célia e Davi',3,220,0,'Meu filho vai a pé pra escola. A gente teria que mudar a rotina toda.','Davi manteve a escola e ainda joga bola com os amigos da rua.','Davi agora passa 40 minutos no ônibus para chegar à escola.','Sem vaga perto da casa nova, Davi perdeu um mês de aula.'],
@@ -78,18 +78,19 @@ export function purchase(s,id,offer,move=false){
  if(!contract.accepted)return 'refused'
  if(s.cash<contract.price)return 'funds'
  s.cash-=contract.price
- Object.assign(a,contract,{sold:true,offer,move,time:s.time})
+ Object.assign(a,contract,{sold:true,offer,move,time:s.time,departure:districts[h.key].departure})
  syncFence(s)
  s.land.version++
  s.anger=limit(s.anger+contract.revolt)
  if(s.anger>=100)s.end='revolucao'
  return 'sold'
 }
+export const permitSeconds=(a,duration)=>duration+(a.departure||0)
 export function advancePermits(s,dt,active){
  if(!s.lots.some(a=>a.sold&&a.progress<1))return
- const speed=1/district(s,'',active).duration
+ const {duration}=district(s,'',active)
  for(const a of s.lots)if(a.sold&&a.progress<1){
- a.progress+=dt*speed
+ a.progress+=workStep(s,a,dt)/permitSeconds(a,duration)
  if(a.progress>=1-1e-8){
   a.progress=1;s.land.version++
  }

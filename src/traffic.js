@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {batch} from './models.js'
 import {junctions,homes,shops,hotel,camp,exits,distance} from './destinations.js'
+import {jobFor,occupiedDriveways} from './land.js'
 import {driveRoute} from './trips.js'
 
 export const vehicleCount=homes.length+39
@@ -25,7 +26,7 @@ export function trafficState(roads,avenues,count=vehicleCount){
   const [p,next]=bay.access
   const direction=next||bay.place.gate
   if(p)v.pose={...p,y:.028,angle:Math.atan2(direction.z-p.z,p.x-direction.x),pitch:0}
-  v.bay=bay;v.arrival=t;v.speed=0;v.trip=null
+  v.bay=bay;v.arrival=t;v.speed=0;v.trip=null;v.escape=null
   v.wait=roadEnd(bay)?0:bay===v.home?17+random()*57:bay.place===hotel?31+random()*52:14+random()*34
  }
  function leave(v,goal,t){
@@ -54,6 +55,7 @@ export function trafficState(roads,avenues,count=vehicleCount){
   for(let i=0;i<count;i++){
    const own=homes[i],home=own?.open(s)?own.bays[0]:null
    const v={id:i,home,visitor:i>=homes.length}
+   if(own&&!home){vehicles.push({...v,removed:true,speed:0});continue}
    if(home)taken.set(home,v)
    let start=home,goal
    if(!home){
@@ -87,7 +89,7 @@ export function trafficState(roads,avenues,count=vehicleCount){
     for(let k=0;k<28;k++){
      v.pose=route.pose(v.pos)
      if(v.pos>=route.depart+.8&&v.pos<=route.arrive-.9&&!route.stops.some(b=>Math.abs(b.line+.85-v.pos)<1.23)&&
-       !vehicles.some(w=>distance(v.pose,w.pose)<.69))break
+       !vehicles.some(w=>!w.removed&&distance(v.pose,w.pose)<.69))break
      v.pos=(v.pos+.93)%route.length
     }
     if(v.pos>route.depart+.6)aisles.delete(start.place)
@@ -97,11 +99,75 @@ export function trafficState(roads,avenues,count=vehicleCount){
    vehicles.push(v)
   }
  }
+ // Vacate occupied bays in driveway order. Keep the actual car, including
+ // its model, heading, and route home. Cancel inbound reservations too.
+ const queues=new Set()
+ function updateQueues(s){
+  for(const job of queues)occupiedDriveways.delete(job)
+  queues.clear()
+  for(const v of vehicles)if(v.escape&&v.trip&&v.pos<v.trip.depart-.22){
+   const job=jobFor(s,v.escape.lot)
+   if(job?.departure){
+    queues.add(job)
+    occupiedDriveways.add(job)
+   }
+  }
+ }
+ let revision=-1
+ function clearSites(s,t){
+  if(revision===s.land.version)return
+  revision=s.land.version
+  const departing=[],sold=bay=>bay&&!bay.place.open(s)
+  for(const v of vehicles){
+   if(v.removed)continue
+   if(sold(v.home)){taken.delete(v.home);v.home=null;v.visitor=true}
+   if(sold(v.bay)){
+    departing.push(v)
+    continue
+   }
+   const route=v.trip
+   if(!route)continue
+   if(sold(route.from)&&v.pos<route.depart&&!v.escape)v.escape=route.from.place
+   if(!sold(route.to))continue
+   taken.delete(route.to)
+   if(aisles.get(route.to.place)===v)aisles.delete(route.to.place)
+   const goal=v.home||outside[1]
+   if(v.home)taken.set(v.home,v)
+   if(v.pos<route.arrive-.36){
+    v.trip=driveRoute(route.from,goal,route)
+   }else{
+    // Already backing into a space or inside a driveway. Resume at
+    // the matching point of its outbound curve, not at the parking bay.
+    v.escape=route.to.place;v.bay=route.to
+    const here=v.pose
+    leave(v,goal,t)
+    let best=Infinity
+    for(let n=0;n<=v.trip.depart;n+=.025){
+     const gap=distance(here,v.trip.point(n))
+     if(gap<best){best=gap;v.pos=n}
+    }
+    v.pose=v.trip.pose(v.pos)
+   }
+  }
+  const index=v=>v.bay.place.bays.indexOf(v.bay)
+  departing.sort((a,b)=>index(b)-index(a))
+  const queue=new Map()
+  for(const v of departing){
+   const place=v.bay.place,rank=queue.get(place)||0
+   queue.set(place,rank+1)
+   taken.delete(v.bay)
+   v.escape=place
+   leave(v,v.home||outside[1],t+.28+.89*rank)
+  }
+  updateQueues(s)
+ }
  function step(t,dt,s){
   if(!vehicles.length)init(s)
+  clearSites(s,t)
   busy.clear()
   const hour=(14+s.time/10)%24
   for(const v of vehicles){
+   if(v.removed)continue
    if(!v.trip){
     if(v.bay===v.home&&(hour<6||hour>=22)&&v.home.place.open(s))continue
     if((v.wait-=dt)>0&&v.bay.place.open(s))continue
@@ -109,6 +175,10 @@ export function trafficState(roads,avenues,count=vehicleCount){
     leave(v,destination(v,s),t)
    }
    const route=v.trip
+   if(v.escape){
+    if(v.pos>=route.depart)v.escape=null
+    else if(t<v.departure)continue
+   }
    const remaining=route.length-v.pos
    let gap=remaining
    // One car at a time in each single-width driveway, including the
@@ -121,7 +191,7 @@ export function trafficState(roads,avenues,count=vehicleCount){
     else if(holder!==v)gap=Math.min(gap,Math.max(0,route.arrive-v.pos-.84))
    }
    const driveway=v.pos<route.depart||v.pos>route.arrive
-   let limit=driveway?.56:1.15
+   let limit=v.escape?1.47:driveway?.56:1.15
    if(v.pose.bend)limit-=Math.min(.46,Math.abs(v.pose.bend)*.91)
    const stop=route.stops[v.stop]
    if(stop){
@@ -136,7 +206,7 @@ export function trafficState(roads,avenues,count=vehicleCount){
    // Forecast along the bend instead of comparing lane indices. Queues can
    // span corners, driveways and the approach to a pedestrian crossing.
    for(const w of vehicles){
-    if(v===w||Math.abs(v.pose.x-w.pose.x)>1.35||Math.abs(v.pose.z-w.pose.z)>1.35)continue
+    if(w.removed||v===w||Math.abs(v.pose.x-w.pose.x)>1.35||Math.abs(v.pose.z-w.pose.z)>1.35)continue
     const d=distance(v.pose,w.pose)
     if(d>1.34)continue
     const ahead=route.point(Math.min(v.pos+d,route.length))
@@ -150,8 +220,9 @@ export function trafficState(roads,avenues,count=vehicleCount){
    v.pose=route.pose(v.pos)
    if(route.length-v.pos<.0001)stay(v,route.to,t)
   }
+  if(queues.size)updateQueues(s)
  }
- return {vehicles,step,busy,pedestrians,taken}
+ return {vehicles,step,busy,pedestrians,taken,clearSites}
 }
 
 export function traffic(scene,cars,roads,avenues,walk){
@@ -179,6 +250,7 @@ export function traffic(scene,cars,roads,avenues,walk){
    game=s;last=time;sim=trafficState(roads,avenues,cars.length)
    sim.step(time,0,s);walk.reset(s,sim)
   }
+  sim.clearSites(s,time)
   while(last+1/24<=time){
    last+=1/24
    walk.step(s,sim,last,1/24)
@@ -198,6 +270,8 @@ export function traffic(scene,cars,roads,avenues,walk){
   }
   if(!distant)lights.instanceMatrix.needsUpdate=lights.instanceColor.needsUpdate=true
   cars.forEach((car,i)=>{
+   car.visible=!sim.vehicles[i].removed
+   if(!car.visible)return
    for(let j=1;j<car.children.length;j++)car.children[j].visible=!distant
    const {pose,speed,bay}=sim.vehicles[i]
    car.userData.speed=speed

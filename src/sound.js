@@ -26,7 +26,6 @@ async function decode(key,url){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  const buffer=await ctx.decodeAudioData(bytes.buffer)
  buffers[key]=buffer
- if(key==='people')buffers.march=buffer
  if(key==='music'){
   buffers.headphones=buffer
   const source=ctx.createBufferSource()
@@ -52,6 +51,36 @@ function emitter(sound){
  source.start(0,sound.offset%source.buffer.duration)
  return {source,filter,pan,gain}
 }
+// Irregular little FM syllables, like Pipê. Pre-render once so a whole
+// street can chatter without keeping dozens of oscillators alive.
+export function chatter(audio,rally=false){
+ const rate=22050,voice=audio.createBuffer(1,rate*12,rate),samples=voice.getChannelData(0)
+ const turn=2*Math.PI
+ let seed=rally?141:317
+ const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const speakers=rally?6:2
+ for(let i=0;i<speakers;i++){
+  const pitch=(rally?465:570)+random()*207
+  let t=.02+random()*(rally?.18:.55)+i*.11
+  while(t<11.76){
+   const count=rally?4:2+Math.floor(random()*4)
+   for(let j=0;j<count&&t<11.76;j++){
+    const length=.064+random()*(rally?.118:.074)
+    const f=pitch*(.81+random()*.37),rise=random()*.58-.26
+    const volume=(rally?.034:.054)*(.65+.35*random())
+    const start=Math.floor(rate*t)
+    for(let k=0;k<rate*length;k++){
+     const u=k/(rate*length),phase=turn*f*k/rate
+     const wave=Math.sin(phase*(1+.5*rise*u)+.49*(1-u)*Math.sin(phase*.58))
+     samples[start+k]+=volume*wave*Math.sin(Math.PI*u)**1.4
+    }
+    t+=length+.018+random()*.04
+   }
+   t+=rally?.22+random()*.24:.27+random()*.79
+  }
+ }
+ return voice
+}
 function unlock(){
  if(!ctx){
   const Context=globalThis.AudioContext||globalThis.webkitAudioContext
@@ -59,6 +88,8 @@ function unlock(){
   try{ctx=new Context()}catch{return}
   music=channel(ctx.destination);ambient=channel(ctx.destination);ui=channel(ctx.destination)
   balance()
+  buffers.people=chatter(ctx)
+  buffers.march=chatter(ctx,true)
   for(const [key,url] of Object.entries(assets))decode(key,url).catch(()=>console.warn('Áudio indisponível',key))
  }
  if(ctx.state!=='running'&&!document.hidden)ctx.resume().catch(()=>{})

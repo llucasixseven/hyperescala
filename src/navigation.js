@@ -69,13 +69,15 @@ export function navigate(s,p,open){
   const t=j/(direct*5)
   if(occupied(key(Math.round(start.x+(goal.x-start.x)*t),Math.round(start.z+(goal.z-start.z)*t)))){obstruction=true;break}
  }
- let points=[start,goal],detour=false
- if(hits.length||obstruction){
+ let points=[start,goal],detour=false,viaGap=false
+ const gate=p.origin.gate
+ const nearGate=gate&&distance(start,gate)<.22&&
+  (start.x-gate.x)*gate.dx+(start.z-gate.z)*gate.dz>=-1e-7
+ if(hits.length||obstruction||nearGate){
   const alternate=around(start,goal,open,walls,occupied)
-  const gate=p.origin.gate
   // Aim at the actual gate even when the server is far off-axis. A free
   // route through a breach takes precedence over forcing any closed panel.
-  if(gate&&walls.has(key(gate.x,gate.z))&&alternate?.walls!==0&&distance(start,gate)<.22){
+  if(nearGate&&(!walls.has(key(gate.x,gate.z))||alternate?.walls!==0)){
    const inside={x:gate.x-gate.dx*.5,z:gate.z-gate.dz*.5}
    const walk=around(inside,goal,open,walls,occupied)
    if(walk){points=[start,...walk.points];detour=true}
@@ -83,15 +85,31 @@ export function navigate(s,p,open){
    points=alternate.points
    if(distance(start,points[0])>.00001)points.unshift(start)
    detour=true
+   viaGap=hits.length>alternate.walls
   }
+ }
+ // Cells outside a gate lie on the road centreline. Walk parallel to
+ // the fence on the pavement until the route turns through the opening.
+ if(gate&&viaGap){
+  for(let i=1;i<points.length-1;i++){
+   const p=points[i]
+   if(Math.abs((p.x-gate.x)*gate.dx+(p.z-gate.z)*gate.dz-.5)>.001)break
+   points[i]={x:p.x-.345*gate.dx,z:p.z-.345*gate.dz}
+  }
+  if(points.length>2&&distance(start,points[1])<.23)points.splice(1,1)
  }
  let length=0
  points=points.map((a,i)=>{
   if(i)length+=distance(points[i-1],a)
   return {x:a.x,z:a.z,d:length}
  })
- const factor=prior?.factor||1
- return {points,id,signature,length,base,detour,factor:factor+Math.max(0,length-direct)/Math.max(4,distance(p.origin,goal))/(1-base||1)}
+ // Only new distance counts. Rebuilding the same route after an unrelated
+ // building upgrade must not keep extending the countdown.
+ const previous=prior?prior.length*(1-base)/(1-prior.base||1):direct
+ const scale=Math.max(4,distance(p.origin,goal))*(1-base||1)
+ const extra=Math.abs(length-previous)<1e-7?0:(length-previous)/scale
+ const factor=Math.max(1,(prior?.factor||1)+extra)
+ return {points,id,signature,length,base,detour,viaGap,factor}
 }
 
 export function firstBarrier(s,p,path){

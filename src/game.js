@@ -1,5 +1,5 @@
 import {newDistrict,homeAt,advancePermits} from './district.js'
-import {key,inside,districts,cleared,newLand,syncFence,finishLand,waterSupply,routeTo,gates,gateEdge,sources,parkIndex} from './land.js'
+import {key,inside,districts,cleared,newLand,syncFence,workStep,finishLand,waterSupply,routeTo,gates,gateEdge,sources,parkIndex} from './land.js'
 import {headlines} from './press.js'
 import {cash} from './money.js'
 export {key,inside}
@@ -359,6 +359,7 @@ export function tick(s,dt,rng=Math.random){
   if(tile.off>s.time)until=Math.min(until,tile.off)
  }
  const step=Math.max(0,until-s.time)
+ for(const job of Object.values(s.land.plots))if(!job.done)workStep(s,job,step)
  advancePermits(s,step,r.active)
  s.time=until
  s.cash+=step*r.income
@@ -415,12 +416,18 @@ export function tick(s,dt,rng=Math.random){
  if(organizing)s.next-=step
  if(s.anger>=PROTEST_MIN&&s.next<=1e-8){
  const list=Object.keys(s.tiles).filter(k=>!s.tiles[k].t&&s.tiles[k].off<=s.time)
- if(list.length){
+ const doors=gates(s)
+ // Do not stack another crowd on a picket line. When all entrances
+ // are busy, retry after the current group has had time to move.
+ const vacant=doors.filter(d=>!s.march.some(p=>p.origin?.side===d.id))
+ const busy=doors.length&&!vacant.length
+ if(list.length&&!busy){
   const large=s.anger>=40
-  const k=list[Math.floor(rng()*list.length)]
-  const doors=gates(s)
-  const next=doors.filter(d=>d.id!==s.lastMarch?.side)
-  const pool=next.length?next:doors,door=pool[Math.floor(rng()*pool.length)]
+  const free=list.filter(k=>!s.march.some(p=>p.k===k))
+  const targets=free.length?free:list
+  const k=targets[Math.floor(rng()*targets.length)]
+  const next=vacant.filter(d=>d.id!==s.lastMarch?.side)
+  const pool=next.length?next:vacant,door=pool[Math.floor(rng()*pool.length)]
   const origin=door?{x:door.part.x+door.dx*.2,z:door.part.z+door.dz*.2,side:door.id,
    gate:{x:door.part.x,z:door.part.z,dx:door.dx,dz:door.dz}}:routeTo(s.tiles[k],s,rng)
   const formation=((s.lastMarch?.formation??-1)+1+Math.floor(rng()*(s.lastMarch?3:4)))%4
@@ -430,7 +437,7 @@ export function tick(s,dt,rng=Math.random){
   s.march.push({k,origin,formation,count,seed,start:s.time,progress:0,response:0,large,required:large?6:s.anger>=30?2:1})
   s.bulletin++
  }
- s.next=Math.max(14,48-.29*s.anger-14*r.strain)
+ s.next=busy?5:Math.max(14,48-.29*s.anger-14*r.strain)
  }
  if(until===edge){
  if(c.peak){s.lastBonus=s.peakBonus;s.boost=false}

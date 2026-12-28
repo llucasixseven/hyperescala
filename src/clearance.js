@@ -1,5 +1,8 @@
 import * as T from 'three'
 import {batch} from './models.js'
+import {resident,personScale} from './crowd.js'
+import {gait,stride} from './gait.js'
+import {homes} from './district.js'
 import {rock} from './shapes.js'
 
 const clamp=n=>Math.min(1,Math.max(0,n))
@@ -103,10 +106,10 @@ function machine(root,type){
  })
  return (u,stroke,distance,speed)=>{
   for(const {wheel,r} of axles)wheel.rotation.x=-distance/r
-  boom.rotation.x=grader?.042*stroke:crane?1.09:wood?.385+.086*stroke:.77+.39*stroke
-  forearm.rotation.x=crane?-Math.PI/2-boom.rotation.x+.56*stroke:wood?-1.27:-1.63+.195*stroke
-  head.rotation.x=-boom.rotation.x-forearm.rotation.x+(wood||crane?0:stroke*.38)
-  if(type==='shop')head.position.y=.079*Math.sin(112*u)
+  boom.rotation.x=grader?.042*stroke:crane?1.09:wood?.478+.072*stroke:type==='shop'?1.01+.124*stroke:.88+.21*stroke
+  forearm.rotation.x=crane?-Math.PI/2-boom.rotation.x+.56*stroke:wood?-1.23:-1.59+.13*stroke
+  head.rotation.x=-boom.rotation.x-forearm.rotation.x+(wood||crane||type==='shop'?0:stroke*.24)
+  if(type==='shop')head.position.y=.033*Math.sin(74*u)*speed
   dust.position.set(0,.132+stroke*.028,grader?-.59:-1.13)
   dust.scale.setScalar((.52-.13*stroke)*speed)
   return truck
@@ -151,6 +154,39 @@ function contents(original,root,p){
  return {batches,livestock}
 }
 
+// Walk from the actual door, then turn along the pavement away from
+// the driveway. Space departures out so nobody walks through a neighbour.
+function evacuation(root,p,original,width,depth){
+ const count=p.kind==='home'?homes[p.id].people:p.kind==='shop'?5:p.kind==='museum'?6:p.kind==='house'?3:2
+ const door=original.userData.exit??(p.kind==='chapel'?{x:-.124,z:.39}:p.kind==='farm'?{x:.536-p.cx,z:-5.12-p.cz}:{x:0,z:.65})
+ const curb=depth/2+.082,forward=curb-door.z
+ const distance=forward+Math.min(3.3,width/2+door.x+.24)
+ const walkers=[]
+ let seed=p.x*17+p.z*719
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ for(let i=0;i<count;i++){
+  const q=batch()
+  resident(q,random,i%4,true)
+  if(i%2)q.b(.132,.117,0,.118,.128,.11,'#ac683a')
+  const body=q.done()
+  body.name='Saída '+(i+1);root.add(body)
+  walkers.push(body)
+ }
+ return t=>{
+  for(const [i,body] of walkers.entries()){
+   const start=.019+i*.077
+   const d=(t-start)*distance/(.942-.077*(count-1))
+   body.visible=d>0&&d<distance
+   if(!body.visible)continue
+   body.position.set(door.x-Math.max(0,d-forward),d<forward?.068:.045,door.z+Math.min(d,forward))
+   body.rotation.y=-Math.PI*.5*smooth((d-forward+.084)/.168)
+   body.scale.setScalar(personScale*smooth((distance-d)*5))
+   const legs=body.children[0],{joints}=gait(d/(stride*personScale))
+   joints.forEach((m,j)=>legs.setMatrixAt(j,m))
+   legs.instanceMatrix.needsUpdate=true
+  }
+ }
+}
 export function clearance(scene,p,original){
  const root=new T.Group(),wood=p.kind==='trees',field=p.kind==='farm'
  root.name=wood?'Corte e retirada':'Demolição'
@@ -162,16 +198,18 @@ export function clearance(scene,p,original){
  const type=rigs[p.kind]?p.kind:'grader'
  const count=wood||field||type==='grader'?Math.ceil(width/2.55):1
  const laneWidth=width/count
- const front=depth*.5-.46
+ const evacuate=p.departure?evacuation(root,p,original,width,depth):null
+ // Leave clearance for the rear axle inside the new perimeter.
+ const front=depth*.5-.48,driveTime=.735
  const crews=Array.from({length:count},(_,i)=>{
   const rig=field&&i===Math.floor(count/3)?'house':type
   const reach=rig==='grader'||rig==='farm'?.57:rig==='museum'?1.34:1.12
-  const start=.025+.022*Math.sin(i*3.7)
-  return {move:machine(root,rig),x:(i+.5)*laneWidth-width/2,reach,start,run:depth-.46-reach}
+  const start=.071+.012*Math.sin(i*3.7)
+  return {move:machine(root,rig),x:(i+.5)*laneWidth-width/2,reach,start,run:front+depth*.5-reach}
  })
  function arrival(x,z){
   const {reach,run,start}=crews[Math.min(count-1,Math.max(0,Math.floor((x+width/2)/laneWidth)))]
-  return start+.812*passage((front-z-reach)/run)
+  return start+driveTime*passage((front-z-reach)/run)
  }
  const scraps=batch()
  for(const {data} of batches)for(const a of data){
@@ -179,7 +217,7 @@ export function clearance(scene,p,original){
   const upper=clamp(y/(type==='museum'?2:.81))
   const floor=!tree&&(shade||y<.056&&extent.y<.1)
   a.floor=floor
-  a.start=arrival(x,z)+(tree||floor?0:.054-.129*upper)
+  a.start=Math.max(.048,arrival(x,z)+(tree||floor?0:.028-.08*upper))
   if(!tree&&!floor&&extent.y>.24&&extent.x>.3){
    for(let k=-2;k<=2;k++)scraps.b(x+.134*k,.106,z+.12*Math.cos(7*k),.23,.175,.246,k%2?'#b47857':'#c2a58c',.37,k,.21,rock)
   }
@@ -207,20 +245,24 @@ export function clearance(scene,p,original){
  })
  const m=new T.Matrix4(),tmp=new T.Matrix4()
  const engines=crews.map((_,i)=>({id:p.k+'/'+i,position:new T.Vector3()}))
- return {root,engines,update(u){
+ return {root,engines,update(u,leaving=1){
+  evacuate?.(leaving)
+  const active=leaving>=1
+  soil.visible=rubble.visible=active
   for(const [i,{move,x,run,start}] of crews.entries()){
-   const t=clamp((u-start)/.88),distance=run*travel(t)
+   const t=clamp((u-start)/driveTime),distance=run*travel(t)
    const speed=clamp(Math.min(t,1-t)/ramp)
-   const stroke=Math.sin(21*u+i*4.4)*smooth(u*12)*smooth((1-u)*9)
+   const stroke=Math.sin(17*u+i*4.4)*smooth(u*12)*smooth((1-u)*9)
    const vehicle=move(u,stroke,distance,speed)
+   vehicle.visible=active
    vehicle.position.set(x,.043,front-distance)
    engines[i].position.copy(vehicle.position).applyQuaternion(root.quaternion).add(root.position)
    engines[i].speed=speed
   }
   for(const {cow,from} of livestock){
-   const walk=smooth(u*4)
+   const walk=smooth(leaving)
    cow.position.z=from.z+walk*(depth/2-.27-from.z)
-   cow.scale.setScalar(.49*smooth((.28-u)*15))
+   cow.scale.setScalar(.49*smooth((1-leaving)*10))
   }
   for(const {mesh,data} of batches){
    for(const [i,a] of data.entries()){

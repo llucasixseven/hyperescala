@@ -46,9 +46,10 @@ function block(x,z,w,d,kind,face=0,name='',id){
  const shore=sources.findIndex((_,i)=>cells.some(k=>steps.some(([a,b])=>lakeAt(districts[k].x+a,districts[k].z+b)===i)))
  const base={trees:45,house:225,shop:460,museum:4500}[kind]||0
  const cost=base+Math.round(Math.hypot(x,z)*9)+cells.length*(kind==='trees'?12:22)
- const duration=kind==='trees'?4:kind==='museum'?12:6
+ const departure=({home:8,house:8,shop:14,museum:8,farm:7,skate:6,plaza:6,park:6,court:6,chapel:6})[kind]||0
+ const duration=departure+(kind==='trees'?4:kind==='museum'?12:6)
  const civic=['hall','park','chapel','skate','court','plaza','farm'].includes(kind)
- for(const k of cells)Object.assign(districts[k],{root,cells,face,kind,name,id,cost,duration,civic,
+ for(const k of cells)Object.assign(districts[k],{root,cells,face,kind,name,id,cost,duration,departure,civic,
   cx:x+(w-1)/2,cz:z+(d-1)/2,w,d,shore:shore<0?undefined:shore})
  properties.push(districts[root])
 }
@@ -247,6 +248,23 @@ export function restoreLand(s){
  s.land.version++
  return s
 }
+// Old saves started the machines immediately. Read the phase from the
+// purchase so resuming them never replays an evacuation.
+export const jobFor=(s,p)=>p.kind==='home'?s.lots[p.id]:s.land.plots[p.root]
+export const workDuration=p=>p.duration-p.departure
+export const workElapsed=(s,job)=>s.time-(job.start??job.time)-(job.departure||0)-(job.hold||0)
+// Traffic reports occupied driveways without serialising live car objects.
+// Only the simulation clock extends a job. Estimates stop during the wait.
+export const occupiedDriveways=new WeakSet()
+export function workStep(s,job,dt){
+ if(!job.departure||!occupiedDriveways.has(job))return dt
+ const wait=Math.min(dt,Math.max(0,workElapsed(s,job)+dt+.1))
+ if(wait){
+  job.hold=(job.hold||0)+wait
+  if(job.until!=null)job.until+=wait
+ }
+ return dt-wait
+}
 export function cleared(s,p){
  if(!p)return false
  if(p.kind==='campus')return true
@@ -286,7 +304,7 @@ export function buyLand(s,k){
  s.cash-=quote.cost
  s.land.council.fines+=quote.fine
  s.land.council.saved+=quote.saved
- s.land.plots[p.root]={start:s.time,until:s.time+p.duration+quote.wait,done:false}
+ s.land.plots[p.root]={start:s.time,departure:p.departure,until:s.time+p.duration+quote.wait,done:false}
  syncFence(s)
  s.land.version++
  if(p.kind==='trees')s.planet=Math.max(0,s.planet-.018*p.cells.length)

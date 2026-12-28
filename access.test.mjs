@@ -99,3 +99,42 @@ test('A cabine deixa a pista livre e o portão corre automaticamente nos dois se
  for(let i=0;i<40;i++){s.time+=.1;gate.update(s)}
  assert.equal(leaf.position.x,min)
 })
+test('O funcionário atravessa sem parar e o portão permanece vazio entre turnos',()=>{
+ const s=campus()
+ assert.equal(build(s,0,-3,9),'')
+ const gate=slidingGate(gates(s)[0]),{worker}=gate
+ let prev,empty=0,arrivals=0,exits=0
+ for(let i=0;i<720;i++){
+  s.time=i/30;gate.update(s)
+  if(!worker.visible){empty++;prev=null;continue}
+  const {position}=worker
+  if(prev){
+   assert.ok(prev.distanceTo(position)>.006)
+   if(prev.z>=0&&position.z<0)exits++
+   if(prev.z<0&&position.z>=0)arrivals++
+  }
+  if(Math.abs(position.z)<.075)assert.ok(gate.leaves[1].leaf.position.x>.52)
+  prev=position.clone()
+ }
+ assert.ok(empty>440)
+ assert.equal(arrivals,1);assert.equal(exits,1)
+})
+test('A multidão só passa pela abertura, em fileiras, depois de romper o portão',()=>{
+ const s=campus()
+ s.anger=55;s.next=.1;tick(s,.1,()=>.96)
+ const [p]=s.march,model=marchModel(p)
+ let across=0
+ for(let i=0;i<210&&s.march.length;i++){
+  const [team]=patrols(s)
+  positionMarch(model,team,s.tiles[p.k],s.time)
+  model.updateMatrixWorld()
+  for(const person of model.children){
+   const [x,,z]=person.matrixWorld.elements.slice(12)
+   if(s.land.fence.parts[p.origin.side].hp>0)assert.ok(z< -3.5)
+   if(Math.abs(z+3.5)<.085){assert.ok(Math.abs(x)<.18);across++}
+  }
+  tick(s,.1)
+ }
+ assert.ok(across>=p.count)
+ assert.equal(s.march.length,0)
+})

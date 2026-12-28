@@ -3,7 +3,7 @@ import * as T from 'three'
 import {batch,release,chainLink} from './models.js'
 import {clearance} from './clearance.js'
 import {paving,slidingGate} from './entrances.js'
-import {gates,properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
+import {jobFor,workDuration,workElapsed,gates,properties,districts,cleared,sources,tiers,parkIndex} from './land.js'
 import {sceneryVisibility} from './visibility.js'
 import {lawn,buildGrid} from './terrain.js'
 import {pond} from './ponds.js'
@@ -57,13 +57,14 @@ export function townscape(scene,p,models,machines=[]){
   }
  }
  let slides=[]
- function rails(s){
+ function rails(s,departing){
   const f=s.land.fence,q=batch()
   if(fence)release(fence)
   const doors=gates(s),openings=new Set(doors.map(d=>d.id))
   paving(q,s,doors)
   for(const [id,part] of Object.entries(f.parts)){
    if(openings.has(id))continue
+   if(departing.some(a=>Math.abs(part.x-a.cx)<=a.w/2&&Math.abs(part.z-a.cz)<=a.d/2))continue
    chainLink(q,f.level,{...part,damaged:part.hp<tiers[f.level-1].hp*.5,broken:!part.hp})
   }
   fence=q.done();scene.add(fence)
@@ -78,21 +79,25 @@ export function townscape(scene,p,models,machines=[]){
   }
   if(version!==s.land.version)damage=''
   const f=s.land.fence
-  const condition=Object.entries(s.tiles).map(([k,t])=>k+'='+t.t).join(';')+':'+f.level+':'+Object.values(f.parts).map(a=>a.hp===0?'x':a.hp<tiers[f.level-1].hp*.5?'d':'o').join('')
-  if(damage!==condition){rails(s);damage=condition}
+  const departing=properties.filter(p=>{
+   const job=jobFor(s,p)
+   return job?.departure&&workElapsed(s,job)<0
+  })
+  const condition=departing.map(p=>p.k).join('/')+'|'+Object.entries(s.tiles).map(([k,t])=>k+'='+t.t).join(';')+':'+f.level+':'+Object.values(f.parts).map(a=>a.hp===0?'x':a.hp<tiers[f.level-1].hp*.5?'d':'o').join('')
+  if(damage!==condition){rails(s,departing);damage=condition}
   for(const a of properties){
    const job=a.kind==='home'?s.lots[a.id]:s.land.plots[a.k]
    if(!job||a.kind==='home'&&!job.sold||job.done)continue
-   const start=job.start??job.time
-   if(s.time>=start+a.duration)continue
+   const elapsed=workElapsed(s,job)
+   if(elapsed>=workDuration(a))continue
    if(!works.has(a.k))works.set(a.k,clearance(scene,a,models.get(a.k)))
    const work=works.get(a.k)
-   work.update((s.time-start)/a.duration)
-   machines.push(...work.engines)
+   work.update(Math.max(0,elapsed)/workDuration(a),elapsed<0?1+elapsed/job.departure:1)
+   if(elapsed>=0)machines.push(...work.engines)
   }
   for(const [k,w] of works){
    const p=districts[k],job=p.kind==='home'?s.lots[p.id]:s.land.plots[k]
-   if(!job||p.kind==='home'&&!job.sold||s.time>=(job.start??job.time)+p.duration){
+   if(!job||p.kind==='home'&&!job.sold||workElapsed(s,job)>=workDuration(p)){
     release(w.root);works.delete(k);version=-1
    }
   }

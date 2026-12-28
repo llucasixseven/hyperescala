@@ -106,9 +106,12 @@ export function positionMarch(model,team,target,time){
   person.userData.lift=lift*person.scale.y
  }
  const gate=p.origin.gate
- if(team.atGate){
+ const gap=gate&&path?.detour&&!path.viaGap?Math.hypot(path.points[0].x-gate.x,path.points[0].z-gate.z):Infinity
+ const filing=!team.atGate&&!hit&&gap<.22
+ if(team.atGate||filing){
   // Grow sideways along the sidewalk, leaving the roadway clear.
-  model.position.set(gate.x,.034,gate.z)
+  const front=filing?pathPoint(path,p.progress):gate
+  model.position.set(front.x,.034,front.z)
   model.rotation.y=Math.atan2(-gate.dx,-gate.dz)
   const n=model.children.length
   const formed=model.userData.formed??=time
@@ -116,9 +119,29 @@ export function positionMarch(model,team,target,time){
    const offset=i-(n-1)*.5
    // The first group holds the centre. New pairs join at the sides.
    const age=time-formed-Math.max(0,Math.abs(offset)-1.5)*.23
-   person.visible=age>=0
-   person.position.set(offset*(p.large?.17:.145),person.userData.lift,-.123-.035*Math.abs(Math.sin(i*2.7+p.formation))-.025*(i%2))
-   person.rotation.y=-offset*.035
+   const retreat=team.dispersing?T.MathUtils.smoothstep(p.response+.16*Math.abs(offset),1.83,3):0
+   person.visible=age>=0&&retreat<1
+   const side=Math.sign(offset),across=offset*(p.large?.17:.145),back=.154+.019*Math.abs(Math.sin(i*2.7+(p.formation??0)))
+   const shiftX=front.x-gate.x,shiftZ=front.z-gate.z
+   person.position.set(across+side*retreat*.39+gate.dz*shiftX-gate.dx*shiftZ,person.userData.lift,-back+gate.dx*shiftX+gate.dz*shiftZ)
+   person.rotation.y=-offset*.035+side*retreat*1.5
+   if(!filing)return
+   // When the leaves give way, the centre pair leads. The rest walk
+   // along the curb before entering two abreast, clear of the booth.
+   const d=(p.progress-path.base)*step-gap
+   const queue=Math.abs(offset)*.182
+   const entered=d-queue
+   if(entered<0){
+    person.position.x+=side*(Math.max(Math.min(.075,Math.abs(across)),Math.abs(across)-Math.max(0,d))-Math.abs(across))
+    person.rotation.y=-side*T.MathUtils.smoothstep(-entered,0,.24)*1.45
+    return
+   }
+   const at=pathPoint(path,path.base+(gap+entered)/step)
+   const dx=at.x-front.x,dz=at.z-front.z
+   const angle=at.angle-model.rotation.y
+   person.position.x=-gate.dz*dx+gate.dx*dz+Math.cos(angle)*side*.075
+   person.position.z=-gate.dx*dx-gate.dz*dz-back-Math.sin(angle)*side*.075
+   person.rotation.y=angle
   })
   return
  }
@@ -128,8 +151,14 @@ export function positionMarch(model,team,target,time){
   model.rotation.y=0
   model.children.forEach((person,i)=>{
    const {x,z}=person.userData.slot
-   const at=pathPoint(path,p.progress+z*(1-path.base)/path.length)
-   const offset=x*.76
+   const sidewalk=gate&&path.viaGap
+   const u=p.progress+(sidewalk?-.142*i:z)/step
+   const at=pathPoint(path,u)
+   if(sidewalk&&u<path.base){
+    const normal=(at.x-gate.x)*gate.dx+(at.z-gate.z)*gate.dz
+    at.x+=(.155-normal)*gate.dx;at.z+=(.155-normal)*gate.dz
+   }
+   const offset=sidewalk?0:x*.76
    person.position.set(at.x-front.x+Math.cos(at.angle)*offset,person.userData.lift,at.z-front.z-Math.sin(at.angle)*offset)
    person.rotation.y=at.angle
   })

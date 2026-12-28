@@ -9,7 +9,7 @@ import {villages,hinterland,clearingDistance} from './outskirts.js'
 import {terrain,height} from './terrain.js'
 import {stream,halfWidth,byRiver,waterY,bridgeX,bridgeZ,bridgeHalf,approachLength,quayX,quayZ} from './river.js'
 import {atPicnic,riverside} from './bathers.js'
-import {grove,uplandGround} from './uplands.js'
+import {grove,uplandGround,nearTrail} from './uplands.js'
 import {shrub,pine,rock,silo,pipe} from './shapes.js'
 import {batch} from './models.js'
 import {townscape} from './townscape.js'
@@ -134,7 +134,7 @@ export function valley(scene){
  const trunks=new Map(),canopy=batch(),plant=grove(canopy,rand)
  for(let i=0;i<23700;i++){
   const a=rand()*168-59,q=rand()*132-66
-  if(q< -38&&a> -30||clearingDistance(a,q)<.8||nearPass(a,q)?.distance<1.1)continue
+  if(nearTrail(a-park.x,q-park.z)||q< -38&&a> -30||clearingDistance(a,q)<.8||nearPass(a,q)?.distance<1.1)continue
   if(Math.abs(q-quayZ)<2.58&&a>quayX-1&&a< -7.5)continue
   if(a>bounds.left-.88&&a<bounds.right+.88&&q>roads[0]-.9&&q<bounds.south+.96)continue
   if(q<roads[0]&&a>10&&a<40||Math.abs(q)<2.84&&a>81&&a<86.75)continue

@@ -200,7 +200,7 @@ export function patrols(s){
   const blocked=hit&&hit.u<=p.progress+1e-7
   const remaining=dispersing?3-p.response:(1-p.progress)*duration+(hit?hit.edge.hp/damage:0)
   const gate=p.origin?.gate
-  const atGate=gate&&(dispersing||hit&&hit.edge.x===gate.x&&hit.edge.z===gate.z)
+  const atGate=gate&&(dispersing?p.progress===0:hit&&hit.edge.x===gate.x&&hit.edge.z===gate.z)
   return {p,path,guards,dispersing,duration,remaining,hit,blocked,damage,atGate}
  })
  for(const team of teams)if(team.blocked){

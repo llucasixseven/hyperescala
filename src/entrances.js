@@ -99,28 +99,29 @@ export function slidingGate(door){
   return {leaf,side}
  })
  const body=batch()
- resident(body,()=>.33,1,true)
+ resident(body,()=>.48,1,true)
+ body.b(.026,.21,.048,.039,.048,.01,trim)
  const worker=body.done(),legs=worker.children[0]
- worker.scale.setScalar(personScale);root.add(worker)
+ worker.name='Funcionário';worker.visible=false;root.add(worker)
  const offset=Math.abs(part.x*7+part.z*3)%12
- let previous,position=.54,open=0,phase=0,dir=-1
  function update(s){
-  const dt=Math.min(.25,Math.max(0,s.time-(previous??s.time)))
-  previous=s.time
   const alarm=s.march.some(p=>p.origin?.side===id)
   const broken=!s.land.fence.parts[id]?.hp
-  const wanted=alarm||broken ? .54 : (s.time+offset)%16<8 ? -.18 : .54
-  const request=wanted!==position
-  open+=Math.sign(+request-open)*Math.min(Math.abs(+request-open),dt*1.5)
-  if(open>.88){
-   const step=Math.sign(wanted-position)*Math.min(dt*.37,Math.abs(wanted-position))
-   if(step)dir=Math.sign(step)
-   position+=step;phase+=Math.abs(step)/(stride*personScale)
-  }
-  for(const {leaf,side} of leaves)leaf.position.x=side*(.207+(broken?1:open*open*(3-2*open))*.367)
-  worker.position.set(.112,.033,position)
-  worker.rotation.y=dir<0?Math.PI:0
-  const {joints}=gait(phase,Math.abs(wanted-position)>.001&&open>.88?1:0)
+  // A shift change is one continuous crossing. The leaves open before
+  // the badge reaches the threshold and shut behind the employee.
+  const cycle=((s.time+offset)%24+24)%24,entering=cycle>=12
+  const t=cycle%12,pass=entering?4-t:t
+  const open=broken?1:alarm?0:Math.max(0,Math.min(1,(pass-.49)*1.5,(3.27-pass)*1.5))
+  for(const {leaf,side} of leaves)leaf.position.x=side*(.207+open*open*(3-2*open)*.367)
+  worker.visible=!alarm&&!broken&&pass>0&&pass<4
+  if(!worker.visible)return
+  const turn=Math.min(1,Math.max(0,(pass-2.39)/.55))
+  const x=.064+.36*Math.max(0,pass-2.665)
+  const z=.8-.36*Math.min(pass,2.665)
+  worker.position.set(x,z<-.12?.045:.03,z)
+  worker.scale.setScalar(personScale*Math.min(1,pass*5,(4-pass)*5))
+  worker.rotation.y=(entering?0:Math.PI)-turn*Math.PI/2
+  const {joints}=gait(t*.36/(stride*personScale),1)
   joints.forEach((matrix,i)=>legs.setMatrixAt(i,matrix))
   legs.instanceMatrix.needsUpdate=true
  }

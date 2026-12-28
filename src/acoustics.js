@@ -32,7 +32,7 @@ export function landscapeMix(s,{x,z,zoom,angle,span},cars,people,crowd,local={})
  const upstream=mountainWater(x-park.x,z-park.z)
  if(upstream)add('river',park.x+upstream.x,park.z+upstream.z,.85,6,1.12,'stream',1)
  for(const [i,car] of cars.entries()){
-  if(car.userData.parked)continue
+  if(car.visible===false||car.userData.parked)continue
   const {x,z}=car.position,v=car.userData.speed/1.15
   const truck=car.userData.truck
   add('motor',x,z,(truck?1.08:.8)*(.46+.73*v),4.25,(.7+.39*v)*(truck?.79:.955+i%5*.024),i,i*1.7)

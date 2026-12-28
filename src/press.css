@@ -15,8 +15,7 @@
 .forecast i:after{content:"";background:#ff492d;border:3px solid white;border-radius:50%;position:absolute;width:14px;height:14px;bottom:-7px;left:-6.5px}
 .hot img{filter:sepia(.3) saturate(1.2)}
 .shower img{filter:brightness(.78) hue-rotate(24deg)}
-.shower:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(109deg,transparent 0 13px,#d7fbff75 13px 14px);background-size:41px 36px;animation:rain .52s linear infinite;mask-image:linear-gradient(to right,transparent 23%,black)}
-@keyframes rain{to{background-position:-14px 72px}}
+.shower canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mask-image:linear-gradient(90deg,#0002 20%,#000 50%)}
 .archived{background:#f2dfb4;color:#27201c}
 .archived .postMeta b{color:#9e321d}
 #modal .archived img{filter:grayscale(1) sepia(.4)}

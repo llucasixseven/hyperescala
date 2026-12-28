@@ -43,6 +43,11 @@ test('As duas correntezas seguem o leito, da nascente para a queda e de norte a 
  const scene=new T.Scene(),{riverMesh,flow}=terrain(scene,batch(),()=>.5)
  mountainPark(scene)
  const high=scene.getObjectByName('Rio da Serra')
+ const trail=scene.getObjectByName('Trilha da cachoeira').geometry.getAttribute('position')
+ const center=i=>new T.Vector3().fromBufferAttribute(trail,i)
+ assert.ok(center(3).distanceTo(new T.Vector3(1,.038,8.54))<.001)
+ assert.ok(center(trail.count-4).y>6)
+ for(let i=10;i<trail.count;i+=7)assert.ok(center(i).distanceTo(center(i-7))<.14)
  const test=mesh=>{
   const shader={uniforms:{},vertexShader:'',fragmentShader:''}
   mesh.material.onBeforeCompile(shader)
@@ -52,7 +57,13 @@ test('As duas correntezas seguem o leito, da nascente para a queda e de norte a 
  flow(5)
  assert.equal(a.x,5)
  assert.ok(b.z>a.z*2)
- for(const [mesh,stride,dir] of [[riverMesh,9,1],[high,6,-1]]){
+ const falls=scene.getObjectByName('Cachoeira da Serra')
+ for(const name of ['position','color','normal','course']){
+  const from=high.geometry.getAttribute(name),to=falls.geometry.getAttribute(name)
+  const n=high.userData.columns*from.itemSize
+  for(let i=0;i<n;i++)assert.ok(Math.abs(from.array[i]-to.array.at(i-n))<.00001,name)
+ }
+ for(const [mesh,stride,dir] of [[riverMesh,9,1],[high,high.userData.columns,-1]]){
   const uv=mesh.geometry.getAttribute('course')
   for(let i=stride;i<uv.count;i+=stride)assert.ok(dir*(uv.getY(i)-uv.getY(i-stride))>0)
  }
@@ -330,7 +341,7 @@ test('A demolição do museu e o corte da mata usam equipes diferentes e liberam
  assert.ok(new T.Box3().setFromObject(digger).max.y>1.75)
  tick(s,5);draw()
  assert.ok(digger.parent&&!cutter.parent)
- tick(s,8);draw()
+ tick(s,8+museum.departure);draw()
  assert.ok(!digger.parent&&!cleared(s,museum))
  tick(s,20);draw()
  assert.ok(cleared(s,museum))

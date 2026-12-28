@@ -9,9 +9,13 @@ const tangent=d=>Math.atan2(-d.z,d.x)
 
 // Turn the route through the junctions into a lane centreline. Off-street
 // aisles are shared. The road uses right-hand traffic in both directions.
-export function driveRoute(from,to){
+export function driveRoute(from,to,redirect){
  const a=from.place,b=to.place,stops=[]
- const nodes=[...from.access,a.gate,...streetsBetween(a,b),b.gate,...to.access.slice().reverse()]
+ // Retain the entire approach if a destination closes mid-trip. Continue
+ // along the same street past that driveway instead of entering the lot.
+ const prefix=redirect?.approach||[...from.access,a.gate]
+ const via=redirect?.to.place||a
+ const nodes=[...prefix,...streetsBetween(via,b),b.gate,...to.access.slice().reverse()]
  const first=from.access.length,last=nodes.length-1-to.access.length
  const path=[]
  let length=a.pass?passLength:0,depart=0,arrive=0
@@ -72,5 +76,5 @@ export function driveRoute(from,to){
   const pitch=Math.atan2(front.y-rear.y,distance(front,rear))
   return {...p,angle,pitch}
  }
- return {from,to,pose,point,length,stops,depart,arrive}
+ return {from,to,pose,point,length,stops,depart,arrive,approach:nodes.slice(0,last+1)}
 }
